@@ -1,4 +1,5 @@
 import type { ModelConfigPayload, TemplateOptionItem } from "../api/types.ts";
+import { activeGuide, listedControlModel } from "./controlGuides.ts";
 import { controlPayload } from "../components/create/controlOptionsState.ts";
 import { guidancePayload } from "../components/create/guidanceValues.ts";
 import { buildScheduledLoraPayload } from "../components/create/scheduledLoraState.ts";
@@ -167,21 +168,26 @@ export function buildGenerationPayload(
   }
 
   // 3. ComfyUI Images path: full image features gated by model capabilities
-  const cnPresetTypes = config?.controlnet_preset_types || {};
-  const cnType = cnPresetTypes[draft.cnSelection];
+  // Only what this model can do: a guide or a ControlNet kept from another one stays behind.
+  const guide = activeGuide(draft, config);
+  const alimama = guide?.kind === "alimama";
+  const controlModel = guide && !guide.own ? listedControlModel(draft.cnModel, config) : "";
+  const unet = Boolean(config?.is_sdxl);
 
   const guidanceFieldList = config?.guidance_fields || [];
   const guidance: Record<string, unknown> = {
     cfg_guidance_mode: caps.supportsUsesCfg ? draft.cfgGuidanceMode : "Off",
-    freeu_v2: draft.freeuV2,
-    differential_diffusion: draft.diffDiffusion,
+    freeu_v2: unet && draft.freeuV2,
+    // It works on a painted mask, and here only AliMama has one.
+    differential_diffusion:
+      alimama && draft.controlOpts.inpaint_mode === "mask" && draft.diffDiffusion,
     vae_tiled: caps.supportsTiledVae && draft.vaeTiled,
-    image_resize_mode: draft.imageResizeMode,
+    image_resize_mode: draft.img2imgPath && !guide ? draft.imageResizeMode : "preserve",
   };
   if (caps.supportsSamplingShift && draft.samplingShift.trim()) {
     guidance.sampling_shift = Number(draft.samplingShift);
   }
-  if (caps.supportsUsesCfg && draft.pagScale.trim()) {
+  if (unet && caps.supportsUsesCfg && draft.pagScale.trim()) {
     guidance.pag_scale = Number(draft.pagScale);
   }
   Object.assign(
@@ -247,15 +253,22 @@ export function buildGenerationPayload(
     seamless: (caps.supportsSeamless && !draft.hiresEnabled && draft.seamless) || undefined,
     guidance,
     reference_images: draft.referenceImages.map((r) => r.path),
-    img2img_image: draft.img2imgPath || undefined,
-    img2img_strength: draft.img2imgPath ? draft.img2imgStrength : undefined,
-    cn_selection: draft.cnSelection !== "None" ? draft.cnSelection : undefined,
-    cn_model: draft.cnModel || undefined,
-    cn_strength: draft.cnSelection !== "None" ? draft.cnStrength : undefined,
-    cn_start: draft.cnSelection !== "None" ? draft.cnStart : undefined,
-    cn_stop: draft.cnSelection !== "None" ? draft.cnStop : undefined,
-    control_recipe: draft.controlRecipe !== "ordinary" ? draft.controlRecipe : undefined,
-    controlnet: controlPayload(draft.controlOpts, cnType, draft.controlRecipe),
+    // AliMama changes a picture of its own.
+    img2img_image: (!alimama && draft.img2imgPath) || undefined,
+    img2img_strength: !guide && draft.img2imgPath ? draft.img2imgStrength : undefined,
+    cn_selection: guide ? draft.cnSelection : undefined,
+    cn_model: controlModel || undefined,
+    cn_strength: guide ? draft.cnStrength : undefined,
+    cn_start: guide ? draft.cnStart : undefined,
+    cn_stop: guide ? draft.cnStop : undefined,
+    control_recipe: alimama ? "alimama-inpaint" : guide?.union ? "union" : undefined,
+    controlnet: guide
+      ? controlPayload(
+          draft.controlOpts,
+          guide.kind,
+          alimama ? "alimama-inpaint" : guide.union ? "union" : "ordinary",
+        )
+      : undefined,
   };
 
   if (draft.savedSettings?.path) {

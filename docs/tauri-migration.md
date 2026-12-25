@@ -33,6 +33,14 @@ Gradio-based app and is not developed here.
   backend**, **Repair and restart** (`launch.py --repair`), **Choose RuinedFooocus
   folder** and **Connect to remote backend**. `RF_BACKEND_ARGS` adds launch options;
   `RF_BACKEND_URL` attaches to a running backend.
+- **The app's page is not the server's page:** it has the address
+  `http://tauri.localhost` (Linux: `tauri://localhost`), the server
+  `http://127.0.0.1:<port>`, with a new port and session token at each start. So every
+  address of a picture, video or link goes through `mediaUrl()`, which adds the token and
+  corrects an address kept from before a restart. The page can read an answer only with
+  CORS headers (`CORSMiddleware` stays outermost), and it has no cookies: at an RF it did
+  not start, `/api/v1/auth/me` and the sign-in give it a token instead. A check in a
+  browser shows none of this.
 - **UI:** React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Zustand 5 (`frontend/src/`).
   Grouped sidebar navigation: **Workspaces** (**Images**, **Video**, **3D**, **Audio** — with Audio
   split into **ComfyUI Audio** and **Audio.cpp**) and **Library & Tools** (**Gallery**,

@@ -1,3 +1,4 @@
+import { errorWords } from "@/lib/errorWords";
 import React, { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Download, Pause, Play, RotateCcw, Square, X } from "lucide-react";
@@ -224,7 +225,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                 )}
                 {dl.status === "failed" && dl.error && (
                   <p className="text-xs text-[var(--rf-danger)] break-words whitespace-pre-wrap">
-                    {dl.error}
+                    {errorWords(t, dl.error)}
                   </p>
                 )}
               </div>

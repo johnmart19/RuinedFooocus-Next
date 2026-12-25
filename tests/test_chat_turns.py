@@ -207,6 +207,23 @@ class OnlyThoughtTests(TurnTests):
         self.assertEqual(len(model.asked), 2)
         self.assertIn("It is 4520 mAh.", model.asked[1]["messages"][-1]["content"])
 
+    def test_thoughts_that_loop_are_asked_for_the_answer_even_if_it_thinks_again(self):
+        class Looper(Model):
+            def handle_chat_completions(self, body, callback):
+                self.asked.append(body)
+                first = len(self.asked) == 1
+                parts = ["Wait, let me check once more. "] * 100 if first else ["Now I know."]
+                deltas = [{"reasoning_content": part} for part in parts]
+                for delta in [*deltas, {"content": "It is blue."}]:
+                    callback({"choices": [{"index": 0, "delta": delta, "finish_reason": None}]})
+                callback({"choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
+
+        model = Looper()
+        answer = self.turn(model, [{"role": "user", "content": "Which colour?"}])
+        self.assertIn("It is blue.", str(answer))
+        self.assertEqual(len(model.asked), 2)
+        self.assertLess(model.asked[1]["messages"][-1]["content"].count("once more"), 4)
+
 
 class CatalogueTests(unittest.TestCase):
     def test_the_registry_is_read_once_for_the_whole_list(self):

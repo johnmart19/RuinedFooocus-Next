@@ -5,11 +5,14 @@ load from either place; this only tidies the folders, and only when asked.
 
 import os
 import re
+import stat
+import sys
 from pathlib import Path
 
 from ruinedfooocus.core.file_moves import move as file_move
 from ruinedfooocus.core.model_folders import (
     MEDIA,
+    MODEL_DIRECTORIES,
     NOT_BY_MEDIA,
     ONLY_MEDIA,
     SETTING_DIRECTORY,
@@ -17,6 +20,7 @@ from ruinedfooocus.core.model_folders import (
     chosen_folders,
     chosen_for,
     media_of,
+    named_folders,
     path_fits,
 )
 
@@ -25,6 +29,40 @@ def _chosen(manager) -> dict:
     """The folders chosen in Settings for one media. Their files are where the user wants
     them: nothing in them moves."""
     return chosen_folders(manager.paths, manager.get_abspath)
+
+
+def _linked(path) -> bool:
+    """A link or a junction: its files are on another drive because the user put them there."""
+    if path.is_symlink():
+        return True
+    # Path.is_junction() needs Python 3.12.
+    tag = getattr(path.lstat(), "st_reparse_tag", 0) if path.exists() else 0
+    return tag == getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", -1)
+
+
+def _kept_in(folder, chosen, named):
+    """Whether a file under ``folder`` is in a folder Settings names: one chosen for a media,
+    or any other one inside ``folder``. Moved out of it, RF would not find it again."""
+    real = folder.resolve()
+
+    def kept(path):
+        for parent in path.parents:
+            if parent in chosen:
+                return True
+            if parent.is_relative_to(folder) and parent != folder:
+                actual = real / parent.relative_to(folder)
+                if parent in named or actual in named or actual in chosen:
+                    return True
+        return real in chosen
+
+    return kept
+
+
+def _known_types() -> set:
+    """The folder names that are a type of model, also those only ComfyUI knows. Any other
+    folder in models is the user's own."""
+    comfy = getattr(sys.modules.get("folder_paths"), "folder_names_and_paths", {})
+    return {*MODEL_DIRECTORIES, *MEDIA_TYPES, *WHOLE_FOLDERS, *comfy}
 
 
 def _unused(manager, directory) -> set:
@@ -60,23 +98,26 @@ def _flat_folders(manager) -> list[tuple[str, Path]]:
     found = []
     if not models.is_dir():
         return found
-    chosen = _chosen(manager)
+    named = named_folders(manager.paths, manager.get_abspath)
+    known = _known_types()
     for child in sorted(models.iterdir()):
         name = child.name
         if (
             not child.is_dir()
-            or child.is_symlink()
+            or _linked(child)
+            or name not in known
             or name in MEDIA
             or name == "chat"
             or (name in NOT_BY_MEDIA and name not in WHOLE_FOLDERS)
             or name in ("clip", "unet")  # Aliases of text_encoders and diffusion_models.
-            or child in chosen
+            or child in named
         ):
             continue
         found.append((name, child))
     for alias, canonical in (("clip", "text_encoders"), ("unet", "diffusion_models")):
-        if (models / alias).is_dir() and models / alias not in chosen:
-            found.append((canonical, models / alias))
+        old = models / alias
+        if old.is_dir() and not _linked(old) and old not in named:
+            found.append((canonical, old))
     return found
 
 
@@ -170,7 +211,8 @@ MEDIA_TYPES = (
 
 def custom_folders(manager) -> list[tuple[str, Path]]:
     """(type, folder) for each folder chosen in Settings outside the app's models."""
-    models = Path(manager.get_abspath("../models/")).resolve()
+    own = Path(manager.get_abspath("../models/"))
+    models = own.resolve()
     found = []
     chosen = _chosen(manager)
     for directory in MEDIA_TYPES:
@@ -182,7 +224,7 @@ def custom_folders(manager) -> list[tuple[str, Path]]:
             root = Path(root)
             if root in chosen or media_of(root / "x") or not root.is_dir() or root.is_symlink():
                 continue
-            if root.resolve().is_relative_to(models):
+            if root.parent == own or root.resolve().is_relative_to(models):
                 continue
             if all(root != other for _, other in found):
                 found.append((directory, root))
@@ -200,6 +242,7 @@ def _plan_files(
     *,
     repair=False,
     chosen=(),
+    named=(),
     unused=(),
 ):
     """Plan moving the models of one flat folder to place (a path with {media}).
@@ -217,12 +260,13 @@ def _plan_files(
         allowed = ONLY_MEDIA.get(directory)
         return media if not allowed or media in allowed else allowed[0]
 
+    stays = _kept_in(folder, chosen, named)
     files = [
         p
         for p in folder.rglob("*")
         if p.is_file()
         and p.relative_to(folder).parts[0] not in MEDIA  # Already sorted.
-        and not any(parent in chosen for parent in p.parents)
+        and not stays(p)
     ]
     groups, _loose = _groups(folder, files)
     for group in groups:
@@ -282,7 +326,7 @@ def plan(manager, *, family_of=None) -> dict:
         by_template = {}
     models = Path(manager.get_abspath("../models/"))
     moves, kept, empty = [], [], []
-    chosen = _chosen(manager)
+    chosen, named = _chosen(manager), named_folders(manager.paths, manager.get_abspath)
     for directory, folder in _flat_folders(manager):
         if not any(p.is_file() for p in folder.rglob("*")):
             empty.append(str(folder))  # An old folder left empty: removed, nothing to move.
@@ -290,7 +334,10 @@ def plan(manager, *, family_of=None) -> dict:
         if directory in WHOLE_FOLDERS:
             target = Path(os.path.normpath(models / WHOLE_FOLDERS[directory]))
             media = media_of(target / "x") or ("chat" if "chat" in target.parts else "cache")
-            if target.exists() and any(target.iterdir()):
+            inside = next((one for one in sorted(named) if one.is_relative_to(folder)), None)
+            if inside:
+                kept.append(dict(path=str(folder), reason=f"Settings names {inside}"))
+            elif target.exists() and any(target.iterdir()):
                 kept.append(dict(path=str(folder), reason=f"{target} is already in use"))
             else:
                 moves.append(dict(source=str(folder), target=str(target), media=media, folder=True))
@@ -305,6 +352,7 @@ def plan(manager, *, family_of=None) -> dict:
             family_of,
             by_template,
             chosen=chosen,
+            named=named,
             unused=_unused(manager, directory),
         )
     # Correct misplaced checkpoints with a known family in app-owned media folders.
@@ -316,8 +364,8 @@ def plan(manager, *, family_of=None) -> dict:
                 if (
                     folder.is_dir()
                     and media not in unused
-                    and not folder.is_symlink()
-                    and not (models / media).is_symlink()
+                    and not _linked(folder)
+                    and not _linked(models / media)
                 ):
                     _plan_files(
                         folder,
@@ -329,6 +377,7 @@ def plan(manager, *, family_of=None) -> dict:
                         by_template,
                         repair=True,
                         chosen=chosen,
+                        named=named,
                         unused=unused,
                     )
     # Folders chosen in Settings keep their media folders inside them: E:/Loras/video.
@@ -342,6 +391,7 @@ def plan(manager, *, family_of=None) -> dict:
             family_of,
             by_template,
             chosen=chosen,
+            named=named,
         )
     for move in moves:
         source = Path(move["source"])

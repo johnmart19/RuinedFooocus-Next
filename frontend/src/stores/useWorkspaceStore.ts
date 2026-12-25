@@ -177,11 +177,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               cnStop: 1.0,
               controlRecipe: "ordinary",
               controlOpts: DEFAULT_CONTROL_OPTIONS,
-              referenceImages: [],
-              refAdapterMode: "none",
-              refAdapterImg: null,
-              gligenModel: "",
-              gligenBoxes: [{ text: "", x: 0, y: 0, width: 512, height: 512 }],
+              imageResizeMode: "preserve",
+              diffDiffusion: false,
             };
           } else if (section === "guidance") {
             patch = {
@@ -189,9 +186,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               samplingShift: "",
               pagScale: "",
               freeuV2: false,
-              diffDiffusion: false,
               vaeTiled: false,
-              imageResizeMode: "preserve",
               guidanceValues: {},
               lcmSampler: false,
             };
@@ -276,6 +271,13 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 ? defs.output_color_space
                 : state.drafts.images.outputColorSpace,
           };
+          // Saved with "Use model recommended size" off; else the model's own size stays.
+          if (defs.resolution_own === true && typeof defs.custom_width === "number")
+            Object.assign(basePatch, { followSize: false, aspectRatio: "Custom..." });
+          if (typeof defs.seed_random === "boolean") basePatch.randomSeed = defs.seed_random;
+          if (typeof defs.seed === "number" && defs.seed >= 0) basePatch.seed = defs.seed;
+          if (typeof defs.auto_negative_prompt === "boolean")
+            basePatch.autoNegative = defs.auto_negative_prompt;
           if (Array.isArray(defs.style) && defs.style.length)
             basePatch.selectedStyles = defs.style.filter((name) => typeof name === "string");
           const loras = [1, 2, 3, 4, 5].flatMap((slot) => {

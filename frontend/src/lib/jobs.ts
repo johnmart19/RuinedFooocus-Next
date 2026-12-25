@@ -144,6 +144,21 @@ export function refreshJob(jobs: JobMap, job: GenerationJob): JobMap {
   return prune({ ...jobs, [job.job_id]: merged });
 }
 
+/** A job the server no longer knows: RF was closed or restarted while it worked. */
+export function loseJob(jobs: JobMap, id: number): JobMap {
+  const known = jobs[id];
+  if (!known || !isActive(known)) return jobs;
+  return {
+    ...jobs,
+    [id]: {
+      ...known,
+      status: "failed",
+      error: "RuinedFooocus was restarted before this job finished. Start it again.",
+      finished_at: null,
+    },
+  };
+}
+
 /** The newest job that passes ``accept``. */
 export function latestJob(
   jobs: JobMap,

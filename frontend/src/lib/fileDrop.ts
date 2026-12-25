@@ -15,6 +15,14 @@ export function acceptsFile(accept: string, file: { name: string; type: string }
   });
 }
 
+/** Whether a drag brings a web address (a link from a browser) to a place that takes no text.
+ * Dropped there, the window would leave RF for that page, and the desktop app has no way back. */
+export function leavesThePage(types: readonly string[] | undefined, target: unknown): boolean {
+  if (carriesFiles(types) || !types || !Array.from(types).includes("text/uri-list")) return false;
+  const element = target as { closest?: (selector: string) => unknown } | null;
+  return !element?.closest?.("textarea, input, [contenteditable='true']");
+}
+
 /** Whether a drag carries files (not text or a link dragged inside the page). */
 export function carriesFiles(types: readonly string[] | undefined): boolean {
   return Boolean(types && Array.from(types).includes("Files"));

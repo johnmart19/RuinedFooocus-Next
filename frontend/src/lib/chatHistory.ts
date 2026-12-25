@@ -24,8 +24,13 @@ export function loadChats<M>(): SavedChat<M>[] {
 }
 
 function write<M>(chats: SavedChat<M>[]) {
-  // Newest first; when the browser's storage is full the oldest chats go first.
+  // Newest first; when the browser's storage is full the oldest chats go first. One chat
+  // too long to be kept at all must not take the others with it: then nothing changes.
   let kept = chats.slice(0, MAX_CHATS);
+  if (!kept.length) {
+    localStorage.removeItem(KEY);
+    return;
+  }
   while (kept.length) {
     try {
       localStorage.setItem(KEY, JSON.stringify(kept));
@@ -34,7 +39,6 @@ function write<M>(chats: SavedChat<M>[]) {
       kept = kept.slice(0, -1);
     }
   }
-  localStorage.removeItem(KEY);
 }
 
 export function saveChat<M>(chat: SavedChat<M>) {

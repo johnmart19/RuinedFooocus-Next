@@ -58,7 +58,7 @@ function ImagePick({
       </div>
       {value && (
         <img
-          src={value.url}
+          src={mediaUrl(value.url)}
           alt={label}
           className="w-full h-24 object-contain rounded bg-[var(--rf-bg-input)]"
         />
@@ -231,14 +231,9 @@ export function ControlOptions({
       )}
       {recipe === "alimama-inpaint" && (
         <div className="space-y-2">
-          {type !== "control" && (
-            <div className="text-xs text-[var(--rf-warning)]">
-              {t("AliMama inpainting needs the ControlNet / T2I adapter tool preset.")}
-            </div>
-          )}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-2">
             <label className="block">
-              <span className={labelClass}>{t("AliMama source")}</span>
+              <span className={labelClass}>{t("What to change")}</span>
               <RfSelect
                 size="sm"
                 value={value.inpaint_mode}
@@ -251,7 +246,7 @@ export function ControlOptions({
               />
             </label>
             <label className="block">
-              <span className={labelClass}>{t("Source denoise")}</span>
+              <span className={labelClass}>{t("Denoise")}</span>
               <input
                 type="number"
                 min={0.05}
@@ -264,7 +259,7 @@ export function ControlOptions({
             </label>
           </div>
           <ImagePick
-            label={t("AliMama source image")}
+            label={t("Picture to change")}
             value={value.inpaint_image}
             onChange={(v) => set("inpaint_image", v)}
           />

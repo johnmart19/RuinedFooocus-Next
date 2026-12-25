@@ -1753,6 +1753,7 @@ class pipeline:
                 if reference is not None and self.vision_projector
                 else 0,
                 whole=prepared_rag is None,
+                promising=gen_data["_attachment_passages"],
             )
             check_attachments()
             worker.add_result(
@@ -1828,9 +1829,10 @@ class pipeline:
                         result["text"] = result["text"][:cut].rstrip()
                         raise _RunawayReply()
                 elif delta.get("reasoning_content") and not result["text"]:
-                    from ruinedfooocus.features.chat.context_usage import loop_start
+                    from ruinedfooocus.features.chat.context_usage import only_repeats
 
-                    if loop_start(result["reasoning"]) is not None:
+                    # Thoughts of a second request are looked at on their own.
+                    if only_repeats(result["reasoning"][thought_before:]):
                         raise _RunawayReply()
                 if delta.get("reasoning_content") or delta.get("content"):
                     worker.add_result(
@@ -1892,7 +1894,7 @@ class pipeline:
                 callback(
                     {"choices": [{"delta": {"tool_calls": [call]}, "finish_reason": "tool_calls"}]}
                 )
-            asked_again = False
+            asked_again, thought_before = False, 0
             while not app_looks:
                 try:
                     self.llm.handle_chat_completions(request_body, callback)
@@ -1902,6 +1904,7 @@ class pipeline:
                     # word of an answer.
                     print("[Chat] The model only thought: asking it for the answer.")
                     asked_again, result["finish_reason"] = True, None
+                    thought_before = len(result["reasoning"])
                     request_body = _answer_now(
                         request_body,
                         result["reasoning"],
@@ -1915,13 +1918,21 @@ class pipeline:
                     if asked_again or result["text"].strip() or tool_calls.seen:
                         break
                     asked_again, result["finish_reason"] = True, None
+                    thought_before = len(result["reasoning"])
+                    from ruinedfooocus.features.chat.context_usage import loop_start
+
+                    # Its notes end where they began to repeat, or it would go on so.
+                    thoughts = result["reasoning"]
                     request_body = _answer_now(
                         request_body,
-                        result["reasoning"],
+                        thoughts[: loop_start(thoughts)],
                         getattr(self.llm, "reasoning_capability", None),
                     )
                 except RuntimeError as error:
-                    chat = request_body["messages"] = context_usage.shortened(chat, error)
+                    # The second request keeps its note.
+                    chat = request_body["messages"] = context_usage.shortened(
+                        request_body["messages"], error
+                    )
             if attachments is not None:
                 check_attachments()
 

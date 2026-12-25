@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { streamPlayer } from "@/lib/streamPlayer";
 import { notifyInBackground } from "@/api/notify";
 import {
+  adoptAppToken,
   apiFetch,
   getBackendInfo,
   isTauri,
@@ -23,7 +24,16 @@ import type {
   DownloadItem,
   GenerationJob,
 } from "@/api/types";
-import { addJob, applyJobEvent, headlineJob, isActive, refreshJob, type JobMap } from "@/lib/jobs";
+import { errorWords } from "@/lib/errorWords";
+import {
+  addJob,
+  applyJobEvent,
+  headlineJob,
+  isActive,
+  loseJob,
+  refreshJob,
+  type JobMap,
+} from "@/lib/jobs";
 
 interface ToastItem {
   id: string;
@@ -242,6 +252,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       await apiFetch("/api/v1/auth/logout", { method: "POST" });
     } finally {
+      adoptAppToken("");
       backendWs.disconnect();
       set({ account: null, bootstrap: null, loginRequired: true });
     }
@@ -302,7 +313,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   pushToast: (kind, message) => {
     // A fixed English message (an error fallback, a server message) shows in the
     // user's language when it is registered; callers with values pass t() text.
-    message = get().messages[message] ?? message;
+    message = errorWords((text) => get().messages[text] ?? text, message);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     set((s) => ({ toasts: [...s.toasts.slice(-4), { id, kind, message }] }));
     window.setTimeout(() => get().dismissToast(id), kind === "error" ? 10000 : 4500);
@@ -517,7 +528,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         login_required: boolean;
         desktop_lock?: boolean;
         account?: string | null;
+        token?: string;
       }>("/api/v1/auth/me");
+      if (me.token) adoptAppToken(me.token);
       set({
         appLocked: isTauri() && Boolean(me.desktop_lock) && !sessionStorage.getItem("rf-unlocked"),
         account: me.account ?? null,
@@ -581,7 +594,10 @@ export const useAppStore = create<AppState>((set, get) => ({
           if (!isActive(job)) continue;
           void apiFetch<GenerationJob>(`/api/v1/generation/jobs/${job.job_id}`)
             .then((fresh) => set((s) => withJobs(refreshJob(s.jobs, fresh))))
-            .catch(() => {});
+            .catch((error: { status?: number }) => {
+              // Restarted meanwhile: it would show as running for ever.
+              if (error?.status === 404) set((s) => withJobs(loseJob(s.jobs, job.job_id)));
+            });
         }
         void apiFetch<{ downloads: DownloadItem[] }>("/api/v1/models/downloads")
           .then(({ downloads }) => {
@@ -631,7 +647,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           if (type === "job.failed") {
             const err = String(payload.error || "Failed");
             get().pushToast("error", err);
-            void notifyInBackground(t("Generation failed"), err);
+            void notifyInBackground(t("Generation failed"), errorWords(t, err));
           }
         }
       } else if (type.startsWith("download.")) {
@@ -713,7 +729,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             "error",
             tr(get().messages, "Download failed ({name}): {error}", {
               name: String(payload.filename || ""),
-              error: String(payload.error || ""),
+              error: errorWords((text) => tr(get().messages, text), String(payload.error || "")),
             }),
           );
         }

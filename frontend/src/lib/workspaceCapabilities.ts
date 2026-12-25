@@ -1,3 +1,4 @@
+import { activeGuide, listedControlModel } from "./controlGuides.ts";
 import type { LoraPlace } from "./loraPresets.ts";
 import type {
   BootstrapPayload,
@@ -1033,7 +1034,10 @@ export function routeDecision(
 
 /** The issue a route decision raises against Generate, if any. */
 const READS_REFERENCES = ["Image Edit", "Style Reference"];
-const NO_REFERENCES =
+/** Whether one of the model's workflows looks at reference images. */
+export const readsReferences = (config: ModelConfigPayload | null): boolean =>
+  (config?.templates?.modes ?? []).some((mode) => READS_REFERENCES.includes(mode));
+export const NO_REFERENCES =
   "This model can't read reference images. Choose one that edits pictures, such as FLUX.2 Klein, or add the picture under Image to image.";
 
 export function routeIssue(decision: {
@@ -1324,9 +1328,19 @@ export function validateGeneration(
     caps.workspace === "images" &&
     !draft.selectedWorkflow &&
     draft.referenceImages.length > 0 &&
-    !(config.templates?.modes ?? []).some((mode) => READS_REFERENCES.includes(mode))
+    !readsReferences(config)
   ) {
     issues.push({ field: "workflowInputs", message: NO_REFERENCES });
+  }
+  const guide = caps.isImage ? activeGuide(draft, config) : null;
+  if (guide?.needsModel && !listedControlModel(draft.cnModel, config)) {
+    issues.push({
+      field: "workflowInputs",
+      message: "Choose a ControlNet model, or use the picture itself.",
+    });
+  }
+  if (guide?.kind === "alimama" && !draft.controlOpts.inpaint_image) {
+    issues.push({ field: "workflowInputs", message: "Add the picture AliMama should change." });
   }
   if (caps.requiresMediaImage && !draft.startImage) {
     issues.push({ field: "startImage", message: "Add an input image for this model." });
@@ -1348,10 +1362,11 @@ export function validateGeneration(
   }
   // A model whose workflows take different inputs: what was given must match one.
   const ways = config.media?.ways;
+  // A file kept from another model that this one does not take is not sent.
   const given = [
-    ...(draft.startImage ? ["image"] : []),
-    ...(draft.inputVideo ? ["video"] : []),
-    ...(draft.inputAudio ? ["audio"] : []),
+    ...(caps.supportsMediaImage && draft.startImage ? ["image"] : []),
+    ...(caps.supportsMediaVideo && draft.inputVideo ? ["video"] : []),
+    ...(caps.supportsMediaAudio && draft.inputAudio ? ["audio"] : []),
   ];
   if (caps.mediaKind && !matchesWay(ways, given) && !draft.selectedWorkflow) {
     issues.push({
@@ -1459,7 +1474,7 @@ export function countSectionOverrides(
       ),
   ).length;
   const conditioningCount =
-    (draft.cnSelection !== "None" ? 1 : 0) +
+    (activeGuide(draft, config) ? 1 : 0) +
     (draft.img2imgPath ? 1 : 0) +
     (draft.referenceImages.length > 0 ? 1 : 0) +
     (draft.refAdapterMode !== "none" ? 1 : 0) +
@@ -1467,11 +1482,10 @@ export function countSectionOverrides(
 
   const guidanceCount =
     (draft.cfgGuidanceMode !== "Off" ? 1 : 0) +
-    (draft.freeuV2 ? 1 : 0) +
-    (draft.diffDiffusion ? 1 : 0) +
+    (config?.is_sdxl && draft.freeuV2 ? 1 : 0) +
     (draft.vaeTiled ? 1 : 0) +
     (draft.samplingShift.trim() ? 1 : 0) +
-    (draft.pagScale.trim() ? 1 : 0) +
+    (config?.is_sdxl && draft.pagScale.trim() ? 1 : 0) +
     Object.keys(draft.guidanceValues).length;
 
   const extrasCount =

@@ -120,11 +120,22 @@ function ChatImage({ src, alt }: { src?: unknown; alt?: string }) {
 // image on each streamed token (resetting "Copied" and reloading pictures).
 const COMPONENTS: Components = {
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-  a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noreferrer noopener">
-      {children}
-    </a>
-  ),
+  // Within the reply (a footnote), or out of the app: "/api/..." is RF's server, whose
+  // address the desktop app's page does not have.
+  a: ({ href = "", id, children }) =>
+    href.startsWith("#") ? (
+      <a href={href} id={id}>
+        {children}
+      </a>
+    ) : (
+      <a
+        href={href.startsWith("/api/") ? mediaUrl(href) : href}
+        target="_blank"
+        rel="noreferrer noopener"
+      >
+        {children}
+      </a>
+    ),
   img: ({ src, alt }) => <ChatImage src={src} alt={alt} />,
 };
 const REMARK = [remarkGfm];

@@ -867,7 +867,7 @@ describe("validation helpers", () => {
     draft.gligenModel = "gligen.safetensors";
     draft.autoNegative = true;
     draft.outputFormat = "webp";
-    const counts = countSectionOverrides(draft, null);
+    const counts = countSectionOverrides(draft, makeBaseConfig({ is_sdxl: true }));
     assert.equal(counts.hires, 1);
     assert.equal(counts.guidance, 1);
     assert.equal(counts.models, 3);

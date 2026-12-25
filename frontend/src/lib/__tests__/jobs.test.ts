@@ -5,6 +5,7 @@ import {
   applyJobEvent,
   headlineJob,
   latestJob,
+  loseJob,
   pageJob,
   queueOrder,
   refreshJob,
@@ -31,6 +32,16 @@ describe("jobs by id", () => {
       queueOrder(jobs).map((job) => job.job_id),
       [1, 3],
     );
+  });
+
+  it("a job of a server that was restarted is over, a finished one keeps its result", () => {
+    let jobs = queued(queued({}, 1, "a", 1), 2, "a", 2);
+    jobs = applyJobEvent(jobs, "job.completed", { job_id: 2, images: [{ path: "a.png" }] }, 3);
+    jobs = loseJob(loseJob(loseJob(jobs, 1), 2), 9);
+    assert.equal(jobs[1].status, "failed");
+    assert.match(jobs[1].error || "", /restarted/);
+    assert.equal(jobs[2].status, "completed");
+    assert.deepEqual(queueOrder(jobs), []);
   });
 
   it("a page shows its running job before the one that waits, and keeps a result after a stop", () => {

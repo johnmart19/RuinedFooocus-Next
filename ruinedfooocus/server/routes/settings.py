@@ -236,14 +236,16 @@ def manage_profile(payload: ProfileActionRequest):
 
         access_store.keep_for_this_run()
         args.settings = None if name == "default" else name
-        shared.settings = SettingsManager(
-            args.settings,
-            defaults={
-                **STARTUP_DEFAULTS,
-                "theme": "dark",
-                "OBP_preset": "Standard",
-            },
-            on_change=shared.update_cfg,
+        shared.settings.become(
+            SettingsManager(
+                args.settings,
+                defaults={
+                    **STARTUP_DEFAULTS,
+                    "theme": "dark",
+                    "OBP_preset": "Standard",
+                },
+                on_change=shared.update_cfg,
+            )
         )
         # Its own folders too: before, the old profile's stayed in use and a change
         # to them was written into the old profile.

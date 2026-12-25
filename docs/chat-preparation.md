@@ -267,7 +267,7 @@ rarest words in it (a part number, a table's title), else the best passages. A c
 up to two such pages as pictures (one when its context is under 16,384 tokens) together with their text, so it can
 read tables, drawings and scanned pages. A model without vision gets only the text, and a scanned PDF then returns a
 message asking for a model that sees. A PDF can have up to 1,000 pages. One that asks for a password
-opens in Chat after you type it: RF reads a copy without it from its upload cache, and does not keep the password. When the question names a
+opens in Chat after you type it: RF reads a copy without it from its upload cache, deleted after a day at the next start or the next protected PDF, and does not keep the password. When the question names a
 part (R4706) or a title, the model gets a close-up of that place, alone when the context is under 16,384 tokens. A
 follow-up stays on the same page. For these questions Chat reads with a low temperature, no repeat penalty and,
 while **Reasoning** is Auto, limited thinking.

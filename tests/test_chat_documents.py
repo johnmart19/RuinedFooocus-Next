@@ -66,6 +66,54 @@ class ChatDocumentTests(unittest.TestCase):
         self.assertIn("picture-18.jpg", messages[0]["content"])
         self.assertIn('"pages_in_document": 18', messages[0]["content"])
 
+    def test_a_copy_without_its_password_is_kept_for_a_day(self):
+        import os
+        from pathlib import Path
+        import tempfile
+        import time
+        from unittest.mock import patch
+
+        from ruinedfooocus.features.chat import document_extraction
+        from ruinedfooocus.integrations import media_paths
+        from ruinedfooocus.server.routes import chat
+
+        with tempfile.TemporaryDirectory() as folder:
+            upload = Path(folder) / "mine.pdf"
+            upload.write_bytes(b"locked")
+            with (
+                patch.object(media_paths, "upload_folder", lambda manager=None: folder),
+                patch.object(chat, "_resolve_allowed_file", Path),
+                patch.object(document_extraction, "unlocked_pdf", lambda raw, password: b"open"),
+            ):
+                unlock = chat.unlock_document
+                request = chat.UnlockRequest(path=str(upload), password="secret one")
+                self.assertNotIn("secret one", repr(request))
+                first, second = (Path(unlock(request)["path"]) for _ in range(2))
+                self.assertTrue(first.is_file() and second.is_file())
+                old = time.time() - 90000
+                os.utime(first, (old, old))
+                os.utime(upload, (old, old))
+                unlock(request)
+                self.assertFalse(first.exists())
+                self.assertTrue(second.is_file() and upload.is_file())
+
+    def test_a_small_context_keeps_what_the_question_is_about(self):
+        lines = [f"Item {n} is an ordinary part.".ljust(330, ".") for n in range(11)]
+        lines.append("The valve opens at 7 bar.")
+        file = SimpleNamespace(source="D1", name="a.txt", text="\n".join(lines), pages=())
+        self.assertFalse(retrieval.needs_search([file]))
+        question = "When does the valve open?"
+        turn = SimpleNamespace(files=[file])
+        found = retrieval.prepare_passages(turn, question, lambda: None)
+        ranked = retrieval.rank_passages(found, question, None, None, None)
+        for context in (4096, 8192):
+            messages = [{"role": "user", "content": question}]
+            values = {"llm_n_ctx": context}
+            retrieval.add_references(messages, ranked, values, whole=True, promising=found)
+            text = messages[0]["content"]
+            self.assertIn("7 bar", text)
+            self.assertLess(text.index("Item 0 "), text.index("7 bar"))
+
     def test_a_short_note_goes_to_the_model_whole(self):
         def file(text):
             return SimpleNamespace(source="D1", name="note.txt", text=text, pages=())

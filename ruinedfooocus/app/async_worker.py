@@ -1513,10 +1513,30 @@ def _process(gen_data):
             if media is not None:
                 import shutil
 
-                from ruinedfooocus.core.media_files import write_parameters
+                from ruinedfooocus.core.media_files import flush_result, write_parameters
 
-                shutil.move(str(media.path), str(local_temp_filename))
-                write_parameters(local_temp_filename, prompt)
+                try:
+                    shutil.move(str(media.path), str(local_temp_filename))
+                except OSError:
+                    # Half a file from a drive that filled up, never the only copy.
+                    if Path(media.path).exists():
+                        Path(local_temp_filename).unlink(missing_ok=True)
+                    raise
+                flush_result(local_temp_filename)
+                try:
+                    write_parameters(local_temp_filename, prompt)
+                except OSError as error:  # The result itself is there.
+                    print(f"Could not save the settings beside the result: {error}")
+                if media.kind == "3d":
+                    # Its Gallery picture, ready before anyone looks.
+                    from ruinedfooocus.core.cache_contract import configured_cache_root
+                    from ruinedfooocus.core.media_files import make_model3d_poster
+
+                    threading.Thread(
+                        target=make_model3d_poster,
+                        args=(local_temp_filename, configured_cache_root(shared.path_manager)),
+                        daemon=True,
+                    ).start()
             elif isinstance(x, (str, pathlib.WindowsPath, pathlib.PosixPath)):
                 if advanced_output(export_settings) and Path(x).suffix.lower() in (
                     ".png",
@@ -1562,6 +1582,9 @@ def _process(gen_data):
                     # Level 4 (see PNG_COMPRESS_LEVEL): the literal keeps this function
                     # self-contained for callers that run it outside this module.
                     x.save(local_temp_filename, pnginfo=metadata, compress_level=4)
+                    from ruinedfooocus.core.media_files import flush_result
+
+                    flush_result(local_temp_filename)
                     reused_pictures.remember(x, json.dumps(prompt), local_temp_filename)
 
             try:
@@ -1632,6 +1655,9 @@ def worker():
         results = []
 
         def run_one(data):
+            from ruinedfooocus.core.media_files import require_result_room
+
+            require_result_room(shared.path_manager.model_paths["temp_outputs_path"])
             try:
                 return _process(data)
             except model_management.InterruptProcessingException:
@@ -2262,6 +2288,8 @@ def add_task(gen_data):
             start_worker()
 
     def failed(error):
+        if not item.cancelled.is_set():  # The page gets a sentence, the console the rest.
+            traceback.print_exception(error)
         discard_editor_result(item, status="cancelled" if item.cancelled.is_set() else "failed")
         if api_job is not None:
             api_job.reject(error)

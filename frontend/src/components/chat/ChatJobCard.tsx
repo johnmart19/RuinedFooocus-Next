@@ -1,3 +1,4 @@
+import { errorWords } from "@/lib/errorWords";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ExternalLink, Loader2, Square } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
@@ -113,7 +114,7 @@ export function ChatJobCard({
         ) : (
           <div role="alert" className="flex items-start gap-2 text-[var(--rf-danger)]">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span className="min-w-0 break-words">{job.error || t("Failed")}</span>
+            <span className="min-w-0 break-words">{errorWords(t, job.error || "Failed")}</span>
           </div>
         )}
       </div>

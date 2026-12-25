@@ -238,6 +238,11 @@ export interface ModelConfigPayload {
   schedulers: string[];
   image_guidance?: Record<string, unknown>;
   control_recipes?: string[];
+  /** What ControlNet can take from a picture on this model: with the model's own workflow
+   * or a ControlNet file. */
+  control_guides?: Partial<
+    Record<"canny" | "depth" | "sketch" | "recolour" | "control" | "alimama", "own" | "file">
+  >;
   controlnet_presets?: string[];
   controlnet_models?: string[];
   lora_hooks?: {

@@ -398,6 +398,8 @@ def _model_config_payload(
         cn_presets, cn_models, cn_preset_types = ["None", "Img2Img"], [], {}
         gligen_models, hypernetwork_models = [], []
 
+    guides = _control_guides(ckpt_path or checkpoint, family)
+
     try:
         guidance_fields = guidance_field_list(family, locale, caps=guidance_caps or None)
     except Exception:
@@ -456,6 +458,7 @@ def _model_config_payload(
         "image_guidance": guidance_caps,
         "guidance_fields": guidance_fields,
         "control_recipes": control_recipes,
+        "control_guides": guides,
         "controlnet_presets": cn_presets,
         "controlnet_preset_types": cn_preset_types,
         "union_types": list(native_control_recipes.union_types()),
@@ -1831,6 +1834,34 @@ def replay_image_metadata(payload: ReplayRequest):
             except HTTPException:
                 setup.pop(path_key, None)
     return {"setup": setup}
+
+
+def _control_guides(model, family):
+    """What ControlNet can take from a picture on this model: {guide: "own" | "file"}.
+
+    "own" runs the model's own ComfyUI control workflow, which brings its ControlNet and
+    its settings; "file" applies a ControlNet file. A guide left out cannot run.
+    """
+    from ruinedfooocus.features.generation import comfy_templates
+
+    fits = _control_family(family)
+    guides = {}
+    for kind in ("canny", "depth", "sketch"):
+        try:
+            own = bool(model) and comfy_templates.control_template_for(model, kind) is not None
+        except Exception:  # Without ComfyUI's data only the file route is known.
+            own = False
+        if own:
+            guides[kind] = "own"
+        elif fits and (kind != "sketch" or fits == "SDXL"):
+            guides[kind] = "file"
+    if fits == "SDXL":
+        guides["recolour"] = "file"
+    if fits and guides.get("canny") != "own":
+        guides["control"] = "file"
+    if fits == "QwenImage":
+        guides["alimama"] = "file"
+    return guides
 
 
 def _control_family(family):

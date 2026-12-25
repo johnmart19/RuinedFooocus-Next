@@ -1,6 +1,8 @@
 """Settings > Profiles & Storage: folders for each kind of model and each media."""
 
+import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -163,6 +165,97 @@ class FolderSettingTests(unittest.TestCase):
         self.assertEqual(result["moved"], 0, result)
         self.assertTrue(all(path.is_file() for path in files))
         self.assertIn(str(files[1]), [row["path"] for row in result["kept"]])
+
+    def sort(self):
+        with patch.object(model_media, "template_file_media", return_value={}):
+            return media_sort.run(self.manager, family_of=lambda _: None)
+
+    def test_sorting_leaves_every_other_folder_named_in_settings(self):
+        inside, both = self.folder("app", "models", "SDXL"), self.folder("AI")
+        chat = self.folder("AI", "llm")
+        files = [inside / "a.safetensors", chat / "chat.gguf"]
+        for path in files:
+            path.write_bytes(b"x")
+        self.change(
+            path_checkpoints=["../models/checkpoints/", str(inside), str(both)],
+            path_llm=str(chat),
+        )
+        self.sort()
+        self.assertTrue(all(path.is_file() for path in files))
+
+    def test_sorting_leaves_folders_of_the_user_in_models(self):
+        empty, full = self.models / "New", self.models / "Mine"
+        empty.mkdir()
+        full.mkdir()
+        (full / "a.safetensors").write_bytes(b"x")
+        self.sort()
+        self.assertTrue(empty.is_dir())
+        self.assertTrue((full / "a.safetensors").is_file())
+
+    def test_sorting_leaves_a_linked_folder_on_its_drive(self):
+        real, link = self.folder("other drive", "loras"), self.models / "loras"
+        (real / "a.safetensors").write_bytes(b"x")
+        if os.name == "nt":
+            command = ["cmd", "/c", "mklink", "/J", str(link), str(real)]
+            subprocess.run(command, check=True, capture_output=True)
+        else:
+            link.symlink_to(real, target_is_directory=True)
+        result = self.sort()
+        self.assertEqual((result["moved"], result["failed"]), (0, []))
+        self.assertTrue((real / "a.safetensors").is_file())
+        self.assertIn("a.safetensors", self.manager.get_folder_list("loras"))
+
+    def test_a_chosen_folder_around_the_apps_own_changes_nothing_else(self):
+        self.change(path_loras_images=[str(self.models)])
+        for media in ("video", "3d"):
+            place = self.manager.get_model_download_folder("loras", media=media)
+            self.assertEqual(place, self.models / media / "loras")
+        self.assertEqual(media_of(self.models / "3d" / "loras" / "x.gguf"), "3d")
+
+    def test_one_folder_for_every_media_and_for_one(self):
+        both = self.folder("loras")
+        (self.folder("loras", "video") / "v.safetensors").write_bytes(b"x")
+        self.change(path_loras=[str(both)], path_loras_images=[str(both)])
+        roots = self.manager.get_model_folders("loras")
+        self.assertIn("v.safetensors", self.manager.get_model_filenames(roots))
+        place = self.manager.get_model_download_folder
+        self.assertEqual(place("loras", media="video"), both / "video")
+        self.assertEqual(place("loras", media="images"), both)
+
+    def test_the_first_download_into_a_folder_for_every_media(self):
+        both = self.folder("loras")
+        self.change(path_loras=[str(both)])
+        place = self.manager.get_model_download_folder("loras", media="video")
+        self.assertEqual(place, both / "video")
+        model_folders.ensure_model_root(place, required=True)
+        self.assertTrue(place.is_dir())
+        # Not made when the folder itself is away, nor in one Settings does not name.
+        for other in (self.base / "away" / "video", self.folder("other") / "video"):
+            with self.assertRaises(NotADirectoryError):
+                model_folders.ensure_model_root(other, required=True)
+
+    def test_a_subfolder_named_like_a_media_stays_with_the_chosen_one(self):
+        mine = self.folder("mine")
+        self.change(path_loras_images=[str(mine)])
+        self.assertEqual(media_of(mine / "3d" / "style.safetensors"), "images")
+
+    def test_an_outputs_folder_that_cannot_be_made_is_refused(self):
+        a_file = self.base / "file.txt"
+        a_file.write_text("x")
+        with self.assertRaises(ValueError):
+            self.change(path_outputs=str(a_file / "outputs"))
+        self.change(path_outputs=str(self.base / "new" / "outputs"))
+        self.assertTrue((self.base / "new" / "outputs").is_dir())
+
+    def test_rf_starts_while_the_drive_of_the_outputs_is_away(self):
+        a_file = self.base / "file.txt"
+        a_file.write_text("x")
+        away = str(a_file / "outputs")  # Cannot be made, like one on a missing drive.
+        paths = json.loads(self.manager.settings_path.read_text(encoding="utf-8"))
+        self.manager.settings_path.write_text(json.dumps({**paths, "path_outputs": away}))
+        manager = PathManager()
+        self.assertEqual(manager.model_paths["temp_outputs_path"], self.base / "app" / "outputs")
+        self.assertEqual(manager.paths["path_outputs"], away)
 
     def test_autodetect_uses_the_chosen_folder(self):
         mine = self.folder("video loras")

@@ -217,6 +217,19 @@ def lean_tools(tools, context):
 _SYMBOL_RUN = re.compile(r"[^\w\s.,;:!?'\"()\[\]-]{40,}")
 
 
+def only_repeats(text, size=900, window=3000, piece=60):
+    """Whether a text has come to nothing but one passage over and over: its last ``size``
+    characters, or three rounds of a longer passage. Thoughts often come back to a draft, a
+    table or a line of code; that is no loop."""
+    tail = text[-window:]
+    before = tail.rfind(tail[-piece:], 0, len(tail) - 1) if len(tail) >= size else -1
+    if before < 0:
+        return False
+    period = len(tail) - piece - before
+    length = max(size, 3 * period)
+    return len(tail) >= length and tail[period - length :] == tail[-length:-period]
+
+
 def loop_start(text, window=1500, piece=60, times=3):
     """Where a reply began looping, or None: a long run of emoji or symbols, or the
     same passage of ``piece`` characters coming back ``times`` times at the end."""

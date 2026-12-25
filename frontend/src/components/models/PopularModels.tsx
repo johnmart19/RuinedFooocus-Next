@@ -65,8 +65,16 @@ export function PopularModels({
     }
   };
 
+  const hidesAll =
+    !includePaid && payload.items.length > 0 && payload.items.every((entry) => entry.paid);
+
   return (
     <div className="space-y-3" aria-busy={busy}>
+      {hidesAll && (
+        <p role="status" className="rf-hint">
+          {t("Everything found here is paid. Turn on Paid above to see it.")}
+        </p>
+      )}
       {payload.status && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p className="rf-hint">{offline ? t(OFFLINE_LIST) : payload.status}</p>

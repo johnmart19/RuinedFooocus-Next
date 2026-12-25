@@ -309,7 +309,9 @@ def _check_sha256(path, sha256, cancelled):
             digest.update(chunk)
     if digest.hexdigest() != sha256:
         Path(path).unlink(missing_ok=True)
-        raise OSError("The downloaded file does not match its published SHA-256.")
+        raise OSError(
+            "The downloaded file is damaged: its SHA-256 is not the published one. Try again."
+        )
 
 
 def _finished_download(staging, size, sha256, cancelled):
@@ -331,7 +333,7 @@ def _finished_download(staging, size, sha256, cancelled):
 
 
 def _download_verified_http(url, revision, size, sha256, staging, progress, cancelled):
-    from ruinedfooocus.core.preparation import _check_cancelled
+    from ruinedfooocus.core.preparation import _check_cancelled, _require_room
 
     part = staging / "hub-http.part"
     receipt = staging / "hub-http.json"
@@ -350,6 +352,7 @@ def _download_verified_http(url, revision, size, sha256, staging, progress, canc
             "HEAD", url, headers=headers, timeout=_HTTP_TIMEOUT, follow_redirects=False
         ) as response:
             _check_http_status(response)
+            _check_web_page(response, url)
             source = _ordinary_http_source(url, response, revision, etag, size)
             # Xet storage serves the bytes from its CDN under the Xet hash, with ranges.
             xet = response.headers.get("x-xet-hash")
@@ -379,7 +382,9 @@ def _download_verified_http(url, revision, size, sha256, staging, progress, canc
                     response.is_redirect or response.headers.get("etag") != transfer_etag
                 ):
                     return None
+                _check_web_page(response, url)
                 offset = _response_offset(response, offset, size, transfer_etag)
+                _require_room(staging, size - offset, unquote(url.rsplit("/", 1)[-1]))
                 save_json(receipt, identity)
                 _stream_verified_response(response, part, offset, size, progress, cancelled)
         _check_cancelled(cancelled)
@@ -388,6 +393,21 @@ def _download_verified_http(url, revision, size, sha256, staging, progress, canc
         receipt.unlink(missing_ok=True)
         part.replace(completed)
         return completed
+
+
+def _check_web_page(response, url):
+    from ruinedfooocus.core.preparation import sign_in_page
+
+    headers = response.headers
+    kind = headers.get("content-type", "").split(";")[0].strip().lower()
+    # Hugging Face names the commit, or sends to its own new address of a renamed model.
+    moved = urlparse(urljoin(url, headers.get("location", ""))).hostname == "huggingface.co"
+    if (
+        kind == "text/html"
+        and "x-repo-commit" not in headers
+        and not (response.is_redirect and moved)
+    ):
+        raise sign_in_page(unquote(url.rsplit("/", 1)[-1]))
 
 
 def _check_http_status(response):
@@ -433,7 +453,11 @@ def _validated_resume_offset(part, receipt, identity):
 
 
 def _resume_offset(part, receipt, identity):
+    from ruinedfooocus.core.preparation import trim_lost_tail
+
     offset = _validated_resume_offset(part, receipt, identity)
+    if offset:
+        return trim_lost_tail(part)
     if offset is not None:
         return offset
     part.unlink(missing_ok=True)
@@ -461,7 +485,12 @@ def _response_offset(response, offset, size, etag):
 
 
 def _stream_verified_response(response, part, offset, size, progress, cancelled):
-    from ruinedfooocus.core.preparation import StallWatch, _check_cancelled, download_limits
+    from ruinedfooocus.core.preparation import (
+        DurableWriter,
+        StallWatch,
+        _check_cancelled,
+        download_limits,
+    )
 
     received = offset
     started = last_update = time.monotonic()
@@ -469,11 +498,12 @@ def _stream_verified_response(response, part, offset, size, progress, cancelled)
     if progress:
         progress(received, size, 0)
     with part.open("ab" if offset else "wb") as output:
+        durable = DurableWriter(output)
         for chunk in response.iter_raw(chunk_size=1024 * 1024):
             _check_cancelled(cancelled)
             if received + len(chunk) > size:
                 raise OSError("Hub response exceeded the requested artifact size")
-            received += output.write(chunk)
+            received += durable.write(chunk)
             download_limits.throttle(len(chunk), lambda: _check_cancelled(cancelled))
             watch.update(received)
             now = time.monotonic()

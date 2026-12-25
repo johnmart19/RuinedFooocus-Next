@@ -1,6 +1,6 @@
 from ruinedfooocus.core.paths import data_path
 import sys
-from ruinedfooocus.core.config_io import load_json, save_json
+from ruinedfooocus.core.config_io import load_json, save_json, try_save_json
 from ruinedfooocus.core.remembered import remembered
 
 MODEL_DEFAULT_SELECTIONS = ("Model Defaults", "Model settings", "Model defaults")
@@ -75,12 +75,13 @@ class PerformanceSettings:
         for name, defaults in default_data.items():
             options[name]["recommended_resolutions"] = defaults.get("recommended_resolutions", "")
         options.update({name: value for name, value in current.items() if name not in options})
-        self._save_data(self.PERFORMANCE_FILE, self.legacy_options | options)
+        if data != (kept := self.legacy_options | options):
+            try_save_json(self.PERFORMANCE_FILE, kept)
         return options
 
     def _load_data(self, file_path):
         if not file_path.exists():
-            save_json(file_path, {})
+            try_save_json(file_path, {})
         return load_json(file_path, {})
 
     def _save_data(self, file_path, data):

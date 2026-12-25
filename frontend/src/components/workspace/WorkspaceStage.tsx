@@ -1,3 +1,4 @@
+import { errorWords } from "@/lib/errorWords";
 import React, { useCallback, useState } from "react";
 import { StreamingStatus } from "@/components/media/StreamPlayback";
 import {
@@ -164,7 +165,7 @@ export const WorkspaceStage: React.FC<{
               <p className="rf-heading">{t("Generation failed")}</p>
               {failure.error && (
                 <p className="max-h-24 overflow-y-auto break-words text-[0.8125rem] text-[var(--rf-text-muted)]">
-                  {t(failure.error)}
+                  {errorWords(t, failure.error)}
                 </p>
               )}
               <p className="rf-hint">

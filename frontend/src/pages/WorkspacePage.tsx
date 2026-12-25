@@ -334,7 +334,9 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     if (size && draft.followSize && size.aspectRatio !== draft.aspectRatio)
       updateDraft(workspace, size);
   });
-  const startPicture = workspace === "video" ? (draft.startImage?.path ?? "") : "";
+  // A picture kept from another model, which this one does not take, sets no shape.
+  const startPicture =
+    workspace === "video" && activeConfig?.media?.from_image ? (draft.startImage?.path ?? "") : "";
   const videoSizes = activeConfig?.resolutions;
   const ownSize = activeConfig?.recommendedResolution;
   const { followSize } = draft;
@@ -483,10 +485,6 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
       checkpoint,
       selectedWorkflow: "",
       templateValues: {},
-      startImage: null,
-      endImage: null,
-      inputVideo: null,
-      inputAudio: null,
     });
   };
 

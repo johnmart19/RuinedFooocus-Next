@@ -27,6 +27,17 @@ def save_bytes(path, data):
             temporary.unlink(missing_ok=True)
 
 
+def try_save_json(path, data) -> bool:
+    """For what RF writes on its own while it starts: a full or read-only drive must not keep
+    it from starting. What the user saves goes through ``save_json`` and says what failed."""
+    try:
+        save_json(path, data)
+        return True
+    except OSError as error:
+        print(f"{Path(path).name} could not be saved ({error}). RF goes on without.", flush=True)
+        return False
+
+
 def load_json(path, fallback):
     """The JSON object in a settings file, or ``fallback`` when there is none.
 

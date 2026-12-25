@@ -422,9 +422,25 @@ def _context_usage(messages):
     return occupied
 
 
-def add_references(messages, ranked, values, *, image_tokens=0, whole=False):
+def _record(passage):
+    payload = {
+        **passage.reference(),
+        **({"section": passage.section} if passage.section else {}),
+        **({"pages_in_document": passage.pages} if passage.pages else {}),
+        "text": passage.text,
+    }
+    record = json.dumps(payload, ensure_ascii=False)
+    # Literal role and tool markers from the attachment must remain data in
+    # the serialized record even for templates with recognized special tokens.
+    for symbol in "<>[]":
+        record = record.replace(symbol, f"\\u{ord(symbol):04x}")
+    return record + "\n"
+
+
+def add_references(messages, ranked, values, *, image_tokens=0, whole=False, promising=()):
     """Budget supplemental context conservatively, using UTF-8 bytes as token units. ``whole``:
-    these are all passages of short documents, and each document is named once."""
+    these are all passages of short documents, and each document is named once. In a context
+    too small for all of them the ``promising`` ones (prepare_passages) go first."""
     context = int(values.get("llm_n_ctx") or 8192)
     predict = int(values.get("llm_n_predict") or -1)
     reserve = min(predict, context // 2) if predict > 0 else context // 4
@@ -441,21 +457,19 @@ def add_references(messages, ranked, values, *, image_tokens=0, whole=False):
         return []
     block = _HEADER
     references = []
+    if whole and promising:
+        room, listed, fitting = budget - len(block.encode("utf-8")), set(ranked), set()
+        for passage in promising:
+            size = len(_record(passage).encode("utf-8"))
+            if passage in listed and size <= room:
+                fitting.add(passage)
+                room -= size
+        ranked = [passage for passage in ranked if passage in fitting]
     for passage in ranked:
-        payload = {
-            **passage.reference(),
-            **({"section": passage.section} if passage.section else {}),
-            **({"pages_in_document": passage.pages} if passage.pages else {}),
-            "text": passage.text,
-        }
-        record = json.dumps(payload, ensure_ascii=False)
-        # Literal role and tool markers from the attachment must remain data in
-        # the serialized record even for templates with recognized special tokens.
-        for symbol in "<>[]":
-            record = record.replace(symbol, f"\\u{ord(symbol):04x}")
-        if len((block + record + "\n").encode("utf-8")) > budget:
+        record = _record(passage)
+        if len((block + record).encode("utf-8")) > budget:
             continue
-        block += record + "\n"
+        block += record
         references.append(passage.reference())
         if len(references) == _MAX_REFERENCES and not whole:
             break

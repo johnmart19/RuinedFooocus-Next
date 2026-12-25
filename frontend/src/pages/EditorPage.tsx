@@ -236,7 +236,6 @@ export const EditorPage: React.FC = () => {
   // Inpaint & Edit options
   const [inpaintDenoise, setInpaintDenoise] = useState(kept.inpaintDenoise ?? 1.0);
   const [inpaintMaskGrow, setInpaintMaskGrow] = useState(kept.inpaintMaskGrow ?? 20);
-  const [imageResizeMode, setImageResizeMode] = useState("preserve");
   const [workflowChoice, setWorkflowChoice] = useState<WorkflowChoice | null>(null);
   const [kreaStyleLora, setKreaStyleLora] = useState("krea2_style_reference.safetensors");
   const [kreaStyleStrength, setKreaStyleStrength] = useState(1);
@@ -294,7 +293,6 @@ export const EditorPage: React.FC = () => {
   const [segmentBy, setSegmentBy] = useState<"points" | "boxes" | "text">("points");
   const [segmentBoxes, setSegmentBoxes] = useState<SegmentBox[]>([]);
   const [segmentText, setSegmentText] = useState("");
-  const [segmentMaxInstances, setSegmentMaxInstances] = useState(16);
   const [segmentIndividual, setSegmentIndividual] = useState(false);
   const [detectClass, setDetectClass] = useState("all");
   const [visionThreshold, setVisionThreshold] = useState(0.5);
@@ -737,7 +735,8 @@ export const EditorPage: React.FC = () => {
       };
     } else if (action === "edit") {
       options = {
-        image_resize_mode: imageResizeMode,
+        // An edit is as large as its picture.
+        image_resize_mode: "preserve",
         ...(byInstruction ? { keep_rest: keepRest } : {}),
       };
       if (isKrea2) {
@@ -753,7 +752,6 @@ export const EditorPage: React.FC = () => {
         inpaint_denoise: byInstruction ? (editStrength ?? undefined) : inpaintDenoise,
         // Painted for a task: only what was painted, or the line below changes too.
         inpaint_mask_grow: task ? 8 : inpaintMaskGrow,
-        image_resize_mode: imageResizeMode,
       };
     } else if (action === "upscale") {
       toolResource = upscaler || undefined;
@@ -804,7 +802,8 @@ export const EditorPage: React.FC = () => {
         ...(segmentBy === "text" ? { segment_text: segmentText.trim() } : {}),
         ...(segmentBy !== "points"
           ? {
-              segment_max_instances: segmentMaxInstances,
+              // SAM's most: it only refused a request for more, and never chose fewer.
+              segment_max_instances: 64,
               segment_individual_masks: segmentIndividual,
             }
           : {}),
@@ -958,7 +957,8 @@ export const EditorPage: React.FC = () => {
         mask_color: maskColorHex,
         mask_color_tolerance: maskColorTol,
         mask_threshold: maskThreshold,
-        mask_invert: maskInvert,
+        // Swapping twice would give the same mask.
+        mask_invert: maskInvert && maskOp !== "invert",
       };
     }
 
@@ -1836,12 +1836,6 @@ export const EditorPage: React.FC = () => {
               value={inpaintMaskGrow}
               onChange={setInpaintMaskGrow}
             />
-            <ToolSelect
-              label={t("If the model needs another size")}
-              value={imageResizeMode}
-              onChange={setImageResizeMode}
-              options={namedChoices(undefined, TOOL_CHOICES.RESIZES, t)}
-            />
             <UploadButton
               accept="image/png"
               onFile={(file) => void uploadMask(file)}
@@ -2051,20 +2045,11 @@ export const EditorPage: React.FC = () => {
                   </ToolField>
                 )}
                 {segmentBy !== "points" && (
-                  <>
-                    <ToolNumber
-                      label={t("Max objects")}
-                      min={1}
-                      max={64}
-                      value={segmentMaxInstances}
-                      onChange={setSegmentMaxInstances}
-                    />
-                    <ToolCheck
-                      label={t("One image per object")}
-                      checked={segmentIndividual}
-                      onChange={setSegmentIndividual}
-                    />
-                  </>
+                  <ToolCheck
+                    label={t("One image per object")}
+                    checked={segmentIndividual}
+                    onChange={setSegmentIndividual}
+                  />
                 )}
                 <div className="space-y-1">
                   <span className="rf-label block">{t("Result")}</span>
@@ -2096,15 +2081,18 @@ export const EditorPage: React.FC = () => {
               </>
             )}
 
-            <ToolSlider
-              label={t("Threshold")}
-              hint={t("Lower finds more, higher only what it is sure of.")}
-              min={0.05}
-              max={0.95}
-              step={0.05}
-              value={visionThreshold}
-              onChange={setVisionThreshold}
-            />
+            {/* What you point at or box is taken as it is: only words are searched for. */}
+            {(action === "detect" || segmentBy === "text") && (
+              <ToolSlider
+                label={t("Threshold")}
+                hint={t("Lower finds more, higher only what it is sure of.")}
+                min={0.05}
+                max={0.95}
+                step={0.05}
+                value={visionThreshold}
+                onChange={setVisionThreshold}
+              />
+            )}
           </>
         )}
 
@@ -2391,7 +2379,7 @@ export const EditorPage: React.FC = () => {
                       key={`${g.path}-${idx}`}
                       className="relative h-16 w-16 overflow-hidden rounded-lg border border-[var(--rf-border)]"
                     >
-                      <img src={g.url} alt="" className="h-full w-full object-cover" />
+                      <img src={mediaUrl(g.url)} alt="" className="h-full w-full object-cover" />
                       <button
                         type="button"
                         aria-label={`${t("Remove")} ${t("Image")} ${idx + 2}`}
@@ -2813,7 +2801,9 @@ export const EditorPage: React.FC = () => {
                 onChange={setMaskThreshold}
               />
             )}
-            <ToolCheck label={t("Invert mask")} checked={maskInvert} onChange={setMaskInvert} />
+            {maskOp !== "invert" && (
+              <ToolCheck label={t("Invert mask")} checked={maskInvert} onChange={setMaskInvert} />
+            )}
           </>
         )}
 

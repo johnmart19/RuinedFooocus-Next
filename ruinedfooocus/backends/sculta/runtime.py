@@ -6,7 +6,6 @@ asset and the ``.sha256`` checksum file the release publishes beside it.
 Sculta runs on the CPU only, so every PC gets the same build for its OS.
 """
 
-import hashlib
 import json
 import platform
 import re
@@ -154,29 +153,31 @@ def _published_checksum(release_assets: dict, name: str) -> str:
 
 
 def _download(asset, expected: str, target: Path, cancelled):
-    import requests
+    from ruinedfooocus.core.preparation import CancelledError, fetch_release_file
 
     digest = str(asset.get("digest") or "")
     if not digest.startswith("sha256:"):
         raise ValueError(f"{asset['name']} has no SHA-256 digest in the release")
     if digest.split(":", 1)[1].lower() != expected:
         raise ValueError(f"{asset['name']}: the release's two checksums disagree")
-    sha = hashlib.sha256()
-    part = target.with_name(target.name + ".part")
-    with requests.get(asset["browser_download_url"], stream=True, timeout=_TIMEOUT) as response:
-        response.raise_for_status()
-        with part.open("wb") as out:
-            for chunk in response.iter_content(1024 * 1024):
-                if cancelled():
-                    raise RuntimeError("Cancelled")
-                out.write(chunk)
-                sha.update(chunk)
-                with _LOCK:
-                    _STATE["done"] += len(chunk)
-    if sha.hexdigest() != expected:
-        part.unlink(missing_ok=True)
-        raise ValueError(f"{asset['name']} does not match its SHA-256 digest")
-    part.replace(target)
+    with _LOCK:
+        before = _STATE["done"]
+
+    def received(done):
+        with _LOCK:
+            _STATE["done"] = before + done
+
+    try:
+        fetch_release_file(
+            asset["browser_download_url"],
+            target,
+            size=asset.get("size"),
+            sha256=expected,
+            cancelled=cancelled,
+            received=received,
+        )
+    except CancelledError:
+        raise RuntimeError("Cancelled") from None
 
 
 def _unpack(archive: Path, directory: Path):
@@ -196,6 +197,9 @@ def _unpack(archive: Path, directory: Path):
 def install(cancelled=lambda: False) -> dict:
     """Download, verify and unpack the latest build; the previous one stays until the
     new one is in place. Call claim() first when starting from a request."""
+    from ruinedfooocus.core.config_io import save_json
+    from ruinedfooocus.core.preparation import flush_folder, plain_error
+
     _set(phase="checking", message="Reading Sculta's latest release", error=None, done=0)
     staging = None
     try:
@@ -238,7 +242,8 @@ def install(cancelled=lambda: False) -> dict:
         shutil.rmtree(directory, ignore_errors=True)
         (staging / "build").replace(directory)
         info = {"tag": tag, "asset": name, "directory": str(directory / relative)}
-        _receipt().write_text(json.dumps(info, indent=2), encoding="utf-8")
+        flush_folder(directory)
+        save_json(_receipt(), info)
         old = root() / str((previous or {}).get("tag") or "")
         if previous and old != directory and old.parent.resolve() == root().resolve():
             shutil.rmtree(old, ignore_errors=True)
@@ -248,7 +253,8 @@ def install(cancelled=lambda: False) -> dict:
         if cancelled():
             _set(phase="cancelled", message="Download cancelled.", error=None)
         else:
-            _set(phase="failed", message=str(error), error=str(error))
+            reason = str(plain_error(error))
+            _set(phase="failed", message=reason, error=reason)
         raise
     finally:
         if staging is not None:

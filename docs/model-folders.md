@@ -37,6 +37,8 @@ models/
 - **A folder for one media** (for example only image checkpoints) is searched instead of
   `models/images/checkpoints`, or beside it when both are listed. Downloads and Autodetect for that media go
   into its first folder. Sorting never moves files out of it or into it.
+- **Folders sorting leaves alone:** any other folder named in Settings that is inside a sorted one, a folder of
+  your own in `models` whose name is no model type, and an old folder that is a link or junction to another drive.
 - **Sorting is automatic.** A few seconds after start, and then every minute while
   no job runs, files in the old flat folders (`models/loras` and so on) and in
   custom folders move to their media folders; old folders left empty are removed.

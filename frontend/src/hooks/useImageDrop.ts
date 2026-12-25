@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { uploadMedia } from "@/api/client";
-import { carriesFiles } from "@/lib/fileDrop";
+import { carriesFiles, leavesThePage } from "@/lib/fileDrop";
 import { useAppStore } from "@/stores/useAppStore";
 
 /**
@@ -20,9 +20,14 @@ export function useImageDrop(onError: (message: string) => void): void {
   useEffect(() => {
     const over = (event: DragEvent) => {
       if (carriesFiles(event.dataTransfer?.types)) event.preventDefault();
+      else if (event.dataTransfer && leavesThePage(event.dataTransfer.types, event.target)) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "none";
+      }
     };
     const drop = (event: DragEvent) => {
-      // Anything else (text, a link) and drops a field took are left alone.
+      if (leavesThePage(event.dataTransfer?.types, event.target)) event.preventDefault();
+      // Anything else (text in a field) and drops a field took are left alone.
       if (event.defaultPrevented || !carriesFiles(event.dataTransfer?.types)) return;
       // Never let the webview navigate to a dropped file.
       event.preventDefault();

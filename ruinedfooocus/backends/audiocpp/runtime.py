@@ -6,7 +6,6 @@ Vulkan build, NVIDIA GPUs the CUDA build (with its CUDA runtime archive), other
 PCs the CPU build.
 """
 
-import hashlib
 import json
 import platform
 import re
@@ -222,28 +221,30 @@ def claim() -> bool:
 
 
 def _download(asset, target: Path, cancelled):
-    import requests
+    from ruinedfooocus.core.preparation import CancelledError, fetch_release_file
 
     digest = str(asset.get("digest") or "")
     if not digest.startswith("sha256:"):
         raise ValueError(f"{asset['name']} has no SHA-256 digest in the release")
     expected = digest.split(":", 1)[1]
-    sha = hashlib.sha256()
-    part = target.with_name(target.name + ".part")
-    with requests.get(asset["browser_download_url"], stream=True, timeout=_TIMEOUT) as response:
-        response.raise_for_status()
-        with part.open("wb") as out:
-            for chunk in response.iter_content(1024 * 1024):
-                if cancelled():
-                    raise RuntimeError("Cancelled")
-                out.write(chunk)
-                sha.update(chunk)
-                with _LOCK:
-                    _STATE["done"] += len(chunk)
-    if sha.hexdigest() != expected:
-        part.unlink(missing_ok=True)
-        raise ValueError(f"{asset['name']} does not match its SHA-256 digest")
-    part.replace(target)
+    with _LOCK:
+        before = _STATE["done"]
+
+    def received(done):
+        with _LOCK:
+            _STATE["done"] = before + done
+
+    try:
+        fetch_release_file(
+            asset["browser_download_url"],
+            target,
+            size=asset.get("size"),
+            sha256=expected,
+            cancelled=cancelled,
+            received=received,
+        )
+    except CancelledError:
+        raise RuntimeError("Cancelled") from None
 
 
 def _unpack(archive: Path, directory: Path):
@@ -331,6 +332,9 @@ def install_rocm(cancelled=lambda: False) -> Path:
 def install(cancelled=lambda: False) -> dict:
     """Download, verify and unpack the latest build; keeps the previous one until the
     new one is in place."""
+    from ruinedfooocus.core.config_io import save_json
+    from ruinedfooocus.core.preparation import flush_folder, plain_error
+
     _set(phase="checking", message="Reading audio.cpp's latest release", error=None, done=0)
     staging = None
     try:
@@ -371,7 +375,8 @@ def install(cancelled=lambda: False) -> dict:
         directory.parent.mkdir(parents=True, exist_ok=True)
         build.replace(directory)
         info = {"tag": tag, "backend": kind, "directory": str(directory / relative_dir)}
-        _receipt().write_text(json.dumps(info, indent=2), encoding="utf-8")
+        flush_folder(directory)
+        save_json(_receipt(), info)
         if previous:
             old = Path(previous["directory"]).resolve()
             current = directory.resolve()
@@ -390,7 +395,8 @@ def install(cancelled=lambda: False) -> dict:
         if cancelled():
             _set(phase="cancelled", message="Download cancelled.", error=None)
         else:
-            _set(phase="failed", message=str(error), error=str(error))
+            reason = str(plain_error(error))
+            _set(phase="failed", message=reason, error=reason)
         raise
     finally:
         if staging is not None:

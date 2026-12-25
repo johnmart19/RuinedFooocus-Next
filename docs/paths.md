@@ -20,7 +20,8 @@ Files are never moved or deleted: models in the folder you replaced are listed a
 | **Add a folder for every kind** | Uses one folder for all media, with `images`, `video`, `audio` and `3d` inside     |
 
 A line for a folder that is not there, such as an unplugged drive, reads **Not found**. Restart RF after changing the
-cache folder.
+cache folder. If the drive of the outputs or cache folder is away at start, RF uses its own `outputs` or `cache` until
+the next start and keeps your setting; the log says so.
 
 **Archive folders** are extra folders Gallery shows. **Browse** adds one from the folder window, or type a path
 and click **Add**; the bin button removes it from the list and keeps its files.

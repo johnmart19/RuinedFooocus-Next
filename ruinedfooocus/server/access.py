@@ -101,10 +101,11 @@ def _who(request: Request) -> tuple[str, str]:
         return "MCP client", "mcp"
     if path.startswith(("/v1/", "/tools/")):
         return "API client", "api"
-    cookie = request.cookies.get("rf_session")
-    user = getattr(app.state, "rf_sessions", {}).get(cookie) if cookie else None
+    sessions = getattr(app.state, "rf_sessions", {})
+    session = token if token in sessions else request.cookies.get("rf_session")
+    user = sessions.get(session) if session else None
     if user:
-        info = app.state.rf_session_info.get(cookie)
+        info = app.state.rf_session_info.get(session)
         if info is not None:
             info["last_seen"] = time.time()
         return str(user), "account"

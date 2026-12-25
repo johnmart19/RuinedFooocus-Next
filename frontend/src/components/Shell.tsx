@@ -25,7 +25,14 @@ import {
   Pause,
   LogOut,
 } from "lucide-react";
-import { apiFetch, checkBackend, invokeTauri, isTauri, setApiConnection } from "@/api/client";
+import {
+  adoptAppToken,
+  apiFetch,
+  checkBackend,
+  invokeTauri,
+  isTauri,
+  setApiConnection,
+} from "@/api/client";
 import type { AppTab, BackendInfo, GenerationJob } from "@/api/types";
 import { AskDialog } from "@/components/ui/AskDialog";
 import { useI18n } from "@/i18n/useI18n";
@@ -250,7 +257,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         setPassword("");
         return;
       }
-      await apiFetch("/api/v1/auth/login", {
+      const { token = "" } = await apiFetch<{ token?: string }>("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify({ username, password }),
       });
@@ -259,9 +266,11 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
       if ((sessionStorage.getItem("rf-user") ?? "") !== username) {
         sessionStorage.clear();
         sessionStorage.setItem("rf-user", username);
+        if (token) adoptAppToken(token, true);
         window.location.reload();
         return;
       }
+      if (token) adoptAppToken(token, true);
       await refreshBootstrap();
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Login failed");

@@ -332,7 +332,9 @@ export function ModelDetails({
 
           <CollapsibleSection title={t("Create optimized / quantized copy")}>
             <p className="rf-hint">
-              {t("Saves a second file in another number format. The original stays.")}
+              {t(
+                "Saves a second file; the original stays. FP16 and BF16 suit a 32-bit file and keep its quality. INT8 and FP8 are half that size and lose a little.",
+              )}
             </p>
             <div className="grid grid-cols-2 gap-1.5">
               {DTYPES.map((dtype) => {

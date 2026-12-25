@@ -51,6 +51,9 @@ def _zip(files):
 class _Response:
     def __init__(self, *, payload=None, text="", content=b""):
         self.payload, self.text, self.content = payload, text, content
+        self.status_code, self.headers = 200, {"content-length": str(len(content))}
+        stream = io.BytesIO(content)
+        self.raw = SimpleNamespace(read1=lambda size, decode_content=True: stream.read1(size))
 
     def raise_for_status(self):
         pass
@@ -74,6 +77,11 @@ class RuntimeInstallTests(unittest.TestCase):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
         self.root = Path(self.folder.name) / "sculta"
+        online = patch(
+            "ruinedfooocus.features.models.component_status.started_offline", return_value=False
+        )
+        online.start()
+        self.addCleanup(online.stop)
         for item in (
             patch.object(runtime, "root", return_value=self.root),
             patch("platform.system", return_value="Windows"),

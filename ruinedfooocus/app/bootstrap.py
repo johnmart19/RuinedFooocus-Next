@@ -694,6 +694,13 @@ def launch_server():
     from ruinedfooocus.backends.comfy import template_classes
 
     template_classes.ensure_current()
+    from ruinedfooocus.app.state import path_manager
+    from ruinedfooocus.integrations.media_paths import unlocked_folder
+
+    try:
+        unlocked_folder(path_manager)  # Deletes old ones.
+    except OSError:
+        pass
     print("Starting backend server...", flush=True)
     from ruinedfooocus.server.app import run_server
 

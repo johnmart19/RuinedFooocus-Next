@@ -434,6 +434,11 @@ class PreparationService:
                     # SDK-complete filenames must never appear under model roots.
                     staging = self._staging_directory(request)
                     staging.mkdir(parents=True, exist_ok=True)
+                    if staging.stat().st_dev != destination.parent.stat().st_dev:
+                        # Copied there at the end: a full drive then cost the whole download.
+                        _require_room(
+                            destination.parent, request.expected_size or 0, destination.name
+                        )
                     # The Hub SDK returns an extended `\\?\` path once a staging path is
                     # long; compare both sides in the same plain form.
                     from filelock import FileLock
@@ -471,7 +476,7 @@ class PreparationService:
                 self._report(job, size, size, 0)
         except BaseException as caught:
             job.verified_signature = None
-            error = caught
+            error = plain_error(caught) if isinstance(caught, Exception) else caught
         with self._condition:
             if self._jobs.get(key) is job:
                 self._jobs.pop(key)
@@ -552,6 +557,145 @@ def _flush_to_disk(path):
         os.fsync(handle.fileno())
 
 
+# A partial file is written to the disk this often; only what came after can be lost.
+FLUSH_BYTES = 64 * 1024**2
+_PAGE = 4096
+
+
+class DurableWriter:
+    """Counts what a download wrote and sends it to the disk every FLUSH_BYTES."""
+
+    def __init__(self, output):
+        self.output, self.waiting = output, 0
+
+    def write(self, chunk):
+        written = self.output.write(chunk)
+        self.waiting += written
+        if self.waiting >= FLUSH_BYTES:
+            self.flush()
+        return written
+
+    def flush(self):
+        self.waiting = 0
+        self.output.flush()
+        os.fsync(self.output.fileno())
+
+
+def _before_this_start(moment) -> bool:
+    try:
+        import psutil
+
+        return moment < psutil.boot_time()
+    except Exception:  # Unknown: look at the file.
+        return True
+
+
+def trim_lost_tail(part):
+    """Cut a partial file where a power cut left zeros instead of the last data written.
+
+    Windows keeps the new length and fills what it had not written yet with zeros; the
+    download went on behind them and failed its checksum at the very end. Real zeros in
+    a model cost a few MB fetched again. Returns the size that is left.
+
+    Only for a file from before the PC started: closing RF loses nothing."""
+    part = Path(part)
+    status = part.stat()
+    size = status.st_size
+    if not _before_this_start(status.st_mtime):
+        return size
+    start = max(0, size - 2 * FLUSH_BYTES) // _PAGE * _PAGE
+    zeros = bytes(_PAGE)
+    with part.open("r+b") as stream:
+        stream.seek(start)
+        position = start
+        while block := stream.read(1024**2):
+            for offset in range(0, len(block), _PAGE):
+                page = block[offset : offset + _PAGE]
+                if page == zeros[: len(page)]:
+                    # The page before may end in zeros too.
+                    end = max(0, position + offset - _PAGE)
+                    stream.truncate(end)
+                    return end
+            position += len(block)
+    return size
+
+
+def _require_room(folder, missing, name):
+    """Refuse a download the drive cannot hold before it fills the drive."""
+    import shutil
+
+    from ruinedfooocus.core.task_errors import full_disk_text
+
+    try:
+        free = shutil.disk_usage(folder).free
+    except OSError:
+        return
+    if missing > free:
+        gigabyte = 1024**3
+        raise DownloadRefused(
+            full_disk_text(
+                f"{name}: {missing / gigabyte:.1f} GB needed, {free / gigabyte:.1f} GB free."
+            )
+        )
+
+
+def plain_error(error):
+    """A failed download's reason in words for the user; others stay as they are."""
+    from ruinedfooocus.core.task_errors import connection_lost_text, disk_full, full_disk_text
+
+    if isinstance(error, DownloadRefused):
+        return error
+    if disk_full(error):
+        plain = DownloadRefused(full_disk_text())
+    elif transient_network_error(error):
+        plain = DownloadRefused(connection_lost_text())
+    else:
+        response = getattr(error, "response", None)
+        status = getattr(response, "status_code", None)
+        if not isinstance(status, int) or status < 400:
+            return error
+        plain = DownloadRefused(_http_refusal(status, str(getattr(response, "url", ""))))
+    plain.__cause__ = error
+    # Not its text: that can hold a signed, private address.
+    print(f"Download failed: {type(error).__name__}", flush=True)
+    return plain
+
+
+def flush_folder(folder):
+    """Send every file of an unpacked engine to the disk, before a record says it is there."""
+    for path in Path(folder).rglob("*"):
+        try:
+            if path.is_file() and not path.is_symlink():
+                _flush_to_disk(path)
+        except OSError:  # A read-only file: the system writes it in its own time.
+            pass
+
+
+class _Stopped:
+    """A ``cancelled()`` function as the event a transfer asks."""
+
+    def __init__(self, cancelled):
+        self.is_set = cancelled
+
+
+def fetch_release_file(url, target, *, size, sha256, cancelled, received=lambda total: None):
+    """Download an engine's archive to ``target``: a lost connection goes on from the bytes
+    that are there, and the finished file must have its published SHA-256."""
+    target = Path(target)
+    request = PreparationRequest(url, target, expected_size=size or None, sha256=sha256)
+    stopped = _Stopped(cancelled)
+    part = transfer_file(request, target.parent, lambda done, *_: received(done), stopped)
+    try:
+        try:
+            verify_file(part, request, stopped)
+        except OSError as error:
+            raise ValueError(f"{target.name} does not match its SHA-256 digest") from error
+        os.replace(part, target)
+    finally:
+        Path(part).unlink(missing_ok=True)
+    return target
+
+
 def _check_cancelled(event):
     if event is not None and event.is_set():
         raise CancelledError()
@@ -581,7 +725,9 @@ def verify_file(path, request, cancelled=None):
                 _check_cancelled(cancelled)
                 digest.update(chunk)
         if digest.hexdigest() != request.sha256:
-            raise OSError("Prepared artifact SHA256 does not match")
+            raise OSError(
+                "The downloaded file is damaged: its SHA-256 is not the published one. Try again."
+            )
     _check_cancelled(cancelled)
 
 
@@ -603,8 +749,11 @@ def _read_http_resume_state(temporary, receipt, url, expected_size, limit):
         recorded_total = meta.get("total")
         if size <= 0 or size > limit:
             raise ValueError("invalid partial size")
-        if isinstance(recorded_total, int) and size >= recorded_total:
-            raise ValueError("partial already at recorded total")
+        size = trim_lost_tail(temporary)
+        if size <= 0:
+            raise ValueError("nothing usable is left")
+        if isinstance(recorded_total, int) and size > recorded_total:
+            raise ValueError("partial beyond the recorded total")
         validator = meta.get("etag") or meta.get("last_modified")
         if isinstance(validator, str) and validator:
             return size, validator
@@ -613,6 +762,13 @@ def _read_http_resume_state(temporary, receipt, url, expected_size, limit):
         temporary.unlink(missing_ok=True)
         receipt.unlink(missing_ok=True)
         return 0, None
+
+
+def _recorded_total(receipt):
+    try:
+        return json.loads(receipt.read_text(encoding="utf-8")).get("total")
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 def _parse_content_range(header_value, offset):
@@ -653,6 +809,23 @@ def _http_refusal(status, url):
     if status >= 500:
         return f"{host} had an error (HTTP {status}). Retry later."
     return f"{host} refused this file (HTTP {status})."
+
+
+class DownloadRefused(OSError):
+    """No file for a reason the user can act on: what is on the disk stays for a retry."""
+
+    readable = True  # Shown as it is (core/task_errors.py).
+
+
+def sign_in_page(name):
+    """A web page instead of the file: a hotel or train network that wants a sign-in."""
+    from ruinedfooocus.core.translation_manager import localize
+
+    text = localize(
+        "A web page came instead of the file. This network may ask you to sign in first: "
+        "open your browser, then try again."
+    )
+    return DownloadRefused(f"{text}\n{name}")
 
 
 def transient_network_error(error) -> bool:
@@ -825,6 +998,10 @@ def _transfer_file_once(request, staging, progress, cancelled):
         offset, validator = _read_http_resume_state(
             temporary, receipt, request.url, request.expected_size, limit
         )
+        if offset and offset == _recorded_total(receipt):
+            # Stopped between the last byte and the move: nothing is left to fetch.
+            receipt.unlink(missing_ok=True)
+            return temporary
         headers = {"Accept-Encoding": "identity", **_service_auth(request.url)}
         if offset > 0:
             headers["Range"] = f"bytes={offset}-"
@@ -846,21 +1023,26 @@ def _transfer_file_once(request, staging, progress, cancelled):
                     from ruinedfooocus.core.secrets import _civitai_host, _huggingface_host
 
                     if _huggingface_host(request.url):
-                        raise OSError(
+                        raise DownloadRefused(
                             "This Hugging Face file requires a token with its licence accepted. "
                             "Accept the licence on huggingface.co and save your Hugging Face token "
                             "in Settings → Connections & API."
                         )
                     if _civitai_host(request.url):
-                        raise OSError(
+                        raise DownloadRefused(
                             "Civitai refused this file. Paid and early-access files download "
                             "only after the account has access on the model's Civitai page; "
                             "otherwise check the Civitai key saved in Settings."
                         )
                 except ImportError:
                     pass
+            if response.status_code == 416:
+                raise OSError("The partial download does not fit the file any more; try again.")
             if response.status_code >= 400:
-                raise OSError(_http_refusal(response.status_code, request.url))
+                raise DownloadRefused(_http_refusal(response.status_code, request.url))
+            page = response.headers.get("content-type", "").split(";")[0].strip().lower()
+            if page == "text/html" and request.destination.suffix.lower() not in (".html", ".htm"):
+                raise sign_in_page(request.destination.name)
             last_update = check_transfer()
             encoded = response.headers.get("content-encoding", "identity").lower() != "identity"
             declared = response.headers.get("content-length")
@@ -904,18 +1086,19 @@ def _transfer_file_once(request, staging, progress, cancelled):
             )
 
             received = offset
+            _require_room(staging, max(0, (total or 0) - offset), request.destination.name)
             progress(received, total or 0, 0)
             with temporary.open("ab" if resuming else "wb") as output:
                 # read1 hands over what has arrived (up to 1 MiB): a full-size read
                 # waits for the whole MiB, so on a slow link Stop took seconds and
                 # the destination stayed busy for a new request meanwhile.
                 size = min(1024 * 1024, limit + 1)
-                watch = StallWatch(temporary)
+                watch, durable = StallWatch(temporary), DurableWriter(output)
                 while chunk := response.raw.read1(size, decode_content=True):
                     now = check_transfer()
                     if received + len(chunk) > limit:
                         raise OSError("Artifact download exceeds its size limit")
-                    received += output.write(chunk)
+                    received += durable.write(chunk)
                     download_limits.throttle(len(chunk), check_transfer)
                     watch.update(received)
                     if now - last_update >= 0.5:
@@ -925,8 +1108,7 @@ def _transfer_file_once(request, staging, progress, cancelled):
                             (received - offset) / max(now - started, 0.001),
                         )
                         last_update = now
-                output.flush()
-                os.fsync(output.fileno())
+                durable.flush()
             if total is not None and received != total:
                 raise OSError("Incomplete model download; retry to download again")
         check_transfer()
@@ -935,8 +1117,12 @@ def _transfer_file_once(request, staging, progress, cancelled):
     except CancelledError:
         raise
     except BaseException as error:
-        if not transient_network_error(error):
-            # A network fault keeps its bytes for the retry to resume from.
+        from ruinedfooocus.core.task_errors import disk_full
+
+        if not (
+            transient_network_error(error) or isinstance(error, DownloadRefused) or disk_full(error)
+        ):
+            # A network fault, a refusal or a full drive keeps the bytes for a retry.
             temporary.unlink(missing_ok=True)
             receipt.unlink(missing_ok=True)
         raise

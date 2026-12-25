@@ -11,7 +11,7 @@ Each workspace pairs a **Generate** tab with its dedicated processing/editing ta
 - **3D**: **Generate** configures 3D generators such as TripoSplat (surfacing a centered input dropzone with inline validation when an image is required), while **Edit** handles 3D mesh texturing workflows (`UltraTex`) with interactive 3D viewport previews.
 - **Audio**: **Generate** asks what to make: **Speech** (Kokoro 82M, Fish Audio Drama 3 and other audio.cpp voices) or **Music & sound** (ComfyUI's music models such as ACE-Step and MiniMax Music 3, and audio.cpp's music and sound-effect models). **Edit** works on a recording: transcribe, find speakers, separate, convert the voice, cover a song and more.
 
-Draft prompts, model picks, media inputs, and settings are kept independently for **Images**, **Video**, **3D**, **Speech**, and **Music & sound** so switching between them never overwrites another workspace's work. The middle of the page shows the live preview and the result; the **Prompt** box and the **Generate** button are below it, with a note of what is still missing. Before the first result it says what to write, offers prompts to click under **Try an example**, and asks for the picture, video or audio the model works from; after that these files are in the settings on the right. Gallery's **Reuse setup** and **Open in Editor** buttons send the result to the matching workspace and engine. Reuse setup replaces the workspace's workflow and model settings with the result's own, so settings you changed since then do not carry over into a result made on defaults.
+Draft prompts, model picks, media inputs, and settings are kept independently for **Images**, **Video**, **3D**, **Speech**, and **Music & sound** so switching between them never overwrites another workspace's work. The middle of the page shows the live preview and the result; the **Prompt** box and the **Generate** button are below it, with a note of what is still missing. Before the first result it says what to write, offers prompts to click under **Try an example**, and asks for the picture, video or audio the model works from; after that these files are in the settings on the right. They stay when you choose another model. Gallery's **Reuse setup** and **Open in Editor** buttons send the result to the matching workspace and engine. Reuse setup replaces the workspace's workflow and model settings with the result's own, so settings you changed since then do not carry over into a result made on defaults.
 
 ## What is stored, and where
 
@@ -40,8 +40,8 @@ data folder:
 
 The last 30 Chat conversations are kept in the browser (or the desktop app's window)
 and open again from **Recent chats**; **Memory** notes are files in the settings
-profile. **Save current defaults** saves the model, sampling preset, size, number
-of images, seed, styles, LoRAs, automatic negative prompt and output format, not the prompt or
+profile. **Save current defaults** saves the model, sampling preset, size (your own; with
+**Use model recommended size** on, each model keeps its size), number of images, seed, styles, LoRAs, automatic negative prompt and output format, not the prompt or
 negative prompt. The
 browser keeps the interface language, text size, theme and the page you were
 on. Your workspace drafts (prompts and settings per workspace, the audio engine,
@@ -53,7 +53,7 @@ them: assistants, wildcard lists and saved PNG settings.
 
 The right inspector of **Images → Generate** has four tabs:
 
-- **Main**: what you set most often comes first: **Image model**, **Size**, **Number of images**, **Seed** and **Model options** (the model's own switches, such as Turbo mode). Below are sections to open when you need them; closed, several show what is set: **Styles**, **Upscale**, **More detail and faces (Hires Fix)**, **Advanced model options**, **Sampling**, **Workflow**, **Expert settings** (CFG guidance, PAG, sampling shift, resize mode, FreeU, differential diffusion, tiled VAE), **Saved settings (PNG)** and **Output format & defaults** with **Save current defaults**. **Qwen Layered** appears for layered models.
+- **Main**: what you set most often comes first: **Image model**, **Size**, **Number of images**, **Seed** and **Model options** (the model's own switches, such as Turbo mode). Below are sections to open when you need them; closed, several show what is set: **Styles**, **Upscale**, **More detail and faces (Hires Fix)**, **Advanced model options**, **Sampling**, **Workflow**, **Expert settings** (CFG guidance, sampling shift and tiled VAE; for SDXL also PAG and FreeU), **Saved settings (PNG)** and **Output format & defaults** with **Save current defaults**. **Qwen Layered** appears for layered models.
 - **Models**: installed **Models**, **LoRAs** (with **Only LoRAs that fit this model** and **Scheduled LoRA**), **Embeddings** and **Components** (the model's text encoders and VAE, **Download missing**, and for SDXL a local YAML recipe, **SDXL Refiner** and **Hypernetwork**). The two buttons beside the search show the list as **Cards** or **Compact**.
 - **From image**: **Reference images**, **Image to image & ControlNet**, **Reference adapter** and **GLIGEN Grounded Layout**.
 - **Prompt tools**: **One Button Prompt**, **Prompt variations**, **Qwen Image 2.1 prompt enhancement**, **Rewrite with chat model**, **Image to prompt** and **Wildcards**.
@@ -160,7 +160,7 @@ Point at a control to read its hint.
   message beside Generate offers **Retry**.
 - Generate and the Editor show only the controls the selected model uses. Models that
   sample without CFG (Ideogram 4.6, Flux 2) hide the negative prompt, CFG, Clip skip,
-  CFG normalization, guidance modes and PAG; LCM noise appears only with the `lcm`
+  CFG normalization and guidance modes; PAG and FreeU are for SDXL only; LCM noise appears only with the `lcm`
   sampler; VAE decoding is hidden for pixel-space models; the SDXL refiner export
   shows only for SDXL. **Model options** shows what the
   model's ComfyUI templates offer (for Ideogram 4.6 the magic prompt, and under
@@ -333,9 +333,7 @@ composition, 0.8 mostly follows the prompt. Models made for editing (Qwen Image 
 instruction such as "make it night": for them the slider is called **Strength** and stays on **Auto** until you move it. With other models, such as Anima, describe the picture you want to see. Lettering
 comes out garbled at low and middle values: paint it out first, or use an edit model.
 
-**Inpainting.** Paint over the area to change. **Mask grow (px)** adds room around it so the edit blends in. **If the
-model needs another size** says what happens to the picture: **Keep the picture's size**, **Add a border** or **Fill and
-cut the edges**. **Upload mask PNG** uses a mask you have instead of the brush: white changes, black stays. After
+**Inpainting.** Paint over the area to change. **Mask grow (px)** adds room around it so the edit blends in. **Upload mask PNG** uses a mask you have instead of the brush: white changes, black stays. After
 **Remove background**, **Segment (SAM)** or another tool, **More → Use as mask** goes back to the picture before it and
 paints that result as the mask; change it with the brush and **Eraser**. The painted mask is cleared after each run.
 A small area, such as eyes or a hand, is repainted on an enlarged cutout and put back into the picture, so it gets
@@ -356,8 +354,8 @@ to upload one, or take one from the Gallery; your picture goes on top of it. **F
 
 **Segmenting.** **Segment by** chooses how you point at things: **Points** (left-click what to keep, right-click what to
 leave out; **Undo point** removes the last one), **Boxes** (drag a box around each object) or **Text (SAM 3)**
-(categories such as `person:2, dog`). For boxes and text, **Max objects** limits how many are taken, and
-**One image per object** returns each on its own. The result is a transparent cutout or a black-and-white mask.
+(categories such as `person:2, dog`: up to two people and one dog). **Threshold** is for text: lower finds more. For
+boxes and text, **One image per object** returns each on its own. The result is a transparent cutout or a black-and-white mask.
 
 **Detecting.** RT-DETR finds everyday objects: choose one under **What to find** or leave it on **Everything it knows**. WeVisOne finds what
 you name, one label per line; its matting returns a cutout, a grayscale matte or an overlay. WeVisOne needs an installed
@@ -514,7 +512,7 @@ page. Cards are sorted by where they run, fastest first: ROCm or CUDA, then
 Vulkan, then CPU.
 
 Clicking a card opens its details: where it runs here (ROCm or CUDA, Vulkan, CPU), what it
-does and where in RF (for example "Voice Cloning · Editor"), its support note, its languages, a **Model** menu when
+does and where in RF (for example "Voice Cloning · Edit"), its support note, its languages, a **Model** menu when
 the family has several models, and every **Version** with its size and VRAM. The
 largest version that fits your GPU is marked **Best for your GPU**, and a line
 says what its precision costs in quality. Download fetches the chosen version and
@@ -778,8 +776,7 @@ Where to find less common controls:
 
 The workspaces show each model's own guidance options and hide the ones that do nothing for it:
 
-- **Expert settings:** CFG normalisation (strength, before-CFG, and Lens's recipe
-  strength), the Qwen Image 2.1 schedule, MOSS edit format/strength and skip layer guidance,
+- **Expert settings:** CFG normalisation (strength, before-CFG), MOSS skip layer guidance,
   HiDream O1 noise scale and seam smoothing. LCM noise options appear while the sampler is `lcm`;
   VAE tile size and overlap appear with **Tiled VAE** (not for pixel-space models).
 - **More detail and faces (Hires Fix):** the seed of the second pass, and the latent upscale method with the Latent upscaler.
@@ -787,10 +784,10 @@ The workspaces show each model's own guidance options and hide the ones that do 
   to learn their scale). A Hires image saves its Hires settings and both sizes
   (the file's, and the first pass as `generation_width/height`), so **Reuse setup** makes
   the same image again.
-- **From image → Image to image & ControlNet:** Canny thresholds for the Canny presets; for the Depth presets,
+- **From image → Image to image & ControlNet:** Canny thresholds for the outlines; for the depth,
   whether the image is a photo (estimate depth with Depth Anything 3 small/base or Lotus, at a
-  chosen resolution) or already a depth map. **Control recipe → union** picks the Union control type;
-  **alimama-inpaint** (Qwen Image, with the **ControlNet / T2I adapter** preset) takes its own source
+  chosen resolution) or already a depth map. **Kind of ControlNet → One for every guide (Union)** (SDXL, Flux)
+  picks the Union control type; **Change a part or extend it (AliMama)** (Qwen Image) takes its own
   image and either a mask (white changes, black keeps) or canvas extension per edge.
 - **Output format & defaults:** PNG, EXR or AVIF, with bit depth and colour space (EXR HDR and
   linear spaces) and AVIF quality.
@@ -832,20 +829,22 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
   The list below them has the model's recommended sizes and your saved ones; **Width** and **Height** take any other
   size, and the button between them swaps the two. **Use model recommended size** changes the size with the model;
   choosing a size turns it off. PNGs keep the size they were made at.
-- **From image → Image to image & ControlNet** starts from an **Input image**. **Tool preset** says how it is used:
-  - **Img2Img** redraws it. A low **Denoise** (0.35) keeps the picture, 0.8 mostly follows the prompt.
-  - **Native image edit** follows an instruction, with models that can edit (Qwen Image, Mage Flow, Fibo 2,
-    HiDream O1, MOSS with an edit format, Flux Kontext).
-  - **ControlNet / T2I adapter** uses the image as a guide as it is; **Canny**, **Depth**, **Sketch** and **Recolor**
-    make the guide from it. **Strength**, **Start** and **Stop** set how strongly and in which part of the steps it
-    works. Choose the file under **ControlNet model**; **Auto** covers the standard SDXL presets, other
-    model families need one chosen. ControlNets that do not fit the model are not listed.
-- **Resize mode**, under **Expert settings**, says how an input image is fitted to the size: **Preserve**
-  keeps its proportions, **Pad** adds borders, **Crop** fills the frame.
+- **From image → Image to image & ControlNet** starts from an **Input image**. For models with a ControlNet, **What to use of
+  the picture** says how it is used:
+  - **The picture itself** redraws it. A low **Strength** (0.35) keeps the picture, 0.8 mostly follows the prompt.
+    **Size of the result** is as large as the input image, or the size under **Main** with the edges cut or a border
+    added.
+  - **Its outlines (Canny)**, **Its depth**, **Its light and dark, with new colors** and **It is a sketch to follow** use
+    only that of it. **It is a ready-made guide** takes a pose or another finished guide as it is. **Strength**, **Start** and
+    **End** set how strongly and in which part of the steps it works. Choose the file under **ControlNet model**; **Auto**
+    covers the SDXL guides, other model families need one chosen. ControlNets that do not fit the model are not listed.
+    A model with its own ControlNet, such as Anima, brings its settings under **Main → Model options**.
+- For an instruction such as "make it night" put the picture under **Reference images**, with a model that edits
+  pictures (Qwen Image Edit, FLUX.2 Klein, Flux Kontext), or use **Edit & Inpaint**.
 - Depth, surface normals, whole-body pose and albedo are ComfyUI workflows under
   **Edit & Inpaint → ComfyUI workflow** (Lotus depth, Depth Anything 3, MoGe, Marigold, SDPose);
-  their files download on the first run. A map they make can be the input image of the
-  **ControlNet / T2I adapter** preset.
+  their files download on the first run. A map they make can be the input image, used as
+  **It is a ready-made guide**.
 - **Upscale** enlarges each finished image. **Any factor**, **2×** and **4×** filter the upscalers; one you do not have
   downloads when it first runs. The size you choose is the size that is generated and upscaling multiplies it, so
   1024 × 1024 at 2× gives 2048 × 2048. With an input image, **Upscale target → Input image only** enlarges that image
@@ -868,7 +867,7 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
   Editing a value switches to **Own settings**. Use the reset button beside a
   changed value to restore its model default.
 - **From image → Reference adapter** adds a separate reference image: Redux for Flux or PhotoMaker for SDXL. Choose
-  an adapter; those you do not have are offered as downloads. Redux also needs a vision encoder. PhotoMaker needs
+  what it should do (**Keep a person's face** or **Follow a picture's look**); files you do not have are offered as downloads. Redux also needs a vision encoder. PhotoMaker needs
   the word `photomaker` in the prompt, such as `portrait of person photomaker`. The reference does not turn on image to
   image or change the size. **Reuse setup** asks for a new reference.
 - **Images → Main → Saved settings (PNG)** reuses a RuinedFooocus PNG's model and LoRAs, sampling and size for each

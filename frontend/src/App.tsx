@@ -1,5 +1,6 @@
 import React, { Activity, Suspense, lazy, useEffect, useState } from "react";
 import { PageErrorBoundary } from "@/components/ui/PageErrorBoundary";
+import { useWindowFullscreen } from "@/hooks/useWindowFullscreen";
 import { useWindowProgress } from "@/hooks/useWindowProgress";
 import { Loader2 } from "lucide-react";
 import { Shell } from "@/components/Shell";
@@ -56,6 +57,7 @@ const App: React.FC = () => {
     initApp();
   }, [initApp]);
   useWindowProgress();
+  useWindowFullscreen();
 
   return (
     <Shell>

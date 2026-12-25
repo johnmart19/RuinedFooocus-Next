@@ -339,6 +339,13 @@ class LoopTests(unittest.TestCase):
     def test_ordinary_replies_are_not_cut(self):
         table = "| a | b |\n|---|---|\n" + "".join(f"| row {k} | value {k} |\n" for k in range(30))
         self.assertIsNone(context_usage.loop_start(table))
+        # Thoughts may come back to a draft or draw a line; only a loop stops them.
+        draft = "An old silent pond, a frog jumps into the pond, splash! Silence again.\n"
+        thoughts = "".join(f"Draft {n}, a little different in tone:\n{draft}" for n in range(9))
+        for text in (thoughts, "I compare the rows. " * 3 + "-" * 200, "x" * 899):
+            self.assertFalse(context_usage.only_repeats(text))
+        for text in (draft * 20, "First I think. " + "Wait, no. " * 100):
+            self.assertTrue(context_usage.only_repeats(text))
         self.assertIsNone(context_usage.loop_start("A normal reply, with code x = [a, b]. " * 2))
 
 

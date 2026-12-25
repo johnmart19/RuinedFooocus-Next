@@ -2764,12 +2764,12 @@ def install(package_id: str, cancelled=None, *, on_progress=None) -> Path:
 
     Every file is streamed into a staging folder first (with byte progress, and a
     cancel that stops mid-file) and moved into place only when all of them arrived,
-    so a failed or cancelled download leaves nothing behind. A file a sibling
+    so a cancelled download leaves nothing behind; a failed one keeps what it fetched
+    in the staging folder, and the next try goes on from there. A file a sibling
     package already installed is reused, never overwritten; if moving files into
     place fails, the files this install moved are taken back out."""
     from ruinedfooocus.core.hub_download import _transfer_hub_file
-    from ruinedfooocus.core.preparation import _flush_to_disk
-    from ruinedfooocus.core.preparation import CancelledError
+    from ruinedfooocus.core.preparation import CancelledError, _flush_to_disk, plain_error
 
     spec, package = find_package(package_id)
     if spec is None or not _downloadable(spec, package):
@@ -2798,11 +2798,12 @@ def install(package_id: str, cancelled=None, *, on_progress=None) -> Path:
 
     moved: list[Path] = []
     absent = []
+    keep = False
     try:
         if event.is_set():
             raise CancelledError()
-        shutil.rmtree(staging, ignore_errors=True)
-        staging.mkdir(parents=True)
+        # What an interrupted download (a power cut, a lost connection) left is used again.
+        staging.mkdir(parents=True, exist_ok=True)
         with _LOCK:
             _DOWNLOADS[package_id].update(total=len(names), done=0, bytes=0, size=0)
         try:
@@ -2838,7 +2839,7 @@ def install(package_id: str, cancelled=None, *, on_progress=None) -> Path:
                 # A folder per file: a transfer clears finished files of others from its
                 # own (Gradium Phonon's voice deleted its weights before both moved).
                 own = staging / str(index)
-                own.mkdir()
+                own.mkdir(exist_ok=True)
                 path = _transfer_hub_file(url, own, progress, event)
                 fetched.append((Path(path), target))
             with _LOCK:
@@ -2865,15 +2866,20 @@ def install(package_id: str, cancelled=None, *, on_progress=None) -> Path:
         raise
     except Exception as error:
         _take_back(moved)
+        keep = not absent and any(
+            path.is_file() and path.stat().st_size for path in staging.rglob("*")
+        )
+        reason = str(plain_error(error))
         with _LOCK:
-            _DOWNLOADS[package_id] = {"phase": "failed", "error": str(error)}
+            _DOWNLOADS[package_id] = {"phase": "failed", "error": reason}
             if absent:
                 _DOWNLOADS[package_id]["unavailable"] = True
         raise
     finally:
         with _LOCK:
             _CANCEL.pop(package_id, None)
-        shutil.rmtree(staging, ignore_errors=True)
+        if not keep:
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 def _drop_empty(folder):

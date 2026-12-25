@@ -80,6 +80,9 @@ def shift_node_for(family) -> str | None:
     return comfy_templates.class_shift_node(ALIASES.get(family, family))
 
 
+# The families with a UNet; "Unknown" may be one.
+UNET_FAMILIES = ("SDXL", "SDXLRefiner", "SD15", "SD20", "Unknown")
+
 # CFG normalization, the CFG guidance modes and PAG act on the CFG pass. Recipes
 # that sample through BasicGuider at CFG 1 (Ideogram 4.6, Flux 2) have none, so
 # these leave their images unchanged (measured pixel-identical for Ideogram 4.6;
@@ -277,6 +280,10 @@ def resolve_guidance(request, defaults, family, checkpoint=None):
     if samples_without_cfg(family):
         values.update({key: FIELD_SCHEMA[key]["default"] for key in CFG_PATCH_KEYS})
         values["cfg_norm_auto"] = False
+    if family and family not in UNET_FAMILIES:
+        # PAG and FreeU change blocks only a UNet has. On other models PAG drew the same
+        # picture and took an extra pass for every step.
+        values["pag_scale"], values["freeu_v2"] = None, False
     if family != "MOSSImage":
         values.update(
             {

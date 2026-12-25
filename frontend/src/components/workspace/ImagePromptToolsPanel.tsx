@@ -55,6 +55,15 @@ const ObpOptionsForm: React.FC<{
     ["prompt_enhance", "-", "Prompt enhancement", options.prompt_enhancements],
   ];
 
+  // "object - vehicle" names its kind already; only a whole group leaves it open.
+  const subject = String(current("subject_type", "subject", "all"));
+  const open = (group: string) => subject === "all" || subject.endsWith(`${group} - all`);
+  const applies: Record<string, boolean> = {
+    subtype_object: open("object"),
+    subtype_humanoid: open("human"),
+    subtype_concept: open("concept"),
+  };
+
   const texts: Array<[string, string, string]> = [
     ["given_subject", "givensubject", "Always this subject"],
     ["given_outfit", "givenoutfit", "Always this outfit"],
@@ -76,18 +85,20 @@ const ObpOptionsForm: React.FC<{
           className="w-full"
         />
       </label>
-      {selects.map(([field, key, label, choices]) => (
-        <label key={field} className="block space-y-1">
-          <span className="rf-label">{t(label)}</span>
-          <RfSelect
-            size="sm"
-            value={String(current(field, key, choices[0] ?? ""))}
-            onChange={(val) => onChange(field, val)}
-            options={choices}
-            className="w-full"
-          />
-        </label>
-      ))}
+      {selects
+        .filter(([field]) => applies[field] !== false)
+        .map(([field, key, label, choices]) => (
+          <label key={field} className="block space-y-1">
+            <span className="rf-label">{t(label)}</span>
+            <RfSelect
+              size="sm"
+              value={String(current(field, key, choices[0] ?? ""))}
+              onChange={(val) => onChange(field, val)}
+              options={choices}
+              className="w-full"
+            />
+          </label>
+        ))}
       <label className="block space-y-1">
         <span className="rf-label">{t("Special image types: one in how many")}</span>
         <input
@@ -263,7 +274,16 @@ export const ImagePromptToolsPanel: React.FC<{
               options={obpOptions}
               presetValues={obpOptions.preset_values[obpPreset] || {}}
               overrides={obpOverrides}
-              onChange={(field, value) => setObpOverrides((cur) => ({ ...cur, [field]: value }))}
+              onChange={(field, value) =>
+                setObpOverrides((cur) => {
+                  const next = { ...cur, [field]: value };
+                  if (field === "subject_type")
+                    // A kind chosen for the old subject would still count, unseen.
+                    for (const kind of ["subtype_object", "subtype_humanoid", "subtype_concept"])
+                      delete next[kind];
+                  return next;
+                })
+              }
               t={t}
             />
             <div className="flex gap-1.5 pt-1">

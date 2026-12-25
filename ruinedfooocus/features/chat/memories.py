@@ -23,6 +23,8 @@ import shutil
 import threading
 import uuid
 
+from ruinedfooocus.core.config_io import save_bytes
+
 MAX_NOTES = 300
 MAX_TEXT = 200
 # A note may be long (a pasted spec): it is never cut. A note longer than one read
@@ -62,7 +64,9 @@ def _category(value) -> str:
 def _parse(path: Path) -> dict | None:
     try:
         text = path.read_text(encoding="utf-8")
-    except OSError:
+    except (OSError, ValueError):  # Not UTF-8: one such file must not hide the others.
+        return None
+    if "\0" in text:  # Zeros where a power cut lost the text.
         return None
     meta, body = {}, text
     if text.startswith("---"):
@@ -117,9 +121,7 @@ def _write(base: Path, row: dict):
         f"created: {row.get('created', '')}\n"
         "---\n" + (row.get("details") or "").strip() + "\n"
     )
-    temporary = base / f".{row['id']}.tmp"
-    temporary.write_text(text, encoding="utf-8")
-    temporary.replace(base / f"{row['id']}.md")
+    save_bytes(base / f"{row['id']}.md", text.encode("utf-8"))
 
 
 def _index(scope):
@@ -138,7 +140,7 @@ def _index(scope):
         # A digest repeats what its note says: it goes when the note is forgotten.
         if not (base / f"{path.name[1:].removesuffix('.digest.md')}.md").exists():
             path.unlink(missing_ok=True)
-    (base / INDEX).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    save_bytes(base / INDEX, ("\n".join(lines) + "\n").encode("utf-8"))
 
 
 def _clean(text) -> str:
@@ -439,7 +441,7 @@ def digest(row, scope=None) -> str | None:
     """The stored digest of a long note, when it was made from its current text."""
     try:
         stamp, _, text = _digest_path(row, scope).read_text(encoding="utf-8").partition("\n")
-    except OSError:
+    except (OSError, ValueError):
         return None
     return text.strip() if stamp.strip() == _fingerprint(row["details"]) else None
 

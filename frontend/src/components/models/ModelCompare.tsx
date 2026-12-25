@@ -44,6 +44,8 @@ export const ModelCompare: React.FC<{
     ) ||
     others[0].name;
 
+  const titleOf = (name: string) => models.find((item) => item.name === name)?.display_name || name;
+
   const draw = async (checkpoint: string, seed: number): Promise<CompareResult> => {
     const { job_id } = await apiFetch<{ job_id: number }>("/api/v1/generation/jobs", {
       method: "POST",
@@ -133,7 +135,7 @@ export const ModelCompare: React.FC<{
       >
         {running && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
         <span className="truncate">
-          {running ? t("Drawing with {name}...", { name: running }) : t("Compare")}
+          {running ? t("Drawing with {name}...", { name: titleOf(running) }) : t("Compare")}
         </span>
       </button>
       {results && (
@@ -150,7 +152,7 @@ export const ModelCompare: React.FC<{
                 )}
                 <figcaption className="text-xs">
                   <div className="truncate" title={index ? other : model.name}>
-                    {index ? other : model.name}
+                    {titleOf(index ? other : model.name)}
                   </div>
                   <div className="text-[var(--rf-text-muted)]">
                     {result.seconds.toFixed(1)} s

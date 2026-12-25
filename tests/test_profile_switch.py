@@ -40,6 +40,19 @@ class ProfileSwitchTests(unittest.TestCase):
         shown = self.client.get(f"{settings.router.prefix}/paths").json()["paths"]
         self.assertEqual(shown["path_outputs"], first)
 
+    def test_chat_and_the_gallery_use_the_new_profile_at_once(self):
+        import ruinedfooocus.app.state as shared
+
+        held = shared.settings  # As the Gallery, Chat and the worker import it.
+        self.act("create", "third")
+        self.act("switch", "third")
+        shared.settings.default_settings["archive_folders"] = ["E:/third"]
+        shared.settings.save_settings()
+        self.assertEqual(held.default_settings["archive_folders"], ["E:/third"])
+        self.assertEqual(held.settings_path, data_path("settings", "third", "settings.json"))
+        self.act("switch", "default")
+        self.assertNotEqual(held.default_settings.get("archive_folders"), ["E:/third"])
+
     def test_a_deleted_profile_leaves_nothing_and_the_used_one_stays(self):
         self.act("create", "gone")
         self.act("use_next_launch", "gone")

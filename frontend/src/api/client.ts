@@ -34,9 +34,31 @@ export function clearApiConnection() {
 }
 
 export function setApiConnection(url: string, token: string) {
-  baseUrl = url.replace(/\/+$/, "");
-  sessionToken = token;
+  baseUrl = url.trim().replace(/\/+$/, "");
+  sessionToken = token.trim() || keptToken(baseUrl);
   if (baseUrl) markConnected();
+}
+
+const APP_TOKEN = "rf-app-token";
+
+/** The token of a sign-in at this address; a reload of the window keeps it. */
+function keptToken(url: string): string {
+  if (!isTauri()) return "";
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(APP_TOKEN) || "null");
+    return kept?.url === url && typeof kept.token === "string" ? kept.token : "";
+  } catch {
+    return "";
+  }
+}
+
+/** The desktop app has no cookies at an RF it did not start (its page has another address),
+ * so that RF gives it a token instead. ``""`` forgets it. */
+export function adoptAppToken(token: string, keep = false) {
+  if (!isTauri()) return;
+  sessionToken = token;
+  if (token && keep) sessionStorage.setItem(APP_TOKEN, JSON.stringify({ url: baseUrl, token }));
+  else sessionStorage.removeItem(APP_TOKEN);
 }
 
 export function setApiLocale(locale: string) {
@@ -57,6 +79,31 @@ export function getSessionToken(): string {
   return sessionToken;
 }
 
+const LOOPBACK = /^(127\.0\.0\.1|localhost|\[::1\])$/;
+
+/** A full address of RF's own API, as it is reached now. A draft may still hold one from
+ * before a restart of the backend, which gave it another port and token. */
+function ownAddress(address: string): string | null {
+  if (!/^https?:/.test(address)) return null;
+  let url: URL;
+  let base: URL;
+  try {
+    url = new URL(address);
+    base = new URL(getApiBaseUrl());
+  } catch {
+    return null;
+  }
+  // Behind a proxy RF may live in a folder of the site.
+  const inFolder = base.pathname.replace(/\/$/, "");
+  const folder = url.pathname.startsWith(`${inFolder}/api/v1/`) ? inFolder : "";
+  if (!url.pathname.startsWith(`${folder}/api/v1/`)) return null;
+  if (url.host !== base.host && !(LOOPBACK.test(url.hostname) && url.searchParams.has("token")))
+    return null;
+  url.searchParams.delete("token");
+  if (sessionToken) url.searchParams.set("token", sessionToken);
+  return `${getApiBaseUrl()}${url.pathname.slice(folder.length)}${url.search}`;
+}
+
 export function mediaUrl(path: string, opts?: { thumb?: boolean }): string {
   if (!path) return "";
   if (
@@ -65,11 +112,7 @@ export function mediaUrl(path: string, opts?: { thumb?: boolean }): string {
     path.startsWith("data:") ||
     path.startsWith("blob:")
   ) {
-    if (sessionToken && path.startsWith(getApiBaseUrl()) && !path.includes("token=")) {
-      const sep = path.includes("?") ? "&" : "?";
-      return `${path}${sep}token=${encodeURIComponent(sessionToken)}`;
-    }
-    return path;
+    return ownAddress(path) ?? path;
   }
   const normalized = path.startsWith("/api/")
     ? `${getApiBaseUrl()}${path}`

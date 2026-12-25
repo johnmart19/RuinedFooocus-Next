@@ -289,6 +289,14 @@ pending while dependency installation is disabled. The old package-skip spelling
 
 If you see **"MetadataIncompleteBuffer"**, a model file is incomplete or damaged; download it again. **Models → Installed → Inspect & check weights** can check a checkpoint for damage.
 
+## After a power cut
+
+RF writes its settings, accounts, notes and records whole or not at all. A settings file
+that is damaged anyway is kept beside the original as `name.damaged-<time>`, and RF starts
+with its defaults. A damaged Gallery index is made again from your files. Results are sent
+to the disk as soon as they are saved. Unfinished downloads come back paused: **Resume**
+goes on from what is there. A job that was running is over; the page says so.
+
 ## Runtime behavior notes
 
 ### Combined package planning
@@ -563,8 +571,8 @@ apply system tuning. No device execution or real-model qualification is implied.
 
 - Automatic CUDA allocation follows the pinned ComfyUI policy; explicit allocator environment settings and CLI choices take precedence. WSL ROCm retains its expandable-allocation safeguard.
 - Ordinary background cutouts use native straight alpha to avoid darkening soft edges twice. Explicit cutout, matting and foreground-decontamination options keep their native behavior; existing transparency is retained unless removal is forced.
-- Image-to-image preserves source proportions by default. Explicit API output sizes use uniform fitting and neutral padding; cropping requires `image_resize_mode: "crop"`. In Images, **Resize mode** (under **Expert settings**) offers **Preserve**, **Pad** and **Crop**. Inpaint masks follow the same transform, with unpainted padding.
-- Native image edits can repaint fine details and lighting. For small refinements, choose **From image → Image to image & ControlNet → Img2Img** and a low denoise value. Exact object counts and lettering remain model-dependent; matching a prompt in metadata does not establish visual accuracy. Standalone API upscaling retains uploaded PNG text, EXIF and ICC metadata, using ComfyUI's native alpha handling.
+- Image-to-image preserves source proportions by default. Explicit API output sizes use uniform fitting and neutral padding; cropping requires `image_resize_mode: "crop"`. In Images, **From image → Size of the result** offers the same choices. Inpaint masks follow the same transform, with unpainted padding.
+- Native image edits can repaint fine details and lighting. For small refinements, use **From image → Image to image & ControlNet** with a low **Strength**. Exact object counts and lettering remain model-dependent; matching a prompt in metadata does not establish visual accuracy. Standalone API upscaling retains uploaded PNG text, EXIF and ICC metadata, using ComfyUI's native alpha handling.
 - **Settings → Hardware & Runtime → Images → Precision and speed (attention, compiler)** has precision, attention, upcasting and native compiler/graph choices. Auto follows ComfyUI. CLI choices take priority. Flash requires its package. CK is Comfy Kitchen attention. CPU ignores saved FP16/BF16 precision overrides.
 - On CUDA or ROCm, choose **Sage** under **Attention implementation** and restart, or launch with `--use-sage-attention`. Online startup installs missing SageAttention and Triton wheels when dependency installation is enabled. Existing packages take priority. If setup or import fails, RF logs the reason and uses Auto for that launch.
 - **Text encoder after encoding** (same tab, under **Memory (reserved VRAM, offloading, loading models)**) applies from the next image without a

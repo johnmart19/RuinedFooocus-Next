@@ -30,6 +30,8 @@ def configure_auth(
     """Attach auth state to FastAPI app.state."""
     app.state.legacy_auth = _parse_auth(auth)
     app.state.session_token = session_token or None
+    # Tells the desktop app's pictures from another page's; it signs nobody in.
+    app.state.page_token = secrets.token_urlsafe(32)
     app.state.guest = bool(guest)
     app.state.rf_sessions = {}
     app.state.rf_session_info = {}
@@ -116,7 +118,11 @@ def create_auth_router() -> APIRouter:
 
     @router.get("/me")
     def auth_me(request: Request):
-        from ruinedfooocus.integrations.web_access import login_token, ui_login_required
+        from ruinedfooocus.integrations.web_access import (
+            from_desktop_app,
+            login_token,
+            ui_login_required,
+        )
 
         app = request.app
         auth_cfg = getattr(app.state, "auth", None)
@@ -133,6 +139,11 @@ def create_auth_router() -> APIRouter:
             "login_required": bool(auth_cfg is not None and not authed),
             "guest": bool(getattr(app.state, "guest", False)) or session_role(request) == "guest",
             "desktop_lock": _desktop_lock(),
+            **(
+                {"token": app.state.page_token}
+                if authed and token is None and from_desktop_app(request)
+                else {}
+            ),
         }
 
     @router.post("/login")
@@ -144,6 +155,7 @@ def create_auth_router() -> APIRouter:
                 "guest": bool(getattr(request.app.state, "guest", False)),
             }
         from ruinedfooocus.core import access_store
+        from ruinedfooocus.integrations.web_access import from_desktop_app
         from ruinedfooocus.server.security_policy import sign_in_failed, sign_in_succeeded
 
         ip = request.client.host if request.client else None
@@ -185,6 +197,7 @@ def create_auth_router() -> APIRouter:
             "authenticated": True,
             "username": expected_user,
             "guest": bool(getattr(request.app.state, "guest", False)) or role == "guest",
+            **({"token": token} if from_desktop_app(request) else {}),
         }
 
     @router.post("/unlock")
@@ -253,10 +266,10 @@ def owner_from_websocket(websocket) -> tuple | None:
     if expected_token and token and same_text(token, expected_token):
         return ("ui-login", "local", hashlib.sha256(token.encode()).hexdigest())
 
-    cookie_token = websocket.cookies.get("rf_session")
-    if cookie_token and cookie_token in sessions:
-        user = sessions[cookie_token]
-        return ("ui-login", str(user), hashlib.sha256(cookie_token.encode()).hexdigest())
+    for given in (token, websocket.cookies.get("rf_session")):
+        if given and given in sessions:
+            user = sessions[given]
+            return ("ui-login", str(user), hashlib.sha256(given.encode()).hexdigest())
 
     if ui_login_required(websocket):
         return None

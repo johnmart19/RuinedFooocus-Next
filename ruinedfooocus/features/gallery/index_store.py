@@ -258,7 +258,34 @@ def ensure_schema(connection):
         connection.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
 
 
+def _damaged(error) -> bool:
+    """Whether SQLite says the file itself is broken (a power cut), not only busy."""
+    code = getattr(error, "sqlite_errorcode", None)
+    return code is not None and code & 0xFF in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB)
+
+
+def _forget_damaged(path) -> bool:
+    """Remove a broken index: it only repeats what the files in the folders say, and the
+    next refresh reads them again. False while another connection still holds it."""
+    try:
+        for suffix in ("", "-wal", "-shm"):
+            Path(f"{path}{suffix}").unlink(missing_ok=True)
+    except OSError:
+        return False
+    print("The Gallery index was damaged. It is made again from your files.", flush=True)
+    return True
+
+
 def connect_index(path, *, create_parent=True):
+    try:
+        return _connect_index(path, create_parent=create_parent)
+    except sqlite3.DatabaseError as error:
+        if not _damaged(error) or not _forget_damaged(path):
+            raise
+    return _connect_index(path, create_parent=create_parent)
+
+
+def _connect_index(path, *, create_parent=True):
     path = Path(path)
     from ruinedfooocus.core.paths import data_path, ensure_app_directory
 
@@ -317,6 +344,7 @@ def index_connection(browser):
         # Deletion invalidates the old schema and any old handle. Initialize the
         # current database rather than reading an unlinked or empty replacement.
         connection = connect_index(path, create_parent=False)
+        broken = False
         try:
             generation = getattr(manager, "_output_storage_generation", 0)
             if generation != getattr(browser, "_output_storage_generation", 0):
@@ -332,8 +360,13 @@ def index_connection(browser):
                     connection.execute("UPDATE library_snapshot SET revision=0 WHERE id=1")
                 browser._output_storage_generation = generation
             yield connection
+        except sqlite3.DatabaseError as error:
+            broken = _damaged(error)  # Only some pages: seen when they are read.
+            raise
         finally:
             connection.close()
+            if broken:
+                _forget_damaged(path)
 
 
 @dataclass(frozen=True)

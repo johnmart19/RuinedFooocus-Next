@@ -4,7 +4,7 @@ import copy
 import stat
 from threading import RLock
 
-from ruinedfooocus.core.config_io import save_json
+from ruinedfooocus.core.config_io import save_json, try_save_json
 from ruinedfooocus.core.paths import settings_path
 from ruinedfooocus.core.profile_store import (
     read_profile,
@@ -34,6 +34,12 @@ class SettingsManager:
         self._lock = RLock()
         self.set_settings_path(profile)
         self.load_settings()
+
+    def become(self, other):
+        """Take over another profile. Chat, the Gallery and the worker hold this object:
+        with a new one they went on with the earlier profile until a restart."""
+        with self._lock:
+            vars(self).update((key, value) for key, value in vars(other).items() if key != "_lock")
 
     def set_settings_path(self, subfolder=None):
         subfolder = profile_name(subfolder)
@@ -69,7 +75,7 @@ class SettingsManager:
             values["base_model_migrated"] = True
             changed = True
         if changed or not path.exists():
-            save_json(path, values)
+            try_save_json(path, values)
         self.default_settings = values
         self._storage_signature = self._signature()
 

@@ -92,6 +92,8 @@ SETTING_DIRECTORY = {
 # The folders chosen in Settings for one media, {folder: media}; None for a folder that
 # several media share. PathManager keeps it current, so media_of knows any folder's media.
 _CHOSEN: dict[Path, str | None] = {}
+# The folders for every media, which keep media folders inside them.
+_SHARED: frozenset[Path] = frozenset()
 
 
 def media_names(folder) -> tuple[str, ...]:
@@ -141,6 +143,24 @@ def chosen_folders(paths, resolve) -> dict:
     return found
 
 
+def named_folders(paths, resolve) -> set[Path]:
+    """Every folder Settings names, apart from the app's own places of that type."""
+    found = set()
+    for key, value in paths.items():
+        if not str(key).startswith("path_"):
+            continue
+        split = split_media_key(key)
+        folder = split[0] if split else str(key).removeprefix("path_")
+        names = (SETTING_DIRECTORY.get(folder, folder), *LOCAL_ALIASES.get(folder, ()))
+        own = {Path(resolve(f"../models/{name}/")) for name in names}
+        if split:
+            own.add(Path(resolve(app_folder(*split))))
+        for item in value if isinstance(value, (list, tuple)) else [value]:
+            if isinstance(item, str) and item and (root := Path(resolve(item))) not in own:
+                found.add(root)
+    return found
+
+
 def app_folder(folder, media) -> str:
     """The app's own folder of a type and media, as the settings write it."""
     folder = FOLDER_SETTINGS.get(folder, folder)
@@ -148,8 +168,16 @@ def app_folder(folder, media) -> str:
 
 
 def remember_chosen(paths, resolve) -> None:
-    global _CHOSEN
+    global _CHOSEN, _SHARED
     _CHOSEN = {Path(root): media for root, media in chosen_folders(paths, resolve).items()}
+    shared = set()
+    for key, value in paths.items():
+        if not str(key).startswith("path_") or split_media_key(key):
+            continue
+        if media_names(str(key).removeprefix("path_")):
+            values = value if isinstance(value, (list, tuple)) else [value]
+            shared.update(Path(resolve(v)) for v in values if isinstance(v, str) and v)
+    _SHARED = frozenset(shared)
 
 
 def media_of(path) -> str | None:
@@ -157,9 +185,20 @@ def media_of(path) -> str | None:
     folder>/<media>/... for a folder chosen in Settings, or the media a folder was chosen
     for. None when it is in none."""
     if _CHOSEN:
+        # The nearest folder counts: a chosen one may hold the app's models, or be a folder
+        # for every media as well.
         for parent in Path(path).parents:
             if parent in _CHOSEN:
                 return _CHOSEN[parent]
+            if parent.name in MEDIA and (
+                parent.parent.name == "models" or parent.parent in _SHARED
+            ):
+                return parent.name
+    return placed_media(path)
+
+
+def placed_media(path) -> str | None:
+    """The media by the names of the folders alone."""
     parts = Path(path).parts
     for index, part in enumerate(parts[:-1]):
         if part in MEDIA and index > 0 and parts[index - 1] == "models":
@@ -259,6 +298,12 @@ def ensure_model_root(root, *, required=False):
             is_folder = stat.S_ISDIR(root.stat().st_mode)
         except OSError:
             is_folder = False
+        if not is_folder and root.name in MEDIA and root.parent.is_dir():
+            # The media folder inside one for every media: made by its first download.
+            real = root.parent.resolve()
+            if any(real == shared.resolve() for shared in _SHARED):
+                root.mkdir(exist_ok=True)
+                return root
         if not is_folder:
             raise NotADirectoryError(
                 f"The model folder {root} does not exist. Create it (or connect its drive), "
@@ -322,7 +367,7 @@ def model_folders(paths, folder, resolve):
             extra = []
             for media in media_names(folder):
                 extra += chosen.get(media) or [resolve(app_folder(folder, media))]
-        elif root in aliases or media_of(Path(root) / "x"):
+        elif root in aliases or placed_media(Path(root) / "x"):
             extra = []
         else:
             extra = [Path(root) / m for m in media_names(folder)]

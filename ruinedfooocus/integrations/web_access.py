@@ -70,11 +70,11 @@ def _session_registry(app):
     )
 
 
+# The desktop app's own page: no web site can have one of these addresses.
+APP_ORIGINS = ("http://tauri.localhost", "https://tauri.localhost", "tauri://localhost")
 # Pages that are RF itself on another address: the desktop app and the development server.
 OWN_ORIGINS = (
-    "http://tauri.localhost",
-    "https://tauri.localhost",
-    "tauri://localhost",
+    *APP_ORIGINS,
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:7860",
@@ -135,11 +135,22 @@ UNKNOWN_NAME = (
 
 
 def _has_session_token(connection) -> bool:
-    """Whether the request carries the desktop app's own token, which no web page knows. The
+    """Whether the request carries a token of the desktop app, which no web page knows. The
     app's pictures and videos come "cross-site" without an origin: only the token tells."""
-    expected = getattr(connection.app.state, "session_token", None)
+    state = connection.app.state
     given = connection.headers.get("x-rf-token") or connection.query_params.get("token")
-    return bool(expected and given and same_text(given, expected))
+    if not given:
+        return False
+    known = (getattr(state, "session_token", None), getattr(state, "page_token", None))
+    return any(token and same_text(given, token) for token in known) or given in (
+        getattr(state, "rf_sessions", None) or {}
+    )
+
+
+def from_desktop_app(connection) -> bool:
+    """Whether the desktop app's page asks: connected to an RF it did not start, it has no
+    token yet, and the browser engine keeps no cookie for it."""
+    return connection.headers.get("origin") in APP_ORIGINS
 
 
 def foreign_page(connection) -> str:
@@ -266,15 +277,17 @@ def login_token(request):
         header_token = request.query_params.get("token")
     if expected_token and header_token and same_text(header_token, expected_token):
         return header_token
-    cookie_token = request.cookies.get("rf_session")
-    if cookie_token and sessions and cookie_token in sessions:
-        info = getattr(app.state, "rf_session_info", {}).get(cookie_token)
+    # A browser signs in with a cookie, the desktop app with the same token in the request.
+    for token in (header_token, request.cookies.get("rf_session")):
+        if not token or not sessions or token not in sessions:
+            continue
+        info = getattr(app.state, "rf_session_info", {}).get(token)
         if info and _session_expired(info):
             # Signed out: unused for a week, or a month after signing in.
-            sessions.pop(cookie_token, None)
-            app.state.rf_session_info.pop(cookie_token, None)
-            return None
-        return cookie_token
+            sessions.pop(token, None)
+            app.state.rf_session_info.pop(token, None)
+            continue
+        return token
     return None
 
 

@@ -1,6 +1,7 @@
 """Explicit owner-UI media roots when mutable data is outside the application."""
 
 from pathlib import Path
+import time
 from urllib.parse import quote
 
 from ruinedfooocus.core.cache_contract import configured_cache_root
@@ -25,6 +26,20 @@ def upload_folder(manager=None):
     folder = configured_cache_root(manager) / "uploads"
     folder.mkdir(parents=True, exist_ok=True)
     return str(folder)
+
+
+def unlocked_folder(manager=None, max_age=86400):
+    """Where the copies of protected PDFs without their password are, for the open chat that
+    asks about them. Day-old ones are deleted here: at every start and with every new one."""
+    folder = Path(upload_folder(manager)) / "unlocked"
+    folder.mkdir(exist_ok=True)
+    for path in folder.glob("*.pdf"):
+        try:
+            if time.time() - path.stat().st_mtime > max_age:
+                path.unlink()
+        except OSError:  # Being read, or gone already.
+            continue
+    return folder
 
 
 def media_file_url(path, *, base_url="", thumb=False):

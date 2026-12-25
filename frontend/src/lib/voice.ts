@@ -49,6 +49,9 @@ export function encodeWav(samples: Float32Array, rate: number): Blob {
 }
 
 export async function startRecording(options: RecordOptions = {}): Promise<Recording> {
+  // No microphone at all: another PC's page over plain http, or an app window without one.
+  if (!navigator.mediaDevices?.getUserMedia)
+    throw new Error("Open RuinedFooocus in a browser on this PC, or over HTTPS.");
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
   });

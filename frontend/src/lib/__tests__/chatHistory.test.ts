@@ -152,3 +152,20 @@ test("messages are sent again when the summary that stood in for them is dropped
   const twice = [old("user", "a"), { ...summary, compacted: true }, old("user", "b"), summary];
   assert.deepEqual(sent(history.withMessageEdited(twice, 2, "B")), ["so far", "B"]);
 });
+
+test("a chat too long for the browser's storage does not take the others with it", () => {
+  store.clear();
+  history.saveChat({ id: "a", title: "first", updated: 1, messages: [message("user", "hi")] });
+  limit = 400;
+  history.saveChat({
+    id: "b",
+    title: "long",
+    updated: 2,
+    messages: [message("user", "x".repeat(500))],
+  });
+  limit = Infinity;
+  assert.deepEqual(
+    history.loadChats().map((chat) => chat.id),
+    ["a"],
+  );
+});

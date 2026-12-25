@@ -1,3 +1,4 @@
+import { errorWords } from "@/lib/errorWords";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { firstMediaWorkflow, sourceRoleFor } from "@/lib/mediaSourceRole";
 import { goalOf, goalsOf, mediaGoals, modelName } from "@/lib/mediaGoals";
@@ -291,8 +292,11 @@ export function MediaEditor({
     setGoal(nextGoal);
     setTemplate(nextTemplate);
     setValues({});
-    setImage(null);
-    setVoiceRef(null);
+    // Another model for the same work gets the same files.
+    if (nextGoal !== activeGoal) {
+      setImage(null);
+      setVoiceRef(null);
+    }
   };
 
   const running = job !== null && (job.status === "queued" || job.status === "running");
@@ -642,7 +646,7 @@ export function MediaEditor({
           >
             <div className="font-semibold text-[var(--rf-danger)]">{t("Failed")}</div>
             <div className="text-[var(--rf-text-muted)] whitespace-pre-wrap break-words">
-              {job.error}
+              {errorWords(t, job.error)}
             </div>
           </section>
         )}

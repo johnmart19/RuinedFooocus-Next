@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minimize2 } from "lucide-react";
-import { isTauri } from "@/api/client";
 import type { GalleryItem } from "@/api/types";
 import { TilePicture } from "@/components/gallery/GalleryTile";
 import { ItemView } from "@/components/gallery/ItemView";
@@ -31,11 +30,7 @@ export function GalleryStage({
   const title = itemTitle(item, t, locale);
 
   useEffect(() => {
-    const onChange = () => {
-      const active = document.fullscreenElement === stageRef.current;
-      setFullscreen(active);
-      if (!active) void setWindowFullscreen(false);
-    };
+    const onChange = () => setFullscreen(document.fullscreenElement === stageRef.current);
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
@@ -52,9 +47,7 @@ export function GalleryStage({
       await document.exitFullscreen();
       return;
     }
-    // The desktop window fills the screen too, not only the page inside it.
-    await setWindowFullscreen(true);
-    await stageRef.current?.requestFullscreen().catch(() => setWindowFullscreen(false));
+    await stageRef.current?.requestFullscreen().catch(() => {});
   };
 
   return (
@@ -136,15 +129,4 @@ export function GalleryStage({
       </div>
     </div>
   );
-}
-
-/** In the desktop app, the window itself goes full screen with the page. */
-async function setWindowFullscreen(on: boolean) {
-  if (!isTauri()) return;
-  try {
-    const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    await getCurrentWindow().setFullscreen(on);
-  } catch {
-    // Without the permission the page still fills the window.
-  }
 }

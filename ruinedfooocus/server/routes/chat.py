@@ -361,12 +361,12 @@ class UnlockRequest(BaseModel):
 @router.post("/documents/unlock", dependencies=[Depends(require_owner_mode)])
 def unlock_document(payload: UnlockRequest):
     """Whether an attached PDF asks for a password; with the right one, the path of a copy
-    without it beside the uploaded file."""
+    without it, kept for a day."""
     import uuid
 
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.chat.document_extraction import unlocked_pdf
-    from ruinedfooocus.integrations.media_paths import upload_folder
+    from ruinedfooocus.integrations.media_paths import unlocked_folder
 
     path = _resolve_allowed_file(payload.path)
     if path.suffix.lower() != ".pdf":
@@ -379,7 +379,7 @@ def unlock_document(payload: UnlockRequest):
         return {"locked": True}
     if not copy:
         return {"locked": False, "path": payload.path}
-    target = Path(upload_folder(shared.path_manager)) / f"{uuid.uuid4().hex}.pdf"
+    target = unlocked_folder(shared.path_manager) / f"{uuid.uuid4().hex}.pdf"
     target.write_bytes(copy)
     return {"locked": False, "path": str(target)}
 

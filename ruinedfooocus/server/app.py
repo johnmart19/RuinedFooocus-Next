@@ -104,6 +104,36 @@ async def _reason_as_answer(request, error):
     return JSONResponse({"detail": told or "Invalid request."}, status_code=400)
 
 
+class FailureAnswer:
+    """Answers an unexpected error itself. Starlette does it outside every middleware, where
+    the desktop app's page may not read the answer."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        from starlette.responses import JSONResponse
+
+        started = False
+
+        async def noted(message):
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, receive, noted)
+        except Exception:
+            if started:
+                raise
+            logging.getLogger("uvicorn.error").exception("Exception in ASGI application")
+            await JSONResponse({"detail": "Internal Server Error"}, status_code=500)(
+                scope, receive, send
+            )
+
+
 def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     """Build the FastAPI + WebSocket application without forcing GPU initialization."""
     cfg = (
@@ -154,6 +184,15 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
 
     from ruinedfooocus.integrations.web_access import OWN_ORIGINS, BodyLimit, PrivateResponses
 
+    app.add_middleware(BodyLimit)
+    app.add_middleware(PrivateResponses, guest=guest)
+
+    from ruinedfooocus.server import access
+
+    app.add_middleware(access.AccessGuard)
+    app.add_middleware(FailureAnswer)
+    # Outermost: without its headers the desktop app cannot read a refusal or an error, and
+    # says that RF does not answer.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(OWN_ORIGINS),
@@ -161,13 +200,6 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-    app.add_middleware(BodyLimit)
-    app.add_middleware(PrivateResponses, guest=guest)
-
-    from ruinedfooocus.server import access
-
-    app.add_middleware(access.AccessGuard)
     app.state.rf_launch = {
         "api": bool(getattr(cfg, "api", False)),
         "mcp": bool(getattr(cfg, "api", False) and getattr(cfg, "mcp", False)),
@@ -295,7 +327,10 @@ def run_server(args=None):
     validate_web_access(cfg)
     register_image_model_paths(shared.path_manager)
     if shared.shared_cache.get("browser") is None:
-        shared.shared_cache["browser"] = ImageBrowser()
+        try:
+            shared.shared_cache["browser"] = ImageBrowser()
+        except Exception as error:  # A full or read-only drive: the Gallery tries again.
+            print(f"The Gallery index could not be opened: {error}", flush=True)
 
     configure_port(cfg)
     host = cfg.listen or os.environ.get("RF_SERVER_HOST", "127.0.0.1")
@@ -327,6 +362,12 @@ def run_server(args=None):
             warm_start.preload(shared.settings.default_settings.get("base_model"))
         if shared.shared_cache.get("browser") is not None:
             shared.shared_cache["browser"].update_images(only_if_uninitialized=True)
+        from ruinedfooocus.core import leftovers
+
+        try:
+            leftovers.prune_now(shared.models)
+        except Exception as error:  # Only cleaning up.
+            logging.debug("Unfinished copies were not removed: %s", error)
 
     threading.Thread(target=scan_in_background, name="rf-startup-scans", daemon=True).start()
 

@@ -29,7 +29,9 @@ class ResolutionSettings:
             raise ValueError(
                 "Saved image sizes exceed the supported file size. Your file was preserved."
             )
-        value = json.loads(path.read_text(encoding="utf-8"))
+        value = load_json(path, {})
+        if not path.is_file():  # Damaged (a power cut): kept beside it, a new list begins.
+            return []
         if (
             not isinstance(value, dict)
             or type(value.get("schema_version")) is not int

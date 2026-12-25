@@ -18,6 +18,7 @@ from ruinedfooocus.core.model_folders import (
     chosen_for,
     media_key,
     media_names,
+    placed_media,
     split_media_key,
 )
 
@@ -44,6 +45,9 @@ ONE_FOLDER = (
     "path_audio_cpp",
     "path_preview",
 )
+
+
+MISSING = "This folder does not exist. Create it first, or choose another one."
 
 
 def _values(value) -> list[str]:
@@ -94,7 +98,9 @@ def _media_lines(manager, folder, configured):
                 lines.append(_line(manager, key, own, "default", media))
                 break  # New files go here: folders for every media after it have their line.
             else:
-                lines.append(_line(manager, key, root / media, "inside", media))
+                # A folder like E:/Loras/video holds no media folders of its own.
+                place = root if placed_media(root / "x") else root / media
+                lines.append(_line(manager, key, place, "inside", media))
     for value in configured:
         root = resolve(value)
         if root not in local:
@@ -165,8 +171,14 @@ def _checked(manager, key, value, known):
     folder = Path(manager.get_abspath(text))
     if folder.exists() and not folder.is_dir():
         raise ValueError("This is a file, not a folder.")
+    if not folder.exists() and key in MADE:
+        # Made now: RF does not start with an outputs folder it cannot make.
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            raise ValueError(MISSING) from None
     if not folder.exists() and key not in MADE:
-        raise ValueError("This folder does not exist. Create it first, or choose another one.")
+        raise ValueError(MISSING)
     if folder.is_dir() and not os.access(folder, os.R_OK):
         raise ValueError("RF can't read this folder.")
     return text

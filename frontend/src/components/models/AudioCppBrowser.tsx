@@ -1,3 +1,4 @@
+import { errorWords } from "@/lib/errorWords";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Activity,
@@ -316,7 +317,7 @@ export function AudioCppBrowser({
       if (before !== "downloading" || phase === "downloading") continue;
       if (phase === "ready") installed = true;
       else if (phase === "failed")
-        pushToast("error", `${pkg.name}: ${pkg.download?.error || t("Failed")}`);
+        pushToast("error", `${pkg.name}: ${errorWords(t, pkg.download?.error || "Failed")}`);
       else if (phase === "cancelled") pushToast("info", t("Download cancelled."));
     }
     if (installed) {
@@ -703,7 +704,7 @@ export function AudioCppBrowser({
           <div className="flex flex-wrap gap-1">
             {uses.map((use) => (
               <Badge key={`${use.place}-${use.label}`}>
-                {t(use.label)} · {use.place === "create" ? t("Create") : t("Editor")}
+                {t(use.label)} · {use.place === "create" ? t("Generate") : t("Edit")}
               </Badge>
             ))}
             {entry.adapters && <Badge>{t("Adapters")}</Badge>}

@@ -741,7 +741,9 @@ def chat(payload, selected):
             ranked = [found for found in ranked if (found.source, found.page) not in pages]
             if rag is None and pages and not whole:
                 ranked = [found for found in ranked if found.page is None]
-            sources = page_sources + add_references(data["messages"], ranked, values, whole=whole)
+            sources = page_sources + add_references(
+                data["messages"], ranked, values, whole=whole, promising=prepared_passages
+            )
             if page_sources:
                 # Reading, not writing: with Chat's usual 0.7 and a repeat penalty the same
                 # question about two wires came out right once in five, with these three times.

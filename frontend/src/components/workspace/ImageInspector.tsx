@@ -1,3 +1,10 @@
+import {
+  GUIDES,
+  activeGuide,
+  chosenGuide,
+  listedControlModel,
+  pickGuide,
+} from "@/lib/controlGuides";
 import { hasWords } from "@/lib/hasWords";
 import { LATENT_DENOISE, UPSCALER_DENOISE, hiresStart, withHiresUpscaler } from "@/lib/hiresStart";
 import { LORA_KEYWORDS, withLoras } from "@/lib/draftLoras";
@@ -59,6 +66,8 @@ import {
   type DerivedCapabilities,
   type WorkspaceDraft,
   keptAt,
+  readsReferences,
+  NO_REFERENCES,
 } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { onSegmentedKeyDown } from "@/lib/segmented";
@@ -69,6 +78,12 @@ const CONDITIONING_FIELDS = ["refAdapterImg", "gligenBoxes", "workflowInputs"];
 
 type InspectorTab = "main" | "models" | "conditioning" | "prompt";
 /** The style that adds the chosen LoRAs' trigger words (style_catalog.py). */
+
+const ADAPTERS: Record<string, string> = {
+  none: "Off",
+  photomaker: "Keep a person's face (PhotoMaker)",
+  redux: "Follow a picture's look (Redux)",
+};
 
 type EmbeddingTargetChoice = "auto" | "positive" | "negative";
 
@@ -270,14 +285,27 @@ export const ImageInspector: React.FC<{
     };
   };
   const cfgModes = activeConfig?.family_flags?.cfg_guidance_modes || ["Off"];
-  const cnPresetTypes = activeConfig?.controlnet_preset_types || {};
-  const cnType = cnPresetTypes[draft.cnSelection];
+  const guides = GUIDES.filter(({ kind }) => activeConfig?.control_guides?.[kind]);
+  const guide = activeGuide(draft, activeConfig);
+  const controlRecipes = (activeConfig?.control_recipes || []).filter(
+    (recipe) => recipe !== "alimama-inpaint",
+  );
+  // Without a workflow that looks at them, reference images only stop Generate.
+  const canReference = !activeConfig || readsReferences(activeConfig);
+  const guidanceFieldList = activeConfig?.guidance_fields || [];
+  // PAG and FreeU change blocks only SDXL has.
+  const isUnet = Boolean(activeConfig?.is_sdxl);
+  const hasExpert =
+    (caps.supportsUsesCfg && cfgModes.length > 1) ||
+    caps.supportsSamplingShift ||
+    caps.supportsTiledVae ||
+    caps.isLcmSampler ||
+    isUnet ||
+    guidanceFieldList.some((field) => field.group === "model");
   const outputFormats = activeConfig?.output_formats || {
     png: { bit_depths: ["8-bit"], color_spaces: ["sRGB"] },
   };
   const outputFormatOptions = outputFormats[draft.outputFormat];
-  const guidanceFieldList = activeConfig?.guidance_fields || [];
-
   // A style's readable name ("Anime" for "Style: sai-anime") in the UI language.
   const styleName = (style: string) =>
     t(
@@ -386,6 +414,10 @@ export const ImageInspector: React.FC<{
           ? "negative"
           : "positive";
     const prev = sessionEmbeddings[name];
+    if (target === "negative" && !caps.supportsNegative) {
+      pushToast("info", t("This model reads no negative prompt, so this would change nothing."));
+      return;
+    }
     onUpdateDraft((d) => {
       let nextPos = d.prompt;
       let nextNeg = d.negativePrompt;
@@ -465,6 +497,7 @@ export const ImageInspector: React.FC<{
             performance: draft.performancePreset,
             custom_width: draft.width,
             custom_height: draft.height,
+            resolution_own: !draft.followSize,
             image_number: draft.imageNumber,
             seed_random: draft.randomSeed,
             seed: draft.seed,
@@ -1037,7 +1070,7 @@ export const ImageInspector: React.FC<{
                       </span>
                     </span>
                   </label>
-                  {(draft.hiresEnabled || draft.faceDetail) && (
+                  {draft.hiresEnabled && (
                     <>
                       <SliderNumberField
                         label={t("Scale")}
@@ -1089,7 +1122,12 @@ export const ImageInspector: React.FC<{
                         />
                       </label>
                       <GuidanceFields
-                        fields={guidanceFieldList}
+                        // Only the latent is enlarged with a method; an upscaler is its own.
+                        fields={guidanceFieldList.filter(
+                          (field) =>
+                            field.key !== "hires_upscale_method" ||
+                            draft.hiresUpscaler === "Latent",
+                        )}
                         group="hires"
                         values={draft.guidanceValues}
                         onChange={(key, val) =>
@@ -1164,38 +1202,41 @@ export const ImageInspector: React.FC<{
               )}
 
               {/* Sampling & Model Guidance (capability-gated) */}
-              <CollapsibleSection
-                title={t("Expert settings")}
-                badgeCount={counts.guidance}
-                onReset={() => onResetSection("guidance")}
-              >
-                {caps.supportsUsesCfg && cfgModes.length > 1 && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="block">
-                      <span className="rf-label mb-1.5 block">{t("CFG guidance")}</span>
-                      <RfSelect
-                        size="sm"
-                        value={draft.cfgGuidanceMode}
-                        onChange={(cfgGuidanceMode) => onUpdateDraft({ cfgGuidanceMode })}
-                        options={cfgModes}
-                        className="w-full"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="rf-label mb-1.5 block">{t("PAG scale")}</span>
-                      <input
-                        type="number"
-                        placeholder={t("Off")}
-                        step={0.5}
-                        value={draft.pagScale}
-                        onChange={(e) => onUpdateDraft({ pagScale: e.target.value })}
-                        className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
-                      />
-                    </label>
-                  </div>
-                )}
+              {hasExpert && (
+                <CollapsibleSection
+                  title={t("Expert settings")}
+                  badgeCount={counts.guidance}
+                  onReset={() => onResetSection("guidance")}
+                >
+                  {caps.supportsUsesCfg && cfgModes.length > 1 && (
+                    <div className={isUnet ? "grid grid-cols-2 gap-2" : ""}>
+                      <label className="block">
+                        <span className="rf-label mb-1.5 block">{t("CFG guidance")}</span>
+                        <RfSelect
+                          size="sm"
+                          value={draft.cfgGuidanceMode}
+                          onChange={(cfgGuidanceMode) => onUpdateDraft({ cfgGuidanceMode })}
+                          options={cfgModes}
+                          className="w-full"
+                        />
+                      </label>
+                      {isUnet && (
+                        <label className="block">
+                          <span className="rf-label mb-1.5 block">{t("PAG scale")}</span>
+                          <input
+                            type="number"
+                            placeholder={t("Off")}
+                            min={0}
+                            step={0.5}
+                            value={draft.pagScale}
+                            onChange={(e) => onUpdateDraft({ pagScale: e.target.value })}
+                            className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
 
-                <div className="grid grid-cols-2 gap-2">
                   {caps.supportsSamplingShift && (
                     <label className="block">
                       <span className="rf-label mb-1.5 block">{t("Sampling shift")}</span>
@@ -1209,55 +1250,47 @@ export const ImageInspector: React.FC<{
                       />
                     </label>
                   )}
-                  <label className={`block ${caps.supportsSamplingShift ? "" : "col-span-2"}`}>
-                    <span className="rf-label mb-1.5 block">{t("Resize mode")}</span>
-                    <RfSelect
-                      size="sm"
-                      value={draft.imageResizeMode}
-                      onChange={(imageResizeMode) => onUpdateDraft({ imageResizeMode })}
-                      options={[
-                        { value: "preserve", label: "Preserve" },
-                        { value: "pad", label: "Pad" },
-                        { value: "crop", label: "Crop" },
-                      ]}
-                      className="w-full"
-                    />
-                  </label>
-                </div>
 
-                <div className="flex flex-wrap gap-3 text-xs">
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={draft.freeuV2}
-                      onChange={(e) => onUpdateDraft({ freeuV2: e.target.checked })}
+                  <div className="flex flex-wrap gap-3 text-xs empty:hidden">
+                    {isUnet && (
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={draft.freeuV2}
+                          onChange={(e) => onUpdateDraft({ freeuV2: e.target.checked })}
+                        />
+                        <span>FreeU v2</span>
+                      </label>
+                    )}
+                    {caps.supportsTiledVae && (
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={draft.vaeTiled}
+                          onChange={(e) => onUpdateDraft({ vaeTiled: e.target.checked })}
+                        />
+                        <span>{t("Tiled VAE")}</span>
+                      </label>
+                    )}
+                  </div>
+
+                  {caps.supportsTiledVae && draft.vaeTiled && (
+                    <GuidanceFields
+                      fields={guidanceFieldList}
+                      group="vae"
+                      values={draft.guidanceValues}
+                      onChange={(k, v) =>
+                        onUpdateDraft((d) => ({
+                          ...d,
+                          guidanceValues: { ...d.guidanceValues, [k]: v },
+                        }))
+                      }
                     />
-                    <span>FreeU v2</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={draft.diffDiffusion}
-                      onChange={(e) => onUpdateDraft({ diffDiffusion: e.target.checked })}
-                    />
-                    <span>{t("Differential diffusion")}</span>
-                  </label>
-                  {caps.supportsTiledVae && (
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={draft.vaeTiled}
-                        onChange={(e) => onUpdateDraft({ vaeTiled: e.target.checked })}
-                      />
-                      <span>{t("Tiled VAE")}</span>
-                    </label>
                   )}
-                </div>
 
-                {caps.supportsTiledVae && draft.vaeTiled && (
                   <GuidanceFields
                     fields={guidanceFieldList}
-                    group="vae"
+                    group="model"
                     values={draft.guidanceValues}
                     onChange={(k, v) =>
                       onUpdateDraft((d) => ({
@@ -1266,34 +1299,22 @@ export const ImageInspector: React.FC<{
                       }))
                     }
                   />
-                )}
 
-                <GuidanceFields
-                  fields={guidanceFieldList}
-                  group="model"
-                  values={draft.guidanceValues}
-                  onChange={(k, v) =>
-                    onUpdateDraft((d) => ({
-                      ...d,
-                      guidanceValues: { ...d.guidanceValues, [k]: v },
-                    }))
-                  }
-                />
-
-                {caps.isLcmSampler && (
-                  <GuidanceFields
-                    fields={guidanceFieldList}
-                    group="lcm"
-                    values={draft.guidanceValues}
-                    onChange={(k, v) =>
-                      onUpdateDraft((d) => ({
-                        ...d,
-                        guidanceValues: { ...d.guidanceValues, [k]: v },
-                      }))
-                    }
-                  />
-                )}
-              </CollapsibleSection>
+                  {caps.isLcmSampler && (
+                    <GuidanceFields
+                      fields={guidanceFieldList}
+                      group="lcm"
+                      values={draft.guidanceValues}
+                      onChange={(k, v) =>
+                        onUpdateDraft((d) => ({
+                          ...d,
+                          guidanceValues: { ...d.guidanceValues, [k]: v },
+                        }))
+                      }
+                    />
+                  )}
+                </CollapsibleSection>
+              )}
 
               <SavedSettingsPanel
                 value={draft.savedSettings}
@@ -1313,7 +1334,12 @@ export const ImageInspector: React.FC<{
                       checked={draft.autoNegative}
                       onChange={(e) => onUpdateDraft({ autoNegative: e.target.checked })}
                     />
-                    <span>{t("Automatic negative prompt")}</span>
+                    <span>
+                      {t("Automatic negative prompt")}
+                      <span className="rf-hint block">
+                        {t("Adds words against what does not suit your prompt.")}
+                      </span>
+                    </span>
                   </label>
                 )}
 
@@ -1697,7 +1723,9 @@ export const ImageInspector: React.FC<{
                 <div className={resourceGrid}>
                   {filteredEmbeddings.length === 0 && (
                     <div className="col-span-full text-xs text-[var(--rf-text-dim)]">
-                      {t("No embeddings installed")}{" "}
+                      {bootstrap?.embeddings?.length
+                        ? t("No results")
+                        : t("No embeddings installed")}{" "}
                       <button
                         type="button"
                         onClick={() =>
@@ -1940,90 +1968,98 @@ export const ImageInspector: React.FC<{
               </div>
             )}
 
-            {caps.supportsRefiner && (
-              <CollapsibleSection
-                title="SDXL Refiner"
-                badgeCount={draft.refinerModel ? 1 : 0}
-                onReset={() => onUpdateDraft({ refinerModel: "", refinerSwitch: 0.8 })}
-              >
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <ToolModelSelect
-                      label="SDXL Refiner"
-                      value={draft.refinerModel}
-                      onChange={(refinerModel) => onUpdateDraft({ refinerModel })}
-                      installed={[
-                        { value: "", label: "Off" },
-                        ...(activeConfig?.refiner_models || []).map((r) => ({
-                          value: r,
-                          label: r,
-                        })),
-                      ]}
-                      downloads={tools.refiner}
-                      onDownloaded={(refinerModel) => onUpdateDraft({ refinerModel })}
-                    />
-                  </div>
-                  <label className="block">
-                    <span className="rf-label mb-1.5 block">{t("Switch at")}</span>
-                    <input
-                      type="number"
-                      min={0.1}
-                      max={0.99}
-                      step={0.05}
-                      value={draft.refinerSwitch}
-                      onChange={(e) => onUpdateDraft({ refinerSwitch: Number(e.target.value) })}
-                      className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
-                    />
-                  </label>
-                </div>
-              </CollapsibleSection>
-            )}
+            {modelsSubTab === "components" && (
+              <>
+                {caps.supportsRefiner && (
+                  <CollapsibleSection
+                    title="SDXL Refiner"
+                    badgeCount={draft.refinerModel ? 1 : 0}
+                    onReset={() => onUpdateDraft({ refinerModel: "", refinerSwitch: 0.8 })}
+                  >
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <ToolModelSelect
+                          label="SDXL Refiner"
+                          value={draft.refinerModel}
+                          onChange={(refinerModel) => onUpdateDraft({ refinerModel })}
+                          installed={[
+                            { value: "", label: "Off" },
+                            ...(activeConfig?.refiner_models || []).map((r) => ({
+                              value: r,
+                              label: r,
+                            })),
+                          ]}
+                          downloads={tools.refiner}
+                          onDownloaded={(refinerModel) => onUpdateDraft({ refinerModel })}
+                        />
+                      </div>
+                      <label className="block">
+                        <span className="rf-label mb-1.5 block">{t("Switch at")}</span>
+                        <input
+                          type="number"
+                          min={0.1}
+                          max={0.99}
+                          step={0.05}
+                          value={draft.refinerSwitch}
+                          onChange={(e) => onUpdateDraft({ refinerSwitch: Number(e.target.value) })}
+                          className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
+                        />
+                      </label>
+                    </div>
+                  </CollapsibleSection>
+                )}
 
-            {/* No SDXL GLIGEN or hypernetwork is published to download: say where a
+                {/* No SDXL GLIGEN or hypernetwork is published to download: say where a
                 file of your own goes instead of hiding the feature. */}
-            {caps.supportsGligenHypernetwork &&
-              ((activeConfig?.hypernetwork_models || []).length === 0 ||
-                (activeConfig?.gligen_models || []).length === 0) && (
-                <p className="text-xs text-[var(--rf-text-dim)] px-1">
-                  {t(
-                    "GLIGEN layouts and hypernetworks need an SDXL file of your own: none is published to download. Put it in models/images/gligen or models/images/hypernetworks and it appears here.",
+                {caps.supportsGligenHypernetwork &&
+                  ((activeConfig?.hypernetwork_models || []).length === 0 ||
+                    (activeConfig?.gligen_models || []).length === 0) && (
+                    <p className="text-xs text-[var(--rf-text-dim)] px-1">
+                      {t(
+                        "GLIGEN layouts and hypernetworks need an SDXL file of your own: none is published to download. Put it in models/images/gligen or models/images/hypernetworks and it appears here.",
+                      )}
+                    </p>
                   )}
-                </p>
-              )}
-            {caps.supportsGligenHypernetwork &&
-              (activeConfig?.hypernetwork_models || []).length > 0 && (
-                <CollapsibleSection
-                  title={t("Hypernetwork")}
-                  badgeCount={draft.hypernetworkModel ? 1 : 0}
-                  onReset={() => onUpdateDraft({ hypernetworkModel: "", hypernetworkStrength: 1 })}
-                >
-                  <RfSelect
-                    size="sm"
-                    ariaLabel={t("Hypernetwork")}
-                    value={draft.hypernetworkModel}
-                    onChange={(hypernetworkModel) => onUpdateDraft({ hypernetworkModel })}
-                    options={[
-                      { value: "", label: "Off" },
-                      ...(activeConfig?.hypernetwork_models || []).map((h) => ({
-                        value: h,
-                        label: h,
-                      })),
-                    ]}
-                    className="w-full"
-                  />
-                  {draft.hypernetworkModel && (
-                    <SliderNumberField
-                      label={t("Strength")}
-                      value={draft.hypernetworkStrength}
-                      min={-2}
-                      max={2}
-                      step={0.05}
-                      defaultValue={1}
-                      onChange={(hypernetworkStrength) => onUpdateDraft({ hypernetworkStrength })}
-                    />
+                {caps.supportsGligenHypernetwork &&
+                  (activeConfig?.hypernetwork_models || []).length > 0 && (
+                    <CollapsibleSection
+                      title={t("Hypernetwork")}
+                      badgeCount={draft.hypernetworkModel ? 1 : 0}
+                      onReset={() =>
+                        onUpdateDraft({ hypernetworkModel: "", hypernetworkStrength: 1 })
+                      }
+                    >
+                      <RfSelect
+                        size="sm"
+                        ariaLabel={t("Hypernetwork")}
+                        value={draft.hypernetworkModel}
+                        onChange={(hypernetworkModel) => onUpdateDraft({ hypernetworkModel })}
+                        options={[
+                          { value: "", label: "Off" },
+                          ...(activeConfig?.hypernetwork_models || []).map((h) => ({
+                            value: h,
+                            label: h,
+                          })),
+                        ]}
+                        className="w-full"
+                      />
+                      {draft.hypernetworkModel && (
+                        <SliderNumberField
+                          label={t("Strength")}
+                          value={draft.hypernetworkStrength}
+                          min={-2}
+                          max={2}
+                          step={0.05}
+                          defaultValue={1}
+                          onChange={(hypernetworkStrength) =>
+                            onUpdateDraft({ hypernetworkStrength })
+                          }
+                        />
+                      )}
+                    </CollapsibleSection>
                   )}
-                </CollapsibleSection>
-              )}
+              </>
+            )}
           </div>
         )}
 
@@ -2035,32 +2071,36 @@ export const ImageInspector: React.FC<{
               badgeCount={draft.referenceImages.length}
               onReset={() => onUpdateDraft({ referenceImages: [] })}
             >
-              <label className="rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer">
-                <ImagePlus className="w-3.5 h-3.5" />
-                <span>{t("Add reference image")}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files || []);
-                    e.target.value = "";
-                    void addReferences(files);
-                  }}
-                />
-              </label>
+              {canReference && (
+                <label className="rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer">
+                  <ImagePlus className="w-3.5 h-3.5" />
+                  <span>{t("Add reference image")}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      e.target.value = "";
+                      void addReferences(files);
+                    }}
+                  />
+                </label>
+              )}
               <p className="rf-hint">
-                {t(
-                  'The model looks at these while it draws. Say what to keep from them, for example "the same girl on a bicycle".',
-                )}
+                {canReference
+                  ? t(
+                      'The model looks at these while it draws. Say what to keep from them, for example "the same girl on a bicycle".',
+                    )
+                  : t(NO_REFERENCES)}
               </p>
               {draft.referenceImages.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {draft.referenceImages.map((ref, idx) => (
                     <div key={ref.path} className="relative w-16 h-16">
                       <img
-                        src={ref.url}
+                        src={mediaUrl(ref.url)}
                         alt={`Ref ${idx + 1}`}
                         className="w-full h-full object-cover rounded border border-[var(--rf-border)]"
                       />
@@ -2087,131 +2127,194 @@ export const ImageInspector: React.FC<{
             <CollapsibleSection
               title={t("Image to image & ControlNet")}
               fields={["workflowInputs"]}
-              badgeCount={draft.img2imgPath || draft.cnSelection !== "None" ? 1 : 0}
+              badgeCount={draft.img2imgPath || guide ? 1 : 0}
               defaultOpen
               onReset={() => onResetSection("conditioning")}
             >
-              <MediaDropZone
-                kind="image"
-                label={t("Input image")}
-                accept="image/*"
-                value={
-                  draft.img2imgPath
-                    ? { path: draft.img2imgPath, url: draft.img2imgUrl || draft.img2imgPath }
-                    : null
-                }
-                onChange={(next) =>
-                  onUpdateDraft({
-                    img2imgPath: next?.path || "",
-                    img2imgUrl: next?.url || null,
-                  })
-                }
-              />
-
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block">
-                  <span className="rf-label mb-1.5 block">{t("Tool preset")}</span>
-                  <RfSelect
-                    size="sm"
-                    value={draft.cnSelection}
-                    onChange={(cnSelection) => onUpdateDraft({ cnSelection })}
-                    options={[
-                      { value: "None", label: t("None") },
-                      ...(activeConfig?.controlnet_presets || bootstrap?.controlnet_presets || [])
-                        .filter((p) => p !== "None")
-                        .map((p) => ({
-                          value: p,
-                          label: cnPresetTypes[p] ? controlCost(`cn_${cnPresetTypes[p]}`, p) : p,
-                        })),
-                    ]}
-                    className="w-full"
-                  />
-                </label>
-                <label className="block">
-                  <span className="rf-label mb-1.5 block">{t("Control recipe")}</span>
-                  <RfSelect
-                    size="sm"
-                    value={draft.controlRecipe}
-                    onChange={(controlRecipe) => onUpdateDraft({ controlRecipe })}
-                    options={[
-                      { value: "ordinary", label: "Ordinary" },
-                      ...(activeConfig?.control_recipes || [])
-                        .filter((r) => r !== "ordinary")
-                        .map((r) => ({
-                          value: r,
-                          label: r === "ordinary" ? r : recipeCost(r, r),
-                        })),
-                    ]}
-                    className="w-full"
-                  />
-                </label>
-              </div>
-
-              {((activeConfig?.controlnet_models || []).length > 0 ||
-                (controlDownloads?.length ?? 0) > 0) && (
-                <div>
-                  <ToolModelSelect
-                    label={t("ControlNet model")}
-                    value={draft.cnModel}
-                    onChange={(cnModel) => onUpdateDraft({ cnModel })}
-                    installed={[
-                      { value: "", label: t("Auto") },
-                      ...(activeConfig?.controlnet_models || []).map((m) => ({
-                        value: m,
-                        label: m,
-                      })),
-                    ]}
-                    downloads={controlDownloads}
-                    onDownloaded={(cnModel) => onUpdateDraft({ cnModel })}
-                  />
-                </div>
+              {/* AliMama changes a picture of its own, asked for below. */}
+              {guide?.kind !== "alimama" && (
+                <MediaDropZone
+                  kind="image"
+                  label={t("Input image")}
+                  accept="image/*"
+                  value={
+                    draft.img2imgPath
+                      ? { path: draft.img2imgPath, url: draft.img2imgUrl || draft.img2imgPath }
+                      : null
+                  }
+                  onChange={(next) =>
+                    onUpdateDraft({
+                      img2imgPath: next?.path || "",
+                      img2imgUrl: next?.url || null,
+                    })
+                  }
+                />
               )}
 
-              <ControlOptions
-                config={activeConfig}
-                type={cnType}
-                recipe={draft.controlRecipe}
-                value={draft.controlOpts}
-                onChange={(controlOpts) => onUpdateDraft({ controlOpts })}
-              />
+              {guides.length > 0 &&
+                (draft.img2imgPath || activeConfig?.control_guides?.alimama) && (
+                  <label className="block">
+                    <span className="rf-label mb-1.5 block">{t("What to use of the picture")}</span>
+                    <RfSelect
+                      size="sm"
+                      value={chosenGuide(draft, activeConfig) ?? ""}
+                      onChange={(kind) => onUpdateDraft((d) => ({ ...d, ...pickGuide(kind, d) }))}
+                      options={[
+                        { value: "", label: t("The picture itself") },
+                        ...guides.map(({ kind, label }) => ({
+                          value: kind,
+                          label:
+                            activeConfig?.is_sdxl && kind !== "control"
+                              ? controlCost(`cn_${kind}`, t(label))
+                              : t(label),
+                        })),
+                      ]}
+                      className="w-full"
+                    />
+                  </label>
+                )}
 
-              <SliderNumberField
-                label={t("Strength")}
-                value={draft.cnSelection === "None" ? draft.img2imgStrength : draft.cnStrength}
-                min={0.05}
-                max={draft.cnSelection === "None" ? 1 : 2}
-                step={0.05}
-                onChange={(val) => onUpdateDraft({ img2imgStrength: val, cnStrength: val })}
-              />
-              {draft.cnSelection === "None" && draft.img2imgPath && (
+              {guide?.own && (
                 <p className="rf-hint">
-                  {t(keptAt(draft.img2imgStrength))}{" "}
-                  {!isGuest &&
-                    t("To change one thing exactly and keep the rest, use Edit & Inpaint.")}
+                  {t(
+                    "This model has its own ControlNet. What it lets you set is under Main, in Model options.",
+                  )}
                 </p>
               )}
 
-              {draft.cnSelection !== "None" && (
-                <div className="grid grid-cols-2 gap-2">
+              {guide && !guide.own && guide.kind !== "alimama" && controlRecipes.length > 1 && (
+                <label className="block">
+                  <span className="rf-label mb-1.5 block">{t("Kind of ControlNet")}</span>
+                  <RfSelect
+                    size="sm"
+                    value={guide.union ? "union" : "ordinary"}
+                    onChange={(controlRecipe) => onUpdateDraft({ controlRecipe })}
+                    options={controlRecipes.map((recipe) => ({
+                      value: recipe,
+                      label:
+                        recipe === "union"
+                          ? recipeCost(recipe, t("One for every guide (Union)"))
+                          : t("Made for this guide"),
+                    }))}
+                    className="w-full"
+                  />
+                </label>
+              )}
+
+              {guide && !guide.own && (
+                <ToolModelSelect
+                  label={t("ControlNet model")}
+                  value={listedControlModel(draft.cnModel, activeConfig)}
+                  onChange={(cnModel) => onUpdateDraft({ cnModel })}
+                  installed={[
+                    { value: "", label: guide.needsModel ? t("Select...") : t("Auto") },
+                    ...(activeConfig?.controlnet_models || []).map((m) => ({
+                      value: m,
+                      label: m,
+                    })),
+                  ]}
+                  downloads={controlDownloads}
+                  onDownloaded={(cnModel) => onUpdateDraft({ cnModel })}
+                />
+              )}
+
+              {guide && !(guide.own && guide.kind === "depth") && (
+                <ControlOptions
+                  config={activeConfig}
+                  type={guide.kind}
+                  recipe={
+                    guide.kind === "alimama"
+                      ? "alimama-inpaint"
+                      : guide.union
+                        ? "union"
+                        : "ordinary"
+                  }
+                  value={draft.controlOpts}
+                  onChange={(controlOpts) => onUpdateDraft({ controlOpts })}
+                />
+              )}
+
+              {guide?.kind === "alimama" && draft.controlOpts.inpaint_mode === "mask" && (
+                <label className="flex cursor-pointer items-center gap-2 text-[0.8125rem]">
+                  <input
+                    type="checkbox"
+                    checked={draft.diffDiffusion}
+                    onChange={(e) => onUpdateDraft({ diffDiffusion: e.target.checked })}
+                  />
+                  <span>{t("Gray parts of the mask change less")}</span>
+                </label>
+              )}
+
+              {!guide && draft.img2imgPath && (
+                <>
                   <SliderNumberField
-                    label={t("Start")}
-                    value={draft.cnStart}
-                    min={0}
+                    label={t("Strength")}
+                    value={draft.img2imgStrength}
+                    min={0.05}
                     max={1}
                     step={0.05}
-                    defaultValue={0}
-                    onChange={(cnStart) => onUpdateDraft({ cnStart })}
+                    defaultValue={0.5}
+                    onChange={(img2imgStrength) => onUpdateDraft({ img2imgStrength })}
                   />
+                  <p className="rf-hint">
+                    {t(keptAt(draft.img2imgStrength))}{" "}
+                    {!isGuest &&
+                      t("To change one thing exactly and keep the rest, use Edit & Inpaint.")}
+                  </p>
+                  <label className="block">
+                    <span className="rf-label mb-1.5 block">{t("Size of the result")}</span>
+                    <RfSelect
+                      size="sm"
+                      value={draft.imageResizeMode}
+                      onChange={(imageResizeMode) => onUpdateDraft({ imageResizeMode })}
+                      options={[
+                        { value: "preserve", label: t("As large as the input image") },
+                        { value: "crop", label: t("The size under Main, edges cut") },
+                        { value: "pad", label: t("The size under Main, with a border") },
+                      ]}
+                      className="w-full"
+                    />
+                  </label>
+                </>
+              )}
+
+              {guide && !guide.own && (
+                <>
                   <SliderNumberField
-                    label={t("Stop")}
-                    value={draft.cnStop}
-                    min={0}
-                    max={1}
+                    label={t("Strength")}
+                    value={draft.cnStrength}
+                    min={0.05}
+                    max={2}
                     step={0.05}
                     defaultValue={1}
-                    onChange={(cnStop) => onUpdateDraft({ cnStop })}
+                    onChange={(cnStrength) => onUpdateDraft({ cnStrength })}
                   />
-                </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <SliderNumberField
+                      label={t("Start")}
+                      value={draft.cnStart}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      defaultValue={0}
+                      onChange={(cnStart) => onUpdateDraft({ cnStart })}
+                    />
+                    <SliderNumberField
+                      label={t("End")}
+                      value={draft.cnStop}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      defaultValue={1}
+                      onChange={(cnStop) => onUpdateDraft({ cnStop })}
+                    />
+                  </div>
+                  <p className="rf-hint">
+                    {t(
+                      "The part of the drawing the guide counts for: 0 is the first step, 1 the last.",
+                    )}
+                  </p>
+                </>
               )}
             </CollapsibleSection>
 
@@ -2229,11 +2332,17 @@ export const ImageInspector: React.FC<{
                   onChange={(refAdapterMode) =>
                     onUpdateDraft({
                       refAdapterMode,
-                      refAdapterModel: "",
-                      refAdapterVision: "",
+                      // Nearly always there is one of each.
+                      refAdapterModel:
+                        activeConfig?.reference_adapter?.models[refAdapterMode]?.[0] ?? "",
+                      refAdapterVision:
+                        activeConfig?.reference_adapter?.visions[refAdapterMode]?.[0] ?? "",
                     })
                   }
-                  options={activeConfig!.reference_adapter!.modes}
+                  options={activeConfig!.reference_adapter!.modes.map((mode) => ({
+                    value: mode,
+                    label: t(ADAPTERS[mode] ?? mode),
+                  }))}
                   className="w-full"
                 />
                 {draft.refAdapterMode !== "none" && (

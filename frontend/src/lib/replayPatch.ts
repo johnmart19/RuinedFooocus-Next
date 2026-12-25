@@ -114,7 +114,9 @@ export function replayPatch(
   if (typeof replay.img2img_path === "string" && replay.img2img_path) {
     patch.img2imgPath = replay.img2img_path;
     patch.img2imgUrl = typeof replay.img2img_url === "string" ? replay.img2img_url : null;
-    patch.cnSelection = "Img2Img";
+    // The picture itself, at the picture's own strength: ControlNet's starts at 1, which drew
+    // over all of it.
+    patch.cnSelection = "None";
   }
   if (Array.isArray(replay.loras)) {
     const parsed: WorkspaceDraft["selectedLoras"] = [];

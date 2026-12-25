@@ -82,6 +82,8 @@ def damaged_model_files(prompt) -> list[str]:
 class WorkflowError(RuntimeError):
     """The prompt failed validation or execution; the message is readable."""
 
+    readable = True  # Shown as it is (core/task_errors.py).
+
 
 class _RouteTable:
     """No-op fallback when aiohttp is unavailable in minimal test environments."""

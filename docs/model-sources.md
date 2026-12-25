@@ -41,6 +41,18 @@ without new bytes end it, after waits of 2, 4, 8, 16 and 32 s. Each retry is
 logged with its cause. Hugging Face downloads go through `huggingface_hub`'s
 `httpx2` client, whose transport errors count as network faults.
 
+What is downloaded also stays when the server refuses (401, 403, 429, 5xx), when the
+drive fills up, and when a network answers with its own sign-in web page instead of the
+file. A partial file is sent to the disk every 64 MB. When the PC has started again since
+it was written, its last 128 MB are looked at first: zeros that a power cut left in place
+of data are cut off and fetched again (`preparation.trim_lost_tail`). A file the drive has
+no room for is refused before it starts. An audio.cpp model that failed goes on from its
+`.staging-<model>` folder with the next try; its engine and Sculta's use the same transfer.
+
+After the start `core/leftovers.py` removes unfinished copies nobody has touched for a day
+(`.checkpoint-*`, `.rf-inbox-*`, `tmp*.part`, an engine's `.staging-*`), and unfinished
+audio model downloads after 14 days.
+
 ## Chat downloads follow the publisher
 
 A chat file (`path_llm`, `path_vision`) about to be downloaded is resolved live by

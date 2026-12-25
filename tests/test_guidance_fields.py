@@ -18,12 +18,15 @@ class GuidanceFieldListTests(unittest.TestCase):
     def test_model_specific_fields_appear_only_for_their_model(self):
         sdxl = keys("SDXL", CFG_CAPS)
         self.assertIn("cfg_norm_strength", sdxl)
-        self.assertNotIn("cfg_norm_auto", sdxl)  # Only Lens has a recipe strength.
         for prefix in ("moss_image_", "hidream_o1_", "qwen_image21_"):
             self.assertFalse([key for key in sdxl if key.startswith(prefix)], prefix)
-        self.assertIn("cfg_norm_auto", keys("Lens", CFG_CAPS))
-        self.assertIn("qwen_image21_schedule", keys("QwenImage21", {}))
-        self.assertIn("moss_image_slg", keys("MOSSImage", CFG_CAPS))
+        # No ComfyUI graph reads these, so the page does not offer them.
+        self.assertNotIn("cfg_norm_auto", keys("Lens", CFG_CAPS))
+        self.assertNotIn("qwen_image21_schedule", keys("QwenImage21", {}))
+        moss = keys("MOSSImage", CFG_CAPS)
+        self.assertNotIn("moss_image_edit_format", moss)
+        self.assertNotIn("moss_image_edit_strength", moss)
+        self.assertIn("moss_image_slg", moss)
         hidream = keys("HiDreamO1", {"vae_decoding": False})
         self.assertIn("hidream_o1_seam_smoothing", hidream)
         # A pixel-space model decodes without a VAE, so it has no tile controls.
@@ -33,6 +36,30 @@ class GuidanceFieldListTests(unittest.TestCase):
         self.assertNotIn(
             "cfg_norm_strength", keys("Flux2", {"cfg_patches": False, "cfg_norm": True})
         )
+
+    def test_pag_and_freeu_are_for_unet_models(self):
+        asked = {"pag_scale": 3.0, "freeu_v2": True}
+        for family, kept in (("SDXL", (3.0, True)), ("Anima", (None, False))):
+            values = image_guidance.resolve_guidance(asked, {}, family)
+            self.assertEqual((values["pag_scale"], values["freeu_v2"]), kept, family)
+
+    def test_control_guides_name_what_a_model_can_run(self):
+        from unittest.mock import patch
+
+        from ruinedfooocus.features.generation import comfy_templates
+        from ruinedfooocus.server.routes.generation import _control_guides
+
+        with patch.object(comfy_templates, "control_template_for", return_value=None):
+            sdxl = _control_guides("a.safetensors", "Pony")
+            self.assertEqual(sorted(sdxl), ["canny", "control", "depth", "recolour", "sketch"])
+            self.assertEqual(set(sdxl.values()), {"file"})
+            self.assertEqual(_control_guides("b.safetensors", "Krea2"), {})
+        with patch.object(comfy_templates, "control_template_for", return_value="own"):
+            self.assertEqual(
+                _control_guides("c.safetensors", "Anima"),
+                {"canny": "own", "depth": "own", "sketch": "own"},
+            )
+            self.assertIn("alimama", _control_guides("d.safetensors", "QwenImage"))
 
     def test_fields_carry_schema_ranges_and_validate(self):
         fields = fields_for("MOSSImage", "en", caps=CFG_CAPS)

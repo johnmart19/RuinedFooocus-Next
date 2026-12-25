@@ -304,7 +304,11 @@ class ImageBrowser:
         )
 
         try:
-            self.base_path = self.path_manager.get_abspath(self.path_manager.paths["path_outputs"])
+            # Where RF saves now: its own folder while the chosen one's drive is away.
+            active = getattr(self.path_manager, "model_paths", {}).get("temp_outputs_path")
+            self.base_path = active or self.path_manager.get_abspath(
+                self.path_manager.paths["path_outputs"]
+            )
             # Keep the first configured spelling/order, while treating aliases
             # to one directory as one scan root.
             scan_folders = {}

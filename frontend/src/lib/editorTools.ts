@@ -55,12 +55,6 @@ const DITHERS: Record<string, string> = {
   "bayer-8": "Pattern 8x8",
   "bayer-16": "Pattern 16x16",
 };
-/** What happens when the model needs another picture size than the picture has. */
-const RESIZES: Record<string, string> = {
-  preserve: "Keep the picture's size",
-  pad: "Add a border",
-  crop: "Fill and cut the edges",
-};
 const PLACES: Record<string, string> = {
   top: "Top",
   bottom: "Bottom",
@@ -215,7 +209,6 @@ export function historyLine(snapshot: {
 export const TOOL_CHOICES = {
   TRANSFORMS,
   FITS,
-  RESIZES,
   FLIPS,
   BORDERS,
   COLORS,

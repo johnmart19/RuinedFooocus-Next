@@ -320,6 +320,8 @@ export const ChatPage: React.FC = () => {
   const [compacting, setCompacting] = useState(false);
   // The reply handler (defined first) reaches compactNow through this.
   const compactRef = useRef<((list: ChatMsg[]) => Promise<ChatMsg[]>) | null>(null);
+  // Sending from a recording: with the files and settings of now, not of when it began.
+  const sendRef = useRef<((spoken?: string) => Promise<void>) | null>(null);
   const [memoryOn, setMemoryOn] = useState(() => localStorage.getItem("rf.chat.memory") !== "off");
   const [memoryTick, setMemoryTick] = useState(0);
   const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
@@ -398,8 +400,10 @@ export const ChatPage: React.FC = () => {
   // Uploads are stored under a random name; the chip shows the user's own.
   const [imageNames, setImageNames] = useState<Record<string, string>>({});
   // Uploaded documents: the stored path and the file's own name (shown and cited).
-  // The file being uploaded or opened: Send waits, or the message would go without it.
-  const [attaching, setAttaching] = useState("");
+  // The files being uploaded or opened: Send waits, or the message would go without them.
+  const [attachingFiles, setAttachingFiles] = useState<File[]>([]);
+  const attaching = attachingFiles.map((file) => file.name).join(", ");
+  const attachingRef = useRef(0);
   const [attachedDocs, setAttachedDocs] = useState<Array<{ path: string; name: string }>>([]);
   const [streaming, setStreaming] = useState(false);
   const [galleryPickerOpen, setGalleryPickerOpen] = useState(false);
@@ -880,7 +884,8 @@ export const ChatPage: React.FC = () => {
     file: File,
     readable?: (path: string, name: string) => Promise<string | null>,
   ) => {
-    setAttaching(file.name);
+    attachingRef.current += 1;
+    setAttachingFiles((current) => [...current, file]);
     try {
       const { path } = await uploadMedia(file);
       return readable ? await readable(path, file.name) : path;
@@ -888,7 +893,8 @@ export const ChatPage: React.FC = () => {
       pushToast("error", err instanceof Error ? t(err.message) : t("Failed"));
       return null;
     } finally {
-      setAttaching("");
+      attachingRef.current -= 1;
+      setAttachingFiles((current) => current.filter((item) => item !== file));
     }
   };
 
@@ -1084,7 +1090,7 @@ export const ChatPage: React.FC = () => {
       pushToast(
         "error",
         t("The microphone is not available: {reason}", {
-          reason: error instanceof Error ? error.message : String(error),
+          reason: t(error instanceof Error ? error.message : String(error)),
         }),
       );
     } finally {
@@ -1092,6 +1098,8 @@ export const ChatPage: React.FC = () => {
     }
   };
 
+  const writeSpoken = (heard: string) =>
+    setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${heard}` : heard));
   const finishListening = async () => {
     const rec = recordingRef.current;
     if (!rec) return;
@@ -1120,8 +1128,14 @@ export const ChatPage: React.FC = () => {
         else pushToast("info", t("Nothing was heard."));
         return;
       }
-      if (voiceModeRef.current) await handleSend(heard);
-      else setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${heard}` : heard));
+      if (voiceModeRef.current && attachingRef.current) {
+        // A file attached while the recording ran goes with it: once it is on the page.
+        const wait = () => new Promise((resolve) => setTimeout(resolve, 100));
+        while (attachingRef.current) await wait();
+        await wait();
+      }
+      if (voiceModeRef.current) await sendRef.current?.(heard);
+      else writeSpoken(heard);
     } catch (error) {
       voiceModeRef.current = false;
       setVoiceMode(false);
@@ -1333,7 +1347,10 @@ export const ChatPage: React.FC = () => {
 
   const handleSend = async (spoken?: string) => {
     const text = (spoken ?? input).trim();
-    if (!text || streaming || compacting || attaching) return;
+    if (!text || streaming || compacting || attaching) {
+      if (spoken) writeSpoken(spoken); // Not now: the words stay in the box.
+      return;
+    }
     stopSpeaking();
     mediaReviewsRef.current = 0;
     const imgs = [...attachedImages];
@@ -1354,6 +1371,10 @@ export const ChatPage: React.FC = () => {
       : sofar;
     await streamCompletion([...base, userMsg], imgs, docs);
   };
+
+  useEffect(() => {
+    sendRef.current = handleSend;
+  });
 
   const stopReply = () => {
     stoppedRef.current = true;

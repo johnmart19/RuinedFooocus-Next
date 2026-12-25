@@ -11,7 +11,7 @@ import errno
 import re
 from threading import RLock
 from urllib.parse import unquote, urlsplit
-from ruinedfooocus.core.config_io import save_json
+from ruinedfooocus.core.config_io import save_json, try_save_json
 from ruinedfooocus.core.model_folders import (
     FOLDER_SETTINGS,
     MEDIA_FOLDERS,
@@ -279,7 +279,7 @@ class PathManager:
             if key in paths and not isinstance(paths[key], list):  # Some folders should be lists
                 paths[key] = [paths[key]]
 
-        save_json(self.settings_path, paths)
+        try_save_json(self.settings_path, paths)
         return paths
 
     def _moved_default(self, value, old, new):
@@ -328,7 +328,7 @@ class PathManager:
             "detection_path": model_path(self.paths["path_detection"]),
             "vae_approx_path": model_path(self.paths["path_vae_approx"]),
             "vae_path": model_path(self.paths["path_vae"]),
-            "temp_outputs_path": self.get_abspath_folder(self.paths["path_outputs"], required=True),
+            "temp_outputs_path": self._writable_folder("path_outputs"),
             "temp_preview_path": self.get_abspath(self.paths["path_preview"]),
             "faceswap_path": model_path(self.paths["path_faceswap"]),
             "upscaler_path": self.get_model_folders("upscale_models"),
@@ -339,7 +339,7 @@ class PathManager:
             "clip_vision_path": model_path(self.paths["path_clip_vision"]),
             "style_models_path": model_path(self.paths["path_style_models"]),
             "photomaker_path": model_path(self.paths["path_photomaker"]),
-            "cache_path": self.get_abspath_folder(self.paths["path_cache"], required=True),
+            "cache_path": self._writable_folder("path_cache"),
             "llm_path": model_path(self.paths["path_llm"]),
             "audio_cpp_path": self._audio_cpp_root(),
             "inbox_path": self._autodetect_roots(),
@@ -424,6 +424,19 @@ class PathManager:
         others = {root for own in chosen.values() for root in own}
         first = next((root for root in roots if root not in others), roots[0])
         return canonical_model_root(folder, first, self.get_abspath)
+
+    def _writable_folder(self, setting):
+        """The outputs or cache folder. With its drive not connected RF starts all the same,
+        with its own folder until the next start; the setting stays."""
+        try:
+            return self.get_abspath_folder(self.paths[setting], required=True)
+        except OSError as error:
+            own = self.DEFAULT_PATHS[setting]
+            if self.get_abspath(self.paths[setting]) == self.get_abspath(own):
+                raise
+            folder = self.get_abspath_folder(own, required=True)
+            print(f"{self.paths[setting]} can't be used ({error}). Until RF restarts: {folder}")
+            return folder
 
     def get_abspath_folder(self, path, required=False):
         def prepare(folder):

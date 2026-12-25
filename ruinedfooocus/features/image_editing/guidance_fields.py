@@ -13,11 +13,7 @@ from ruinedfooocus.features.models.image_components import ALIASES
 def _labels(locale):
     return {
         "cfg_norm_strength": localize("CFG normalisation strength", locale),
-        "cfg_norm_auto": localize("Model's CFG normalisation", locale),
         "cfg_norm_pre_cfg": localize("Normalise before CFG", locale),
-        "qwen_image21_schedule": localize("Qwen Image 2.1 schedule", locale),
-        "moss_image_edit_format": localize("MOSS edit format", locale),
-        "moss_image_edit_strength": localize("MOSS edit strength", locale),
         "moss_image_slg": localize("Skip layer guidance", locale),
         "moss_image_slg_double_layers": localize("SLG double-stream layers", locale),
         "moss_image_slg_single_layers": localize("SLG single-stream layers", locale),
@@ -43,12 +39,6 @@ def _labels(locale):
 
 def _choice_labels(locale):
     return {
-        "qwen_image21_schedule": {
-            "auto": localize("Auto", locale),
-            "standard": localize("Standard", locale),
-            "turbo_8": localize("Turbo 8-step", locale),
-        },
-        "moss_image_edit_format": {"Disabled": localize("Disabled", locale)},
         "hidream_o1_seam_smoothing": {
             "auto": localize("Auto", locale),
             "on": localize("On", locale),
@@ -72,9 +62,6 @@ def _choice_labels(locale):
 
 def _hints(locale):
     return {
-        "cfg_norm_auto": localize(
-            "Use the strength the model's recipe recommends when the strength is blank.", locale
-        ),
         "moss_image_slg_double_layers": localize(
             "Comma-separated block numbers; blank skips none.", locale
         ),
@@ -88,18 +75,14 @@ def _hints(locale):
 
 
 def _keys_for(family, caps):
-    """Guidance keys that ``resolve_guidance`` keeps for this family, by group."""
+    """Guidance keys that reach this family's ComfyUI graph, by group. The Qwen Image 2.1
+    schedule, MOSS edit format and strength, and Lens' recipe strength reach none: they
+    are fields of the API only."""
     keys = []
     if caps.get("cfg_patches") and caps.get("cfg_norm"):
         keys += ["cfg_norm_strength", "cfg_norm_pre_cfg"]
-        if family == "Lens":
-            keys.append("cfg_norm_auto")
-    if family == "QwenImage21":
-        keys.append("qwen_image21_schedule")
     if family == "MOSSImage":
         keys += [
-            "moss_image_edit_format",
-            "moss_image_edit_strength",
             "moss_image_slg",
             "moss_image_slg_double_layers",
             "moss_image_slg_single_layers",
@@ -127,7 +110,6 @@ def _group(key):
 
 # A field shown only while another field has one of these values.
 _SHOWN_WHEN = {
-    "moss_image_edit_strength": ("moss_image_edit_format", "not", ["Disabled"]),
     "moss_image_slg_double_layers": ("moss_image_slg", "is", [True]),
     "moss_image_slg_single_layers": ("moss_image_slg", "is", [True]),
     "moss_image_slg_start": ("moss_image_slg", "is", [True]),
