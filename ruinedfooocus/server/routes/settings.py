@@ -114,24 +114,25 @@ def update_settings(payload: SettingsUpdateRequest, request: Request):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.settings_validation import refuse_unknown, validate_settings
 
-    merged = dict(shared.settings.default_settings)
+    current = shared.settings.default_settings
+    merged = dict(current)
     merged.update(payload.values)
     try:
-        refuse_unknown(payload.values, shared.settings.default_settings)
+        refuse_unknown(payload.values, current)
         validated = validate_settings(merged)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
 
     for key, value in validated.items():
-        if key in payload.values or shared.settings.default_settings.get(key) != value:
-            shared.settings.default_settings[key] = value
+        if key in payload.values or current.get(key) != value:
+            current[key] = value
     shared.settings.save_settings()
     launch = getattr(request.app.state, "rf_launch", {})
     if "startup_mcp" in payload.values and launch.get("api"):
         launch["mcp"] = bool(validated["startup_mcp"])
     return {
         "saved": True,
-        "values": dict(shared.settings.default_settings),
+        "values": dict(current),
     }
 
 

@@ -20,12 +20,44 @@ def source_checkout(root):
     return (Path(root) / ".git").exists()
 
 
-def data_path(*parts):
+_DATA_PATH_CACHE = (None, {})
+_DATA_PATH_CACHE_LIMIT = 2048
+
+
+def _data_base():
     configured = os.environ.get("RF_DATA_DIR")
     base = Path(configured).expanduser() if configured else APP_ROOT
     if not base.is_absolute():
         base = APP_ROOT / base
-    return base.joinpath(*parts).resolve()
+    return configured, base
+
+
+def _data_cache_for(configured):
+    global _DATA_PATH_CACHE
+    home_key = (
+        (os.environ.get("USERPROFILE"), os.environ.get("HOME"))
+        if configured and configured.startswith("~")
+        else None
+    )
+    key = (configured, APP_ROOT, home_key)
+    cached_key, cache = _DATA_PATH_CACHE
+    if cached_key != key:
+        cache = {}
+        _DATA_PATH_CACHE = (key, cache)
+    return cache
+
+
+def data_path(*parts):
+    configured, base = _data_base()
+    cache = _data_cache_for(configured)
+    key = tuple(os.fspath(part) for part in parts)
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    resolved = base.joinpath(*key).resolve()
+    if len(cache) < _DATA_PATH_CACHE_LIMIT:
+        cache[key] = resolved
+    return resolved
 
 
 # Caches libraries would otherwise keep in the user's home folder or the system temp
