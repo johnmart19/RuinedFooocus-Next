@@ -449,11 +449,12 @@ def initialized_reasoning(
 
     runtime = initialized_runtime or configured_runtime()
     decision = task_eligibility(artifact, runtime)
+    if decision.status == "unsupported":
+        return {**result, "reason": "This runtime build does not run this model."}
     if decision.status != "source_supported":
-        return {
-            **result,
-            "reason": "Reasoning controls are not established for this initialized runtime build.",
-        }
+        # A newer llama.cpp than the one the profile was checked with applies the same
+        # template: what that offers holds.
+        return _template_reasoning(result, values, template)
     profile = profile_for(artifact)
     if is_lfm3(profile):
         return {

@@ -59,6 +59,11 @@ def _flat_folders(manager) -> list[tuple[str, Path]]:
 
 # One part of a model kept in several files: "name-00001-of-00003".
 _PART = re.compile(r"-\d+-of-\d+$")
+# Files that a model kept in a folder of its own has beside its weights.
+_ONE_MODEL = re.compile(
+    r"(.*_)?config\.json|.*\.index\.json|model_index\.json|.*tokenizer.*|vocab\..*|merges\.txt"
+    r"|special_tokens_map\.json|added_tokens\.json|spiece\.model"
+)
 
 
 def _groups(folder: Path, files: list[Path]) -> tuple[list[list[Path]], list[Path]]:
@@ -93,8 +98,8 @@ def _groups(folder: Path, files: list[Path]) -> tuple[list[list[Path]], list[Pat
 
     whole = set()  # The subfolders that are one model.
     for path in loose:
-        if path.name.startswith(".") or path.name.lower() == "readme.md":
-            continue
+        if not _ONE_MODEL.fullmatch(path.name.lower()):
+            continue  # A note, a picture or Windows' desktop.ini says nothing.
         for parent in path.parents:
             if parent == folder or not parent.is_relative_to(folder):
                 break

@@ -95,6 +95,17 @@ class StopRequestTests(unittest.TestCase):
                     self.ask(callback)
                 self.assertLess(time.monotonic() - started, 5)
 
+    def test_stop_ends_at_once_with_an_engine_that_does_not_react(self):
+        import socket
+
+        with socket.create_server(("127.0.0.1", 0)) as deaf:  # Takes the request, says nothing.
+            self.engine.url = f"http://127.0.0.1:{deaf.getsockname()[1]}"
+            threading.Timer(0.3, self.job.cancelled.set).start()
+            started = time.monotonic()
+            with self.assertRaises(CancelledError):
+                self.ask()
+            self.assertLess(time.monotonic() - started, 3)
+
     def test_a_reply_streams_in_order(self):
         Engine.steps.append([": ping\n\n", said("Hel"), said("lo"), "data: [DONE]\n\n"])
         words = []

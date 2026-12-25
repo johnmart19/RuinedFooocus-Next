@@ -133,12 +133,11 @@ class AccessGuard:
             )
         from ruinedfooocus.integrations.web_access import foreign_page
 
-        if foreign_page(conn):
+        refused = foreign_page(conn)
+        if refused:
             if scope["type"] == "websocket":
                 return await send({"type": "websocket.close", "code": 4403})
-            return await JSONResponse(
-                {"detail": "Another web page may not use RuinedFooocus."}, status_code=403
-            )(scope, receive, send)
+            return await JSONResponse({"detail": refused}, status_code=403)(scope, receive, send)
         from ruinedfooocus.server.security_policy import CURRENT_GUEST, guest_user
 
         # Who is asking, for every file check this request makes (guests: own files).
@@ -1107,7 +1106,10 @@ def install_mcp(app) -> None:
         origin = request.headers.get("origin")
         # A local API can accept keyless native clients. A browser from another
         # origin must not invoke tools by posting a simple cross-origin request.
-        if origin is not None and origin != f"{request.url.scheme}://{request.url.netloc}":
+        from ruinedfooocus.integrations.web_access import has_api_key
+
+        own = f"{request.url.scheme}://{request.url.netloc}"
+        if origin is not None and origin != own and not has_api_key(request):
             raise HTTPException(403, "MCP request origin is not allowed.")
         if not _api_key_ok(request):
             return JSONResponse(

@@ -82,6 +82,12 @@ OWN_ORIGINS = (
 )
 
 
+def _named_hosts() -> set[str]:
+    """The domain names the owner says are RF's (RF_ALLOWED_HOSTS)."""
+    names = os.environ.get("RF_ALLOWED_HOSTS", "").split(",")
+    return {name.strip().lower() for name in names} - {""}
+
+
 def _known_name(host: str) -> bool:
     """An address or a name of this PC. A web page can point its own domain at this PC to
     pass for RF; such a name always has a dot."""
@@ -93,39 +99,81 @@ def _known_name(host: str) -> bool:
         pass
     import socket
 
-    named = {name.strip().lower() for name in os.environ.get("RF_ALLOWED_HOSTS", "").split(",")}
     own = socket.gethostname().lower()
     return (
         "." not in host
         or host.endswith(".localhost")
+        # How a program in a container reaches the PC it runs on.
+        or host in ("host.docker.internal", "host.containers.internal")
         or host in (f"{own}.local", f"{own}.lan", f"{own}.home", f"{own}.fritz.box")
-        or host in named - {""}
+        or host in _named_hosts()
     )
 
 
-def foreign_page(connection) -> bool:
-    """Whether another web site's page sends this: a browser adds where a request comes from,
-    and lets every page send to 127.0.0.1. Programs (API, MCP) send neither header."""
-    headers = connection.headers
-    origin = headers.get("origin")
-    site = headers.get("sec-fetch-site")
-    host = headers.get("host", "")
-    if not _known_name(connection.url.hostname or "") and not ui_login_required(connection):
-        return True
-    if origin in OWN_ORIGINS or (origin and origin.partition("://")[2] == host):
+def has_api_key(connection) -> bool:
+    """Whether the request carries a valid API key. No web page knows one."""
+    scheme, _, given = connection.headers.get("authorization", "").partition(" ")
+    given = given.strip()
+    if scheme.lower() != "bearer" or not given:
         return False
-    if origin and origin != "null":
+    import sys
+
+    from ruinedfooocus.core import access_store
+
+    args = getattr(sys.modules.get("ruinedfooocus.app.arguments"), "args", None)
+    launch_key = getattr(args, "api_key", None) or os.environ.get("RF_API_KEY")
+    if launch_key and same_text(given, launch_key):
         return True
-    if site in (None, "same-origin", "none"):
-        return origin == "null"
+    return access_store.match_api_key(given) is not None
+
+
+NOT_FOR_PAGES = "Another web page may not use RuinedFooocus."
+UNKNOWN_NAME = (
+    "RuinedFooocus was opened under a name it does not know. Use its address, turn on sign-in, "
+    "or start it with this name in the environment variable RF_ALLOWED_HOSTS."
+)
+
+
+def foreign_page(connection) -> str:
+    """Why this request is refused, or "": another web site's page must not use RF. A browser
+    adds where a request comes from, and lets every page send to 127.0.0.1. Programs (API,
+    MCP) send neither header."""
+    from urllib.parse import urlsplit
+
+    headers, scope = connection.headers, connection.scope
+    if scope["path"].startswith("/v1/images/") and scope.get("method") in ("GET", "HEAD"):
+        return ""  # A result's link: its token is the secret, and other pages may show it.
+    if has_api_key(connection):
+        return ""
+    host = connection.url.hostname or ""
+    if not _known_name(host) and not ui_login_required(connection):
+        return UNKNOWN_NAME
+    origin, site = headers.get("origin"), headers.get("sec-fetch-site")
+    if origin in OWN_ORIGINS:
+        return ""
+    if site == "same-origin":
+        # The browser says so and no page can. Behind a proxy the names differ all the same.
+        return ""
+    if origin and origin != "null":
+        try:
+            sender = (urlsplit(origin).hostname or "").lower()
+        except ValueError:
+            return NOT_FOR_PAGES
+        if sender in _named_hosts() or origin.partition("://")[2] == headers.get("host", ""):
+            return ""
+        # Over plain http in the network browsers do not say "same-origin"; a proxy may
+        # have left out the port.
+        return "" if site is None and sender == host.lower() else NOT_FOR_PAGES
+    if site in (None, "none"):
+        return NOT_FOR_PAGES if origin == "null" else ""
     # A link on another page may open RF's page, not use it.
-    scope = connection.scope
-    return not (
+    opens_the_page = (
         scope.get("method") == "GET"
         and headers.get("sec-fetch-mode") == "navigate"
         and headers.get("sec-fetch-dest") == "document"
         and not scope["path"].startswith(("/api/", "/v1/", "/mcp"))
     )
+    return "" if opens_the_page else NOT_FOR_PAGES
 
 
 # The largest file the page may upload is 2 GiB (a video); the rest is the form around it.

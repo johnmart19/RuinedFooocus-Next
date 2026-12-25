@@ -188,6 +188,17 @@ class MediaFolderTests(unittest.TestCase):
         moves, _ = self.plan_names({"model.safetensors": "video"})
         self.assertEqual(moves, {f"{base}/{name}": f"video/{base}/{name}" for name in names})
 
+    def test_a_stray_file_does_not_tie_a_folder_together(self):
+        self.write("loras/xl/a.safetensors", "loras/xl/b.safetensors", "loras/xl/desktop.ini")
+        moves, _ = self.plan_names({"a.safetensors": "video", "b.safetensors": "images"})
+        self.assertEqual(
+            moves,
+            {
+                "loras/xl/a.safetensors": "video/loras/xl/a.safetensors",
+                "loras/xl/b.safetensors": "images/loras/xl/b.safetensors",
+            },
+        )
+
     def test_files_that_disagree_or_belong_to_no_model_stay(self):
         self.write(
             "loras/pack/a.safetensors",

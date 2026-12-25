@@ -294,6 +294,8 @@ def _closed_by_stop(connection, job):
             if job.cancelled.is_set():
                 with contextlib.suppress(OSError):  # The engine closed it first.
                     connection.shutdown(socket.SHUT_RDWR)
+                    # Windows leaves a waiting read asleep until the socket is really gone.
+                    socket.close(connection.detach())
                 return
 
     watcher = threading.Thread(target=watch, daemon=True, name="chat-stop")

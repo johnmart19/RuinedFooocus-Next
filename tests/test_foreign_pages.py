@@ -92,6 +92,40 @@ class ForeignPageTests(_Files):
         desktop = {"Origin": "http://tauri.localhost", "Sec-Fetch-Site": "cross-site"}
         self.assertEqual(self.client().get("/api/v1/settings", headers=desktop).status_code, 200)
 
+    def test_a_valid_api_key_is_enough_from_anywhere(self):
+        _id, key = access_store.new_api_key("client")
+        for base in ("http://host.docker.internal:7860", "http://mypc.tail1234.ts.net:7860"):
+            client = self.client(base)
+            for headers in ({}, {"Origin": "chrome-extension://abc"}, EVIL):
+                sent = {**headers, "Authorization": f"Bearer {key}"}
+                self.assertNotEqual(client.get("/v1/models", headers=sent).status_code, 403)
+        wrong = {**EVIL, "Authorization": "Bearer rf-wrong"}
+        self.assertEqual(self.client().get("/v1/models", headers=wrong).status_code, 403)
+
+    def test_a_reverse_proxy_may_change_the_host(self):
+        for base, origin in (
+            ("http://127.0.0.1:7860", "https://rf.example.com"),
+            ("http://192.168.1.5", "https://192.168.1.5:8443"),
+        ):
+            page = {"Origin": origin, "Sec-Fetch-Site": "same-origin"}
+            reply = self.client(base).get("/api/v1/settings", headers=page)
+            self.assertNotEqual(reply.status_code, 403, base)
+
+    def test_another_port_of_this_pc_is_another_site(self):
+        page = {"Origin": "http://127.0.0.1:3000", "Sec-Fetch-Site": "same-site"}
+        self.assertEqual(self.client().get("/api/v1/settings", headers=page).status_code, 403)
+
+    def test_a_result_link_may_be_shown_elsewhere(self):
+        shown = {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "no-cors"}
+        self.assertNotEqual(self.client().get("/v1/images/abc", headers=shown).status_code, 403)
+
+    def test_an_own_domain_is_named_in_the_answer_and_can_be_allowed(self):
+        client = self.client("http://rf.example.com")
+        reply = client.get("/api/v1/settings")
+        self.assertIn("RF_ALLOWED_HOSTS", reply.json()["detail"])
+        with patch.dict("os.environ", {"RF_ALLOWED_HOSTS": "rf.example.com"}):
+            self.assertEqual(client.get("/api/v1/settings").status_code, 200)
+
     def test_a_link_may_open_the_page_but_not_the_api(self):
         link = {
             "Sec-Fetch-Site": "cross-site",

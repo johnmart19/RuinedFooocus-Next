@@ -1261,9 +1261,11 @@ export const ChatPage: React.FC = () => {
     setAttachedImages([]);
     // Documents stay for the next questions about them, until the user removes them.
     // A long message (or a context near its limit) is sent after a compaction.
+    // In voice mode this runs from a recording that began before the last reply.
+    const sofar = messagesRef.current;
     const base = needsCompaction(contextUsage, compactAt, text, maxTokens)
-      ? await compactNow(messages)
-      : messages;
+      ? await compactNow(sofar)
+      : sofar;
     await streamCompletion([...base, userMsg], imgs, docs);
   };
 

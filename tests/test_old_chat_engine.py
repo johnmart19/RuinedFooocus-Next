@@ -29,7 +29,7 @@ class OldEngineTests(unittest.TestCase):
             if entry["chat_weight"] and entry["artifact"].get("sha256")
         ]
         self.assertGreater(len(models), 10)
-        available = 0
+        available = thinking = 0
         for entry in models:
             with self.subTest(model=entry["id"]):
                 tools = model_profiles.initialized_image_tools(
@@ -41,8 +41,13 @@ class OldEngineTests(unittest.TestCase):
                     parameters=20_000_000_000,
                 )
                 available += bool(tools["available"])
-                model_profiles.initialized_reasoning(entry, OLD, TEMPLATE, initialized=True)
+                template = TEMPLATE + "{% if enable_thinking %}<think>{% endif %}"
+                reasoning = model_profiles.initialized_reasoning(
+                    entry, OLD, template, initialized=True
+                )
+                thinking += bool(reasoning.get("modes") or reasoning.get("choices"))
         self.assertGreater(available, 5)
+        self.assertGreater(thinking, 5)
 
 
 if __name__ == "__main__":
