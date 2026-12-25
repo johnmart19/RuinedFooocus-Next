@@ -9,7 +9,6 @@ import {
   ImagePlus,
   Loader2,
   Play,
-  Plus,
   Redo2,
   Save,
   Scan,
@@ -19,7 +18,6 @@ import {
   Square,
   Undo2,
   Upload,
-  X,
 } from "lucide-react";
 import { maskFromImage } from "@/lib/maskFromImage";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
@@ -28,7 +26,6 @@ import { isActive } from "@/lib/jobs";
 import { backendWs } from "@/api/ws";
 import {
   ToolCheck,
-  ToolColor,
   ToolField,
   ToolNumber,
   ToolSelect,
@@ -37,11 +34,27 @@ import {
   ToolToggle,
   UploadButton,
 } from "@/components/editor/ToolField";
+import { AdjustImagePanel } from "@/components/editor/AdjustImagePanel";
+import { ComposePanel, ImageGridPanel } from "@/components/editor/ComposeGridPanels";
+import {
+  ColorPanel,
+  MaskPanel,
+  TransformPanel,
+} from "@/components/editor/TransformColorMaskPanels";
+import { DetectSegmentPanel, WeVisOnePanel } from "@/components/editor/VisionToolPanels";
+import {
+  TOOLS,
+  UPLOADS,
+  WORKFLOW_STEP_TO_ACTION,
+  createDefaultCurves,
+  mediaKindOf,
+  type EditorAction,
+} from "@/components/editor/editorTypes";
 import { EditHistory } from "@/components/editor/EditHistory";
 import { GuidedProgress, GuidedStarts, type GuidedStart } from "@/components/editor/GuidedWorkflow";
 import { Histogram, type HistogramData } from "@/components/editor/Histogram";
 import { MoreMenu, type MenuAction } from "@/components/editor/MoreMenu";
-import { MediaEditor, type MediaKind, type MediaSource } from "@/components/editor/MediaEditor";
+import { MediaEditor, type MediaSource } from "@/components/editor/MediaEditor";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { GalleryPickerDialog } from "@/components/ui/GalleryPicker";
@@ -74,7 +87,7 @@ import {
   type SpaceAmount,
   type SpaceSide,
 } from "@/lib/editTasks";
-import { TOOL_CHOICES, historyLine, namedChoices } from "@/lib/editorTools";
+import { historyLine } from "@/lib/editorTools";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { DownloadLink } from "@/components/media/DownloadLink";
@@ -85,98 +98,7 @@ import { editOutcome } from "@/lib/editOutcome";
 import { readEditorDraft, saveEditorDraft } from "@/lib/editorDraft";
 import { sendImageTo, useHandoffTargets } from "@/lib/handoff";
 import { WorkflowPanel, type WorkflowChoice } from "@/components/editor/WorkflowPanel";
-import {
-  CurvesEditor,
-  type CurveInterpolation,
-  type CurvesState,
-} from "@/components/editor/CurvesEditor";
-
-const createDefaultCurves = (): CurvesState => ({
-  curve_master: [
-    [0, 0],
-    [1, 1],
-  ],
-  curve_red: [
-    [0, 0],
-    [1, 1],
-  ],
-  curve_green: [
-    [0, 0],
-    [1, 1],
-  ],
-  curve_blue: [
-    [0, 0],
-    [1, 1],
-  ],
-});
-
-type EditorAction =
-  | "edit"
-  | "inpaint"
-  | "outpaint"
-  | "paint"
-  | "upscale"
-  | "rembg"
-  | "detect"
-  | "segment"
-  | "wevisone-detect"
-  | "wevisone-matte"
-  | "restore-seedvr2"
-  | "adjust-image"
-  | "compose"
-  | "generate-background"
-  | "image-grid"
-  | "image-transform"
-  | "image-color"
-  | "image-mask"
-  | "template";
-
-// Files the media editor opens instead of the image editor, by suffix.
-const MEDIA_SUFFIXES: Record<string, MediaKind> = Object.fromEntries([
-  ...["mp4", "webm", "mov", "mkv", "avi", "gif"].map((s) => [s, "video" as const]),
-  ...["flac", "mp3", "opus", "ogg", "wav", "m4a"].map((s) => [s, "audio" as const]),
-  ...["glb", "gltf", "obj", "ply", "stl", "fbx", "3mf", "spz", "splat", "ksplat", "sog"].map(
-    (s) => [s, "3d" as const],
-  ),
-]);
-const mediaKindOf = (path: string): MediaKind | null =>
-  MEDIA_SUFFIXES[path.split("?")[0].split(".").pop()?.toLowerCase() || ""] ?? null;
-
-/** What Upload takes: pictures, and the media files the media editor opens. */
-const UPLOADS = `image/*,video/*,audio/*,${Object.keys(MEDIA_SUFFIXES)
-  .filter((s) => MEDIA_SUFFIXES[s] === "3d")
-  .map((s) => "." + s)
-  .join(",")}`;
-
-/** Every tool, in the groups of the tool menu. */
-const TOOLS: Array<{ value: EditorAction; label: string; group: string }> = [
-  { value: "edit", label: "Change by prompt", group: "AI Edit" },
-  { value: "inpaint", label: "Change the painted part", group: "AI Edit" },
-  { value: "outpaint", label: "Add space around", group: "AI Edit" },
-  { value: "paint", label: "Paint on the picture", group: "AI Edit" },
-  { value: "template", label: "ComfyUI workflow", group: "AI Edit" },
-  { value: "rembg", label: "Remove background", group: "Mask & Cutout" },
-  { value: "segment", label: "Segment (SAM)", group: "Mask & Cutout" },
-  { value: "detect", label: "Detect objects (RT-DETR)", group: "Mask & Cutout" },
-  { value: "wevisone-detect", label: "Detect objects (WeVisOne)", group: "Mask & Cutout" },
-  { value: "wevisone-matte", label: "Cut out finely (WeVisOne)", group: "Mask & Cutout" },
-  { value: "image-mask", label: "Make or change a mask", group: "Mask & Cutout" },
-  { value: "upscale", label: "Enlarge", group: "Restore & Upscale" },
-  { value: "restore-seedvr2", label: "Restore (SeedVR2)", group: "Restore & Upscale" },
-  { value: "adjust-image", label: "Filters: sharpen, blur, light", group: "Adjust & Compose" },
-  { value: "image-transform", label: "Resize, crop, turn", group: "Adjust & Compose" },
-  { value: "image-color", label: "Colors and text", group: "Adjust & Compose" },
-  { value: "compose", label: "Put on a background", group: "Adjust & Compose" },
-  { value: "image-grid", label: "Image grid", group: "Adjust & Compose" },
-];
-
-const WORKFLOW_STEP_TO_ACTION: Record<string, EditorAction> = {
-  rembg: "rembg",
-  "generate-background": "generate-background",
-  compose: "compose",
-  edit: "edit",
-  upscale: "upscale",
-};
+import { type CurveInterpolation, type CurvesState } from "@/components/editor/CurvesEditor";
 
 export const EditorPage: React.FC = () => {
   const { t } = useI18n();
@@ -1982,855 +1904,217 @@ export const EditorPage: React.FC = () => {
         )}
 
         {(action === "detect" || action === "segment") && (
-          <>
-            {((action === "segment" ? capabilities?.segment_models : capabilities?.vision_models)
-              ?.length ?? 0) +
-              (capabilities?.downloads?.[action]?.length ?? 0) >
-              0 && (
-              <ToolModelSelect
-                label={t("Vision model")}
-                value={action === "segment" ? segmentModel : visionModel}
-                onChange={(val) =>
-                  action === "segment" ? setSegmentModel(val) : setVisionModel(val)
-                }
-                installed={
-                  (action === "segment"
-                    ? capabilities?.segment_models
-                    : capabilities?.vision_models) || []
-                }
-                downloads={capabilities?.downloads?.[action]}
-                onDownloaded={afterToolDownload}
-              />
-            )}
-
-            {action === "detect" && (
-              <>
-                <ToolSelect
-                  label={t("What to find")}
-                  value={detectClass}
-                  onChange={setDetectClass}
-                  searchable
-                  options={[
-                    { value: "all", label: t("Everything it knows") },
-                    ...(capabilities?.coco_classes || []),
-                  ]}
-                />
-                <ToolNumber
-                  label={t("Max objects")}
-                  min={1}
-                  max={500}
-                  value={detectMaxCount}
-                  onChange={setDetectMaxCount}
-                />
-              </>
-            )}
-
-            {action === "segment" && (
-              <>
-                <div className="space-y-1">
-                  <span className="rf-label block">{t("Segment by")}</span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(
-                      [
-                        ["points", "Points"],
-                        ["boxes", "Boxes"],
-                        ["text", "Text (SAM 3)"],
-                      ] as const
-                    ).map(([by, label]) => (
-                      <ToolToggle
-                        key={by}
-                        pressed={segmentBy === by}
-                        onClick={() => setSegmentBy(by)}
-                      >
-                        {t(label)}
-                      </ToolToggle>
-                    ))}
-                  </div>
-                  {segmentBy === "points" && (
-                    <p className="rf-hint tabular-nums">
-                      {t("Points placed")}: +{segmentPoints.filter((p) => p.positive).length} / −
-                      {segmentPoints.filter((p) => !p.positive).length}
-                    </p>
-                  )}
-                </div>
-                {segmentBy === "text" && (
-                  <ToolField
-                    label={t("What to find")}
-                    hint={t(
-                      "Separate with commas. person finds all of them, person:2 at most two.",
-                    )}
-                    stacked
-                  >
-                    <input
-                      type="text"
-                      value={segmentText}
-                      onChange={(e) => setSegmentText(e.target.value)}
-                      placeholder={t("person:2, dog")}
-                      className="rf-input h-8 w-full px-2 text-xs"
-                    />
-                  </ToolField>
-                )}
-                {segmentBy !== "points" && (
-                  <ToolCheck
-                    label={t("One image per object")}
-                    checked={segmentIndividual}
-                    onChange={setSegmentIndividual}
-                  />
-                )}
-                <div className="space-y-1">
-                  <span className="rf-label block">{t("Result")}</span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {(
-                      [
-                        ["cutout", "Cutout"],
-                        ["mask", "Mask"],
-                      ] as const
-                    ).map(([mode, label]) => (
-                      <ToolToggle
-                        key={mode}
-                        pressed={segmentOutput === mode}
-                        onClick={() => setSegmentOutput(mode)}
-                      >
-                        {t(label)}
-                      </ToolToggle>
-                    ))}
-                  </div>
-                </div>
-                <ToolSlider
-                  label={t("Clean up the edges (refine passes)")}
-                  min={0}
-                  max={5}
-                  step={1}
-                  value={segmentRefine}
-                  onChange={setSegmentRefine}
-                />
-              </>
-            )}
-
-            {/* What you point at or box is taken as it is: only words are searched for. */}
-            {(action === "detect" || segmentBy === "text") && (
-              <ToolSlider
-                label={t("Threshold")}
-                hint={t("Lower finds more, higher only what it is sure of.")}
-                min={0.05}
-                max={0.95}
-                step={0.05}
-                value={visionThreshold}
-                onChange={setVisionThreshold}
-              />
-            )}
-          </>
+          <DetectSegmentPanel
+            action={action}
+            capabilities={capabilities}
+            visionModel={visionModel}
+            setVisionModel={setVisionModel}
+            segmentModel={segmentModel}
+            setSegmentModel={setSegmentModel}
+            afterToolDownload={afterToolDownload}
+            detectClass={detectClass}
+            setDetectClass={setDetectClass}
+            detectMaxCount={detectMaxCount}
+            setDetectMaxCount={setDetectMaxCount}
+            segmentBy={segmentBy}
+            setSegmentBy={setSegmentBy}
+            segmentPoints={segmentPoints}
+            segmentText={segmentText}
+            setSegmentText={setSegmentText}
+            segmentIndividual={segmentIndividual}
+            setSegmentIndividual={setSegmentIndividual}
+            segmentOutput={segmentOutput}
+            setSegmentOutput={setSegmentOutput}
+            segmentRefine={segmentRefine}
+            setSegmentRefine={setSegmentRefine}
+            visionThreshold={visionThreshold}
+            setVisionThreshold={setVisionThreshold}
+          />
         )}
 
         {(action === "wevisone-detect" || action === "wevisone-matte") && (
-          <>
-            {(capabilities?.wevisone_models?.length ?? 0) > 0 ||
-            (capabilities?.downloads?.wevisone?.length ?? 0) > 0 ? (
-              <ToolModelSelect
-                label={t("WeVisOne model")}
-                value={wevisoneModel}
-                onChange={(val) => setWevisoneModel(val)}
-                installed={capabilities?.wevisone_models || []}
-                downloads={capabilities?.downloads?.wevisone}
-                onDownloaded={afterToolDownload}
-              />
-            ) : (
-              <p className="rf-hint">
-                {t("No WeVisOne-VL 2B or 4B encoder installed in models/clip.")}
-              </p>
-            )}
-            <ToolField
-              label={action === "wevisone-detect" ? t("Object labels") : t("Subject description")}
-              stacked
-            >
-              <textarea
-                rows={3}
-                value={wevisoneQuery}
-                onChange={(e) => setWevisoneQuery(e.target.value)}
-                placeholder={
-                  action === "wevisone-detect"
-                    ? t("One object label per line (e.g. person)")
-                    : t("Describe the subject to isolate (e.g. person)")
-                }
-                className="rf-input block w-full resize-y px-3 py-2 text-xs"
-              />
-            </ToolField>
-            {action === "wevisone-matte" && (
-              <ToolSelect
-                label={t("Result")}
-                value={wevisoneOutput}
-                onChange={(val) => setWevisoneOutput(val as "cutout" | "mask" | "overlay")}
-                searchable={false}
-                options={[
-                  { value: "cutout", label: t("Cutout") },
-                  { value: "mask", label: t("Grayscale matte") },
-                  { value: "overlay", label: t("Overlay") },
-                ]}
-              />
-            )}
-            <ToolNumber
-              label={t("Max answer length")}
-              min={1}
-              max={32768}
-              step={64}
-              value={wevisoneMaxLength}
-              onChange={setWevisoneMaxLength}
-            />
-          </>
+          <WeVisOnePanel
+            action={action}
+            capabilities={capabilities}
+            wevisoneModel={wevisoneModel}
+            setWevisoneModel={setWevisoneModel}
+            afterToolDownload={afterToolDownload}
+            wevisoneQuery={wevisoneQuery}
+            setWevisoneQuery={setWevisoneQuery}
+            wevisoneOutput={wevisoneOutput}
+            setWevisoneOutput={setWevisoneOutput}
+            wevisoneMaxLength={wevisoneMaxLength}
+            setWevisoneMaxLength={setWevisoneMaxLength}
+          />
         )}
 
         {action === "adjust-image" && (
-          <>
-            <ToolSelect
-              label={t("Adjustment mode")}
-              value={utilityType}
-              onChange={setUtilityType}
-              options={[
-                { value: "glsl-effect", label: t("Picture effects") },
-                { value: "image-curves", label: t("RGB curves") },
-                ...(capabilities?.filter_modes || []).map((m) => ({
-                  value: m.id,
-                  label: m.label,
-                })),
-              ]}
-            />
-
-            {utilityType === "image-curves" ? (
-              <CurvesEditor
-                curves={curves}
-                onChange={setCurves}
-                interpolation={curveInterpolation}
-                onInterpolationChange={setCurveInterpolation}
-                interpolationOptions={
-                  capabilities?.curve_interpolations || ["monotone_cubic", "linear"]
-                }
-              />
-            ) : utilityType === "glsl-effect" ? (
-              <>
-                <ToolSelect
-                  label={t("Effect")}
-                  value={shaderEffect}
-                  onChange={(val) => {
-                    // Effects without a minus side are on or off to a degree: in full at first.
-                    const low = effectLow(val);
-                    if (low !== effectLow(shaderEffect)) setShaderAmount(low < 0 ? 0.35 : 1);
-                    setShaderEffect(val);
-                  }}
-                  options={capabilities?.shader_effects || []}
-                />
-                <ToolSlider
-                  label={t("Amount")}
-                  min={effectLow(shaderEffect)}
-                  max={1}
-                  step={0.05}
-                  value={shaderAmount}
-                  onChange={setShaderAmount}
-                />
-                {shaderEffect === "levels" && (
-                  <>
-                    <ToolSlider
-                      label={t("Gamma")}
-                      min={0.2}
-                      max={3}
-                      step={0.05}
-                      value={shaderGamma}
-                      onChange={setShaderGamma}
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <ToolNumber
-                        label={t("Black")}
-                        stacked
-                        min={0}
-                        max={1}
-                        step={0.05}
-                        value={shaderBlack}
-                        onChange={setShaderBlack}
-                      />
-                      <ToolNumber
-                        label={t("White")}
-                        stacked
-                        min={0}
-                        max={1}
-                        step={0.05}
-                        value={shaderWhite}
-                        onChange={setShaderWhite}
-                      />
-                    </div>
-                  </>
-                )}
-                {shaderEffect === "posterize" && (
-                  <ToolNumber
-                    label={t("Levels")}
-                    min={2}
-                    max={32}
-                    value={shaderLevels}
-                    onChange={setShaderLevels}
-                  />
-                )}
-              </>
-            ) : utilityType === "adjust-brightness" || utilityType === "adjust-contrast" ? (
-              <ToolSlider
-                label={t("Amount")}
-                hint={t("1 leaves the picture as it is, lower is less, higher is more.")}
-                min={0}
-                max={2}
-                step={0.05}
-                value={filterFactor}
-                onChange={setFilterFactor}
-              />
-            ) : (
-              <>
-                <ToolSlider
-                  label={t("Radius")}
-                  min={1}
-                  max={31}
-                  step={1}
-                  value={filterRadius}
-                  onChange={setFilterRadius}
-                />
-                <ToolSlider
-                  label={t("Sigma")}
-                  min={0.1}
-                  max={10}
-                  step={0.1}
-                  value={filterSigma}
-                  onChange={setFilterSigma}
-                />
-                {utilityType === "image-sharpen" && (
-                  <ToolSlider
-                    label={t("Strength")}
-                    min={0}
-                    max={2}
-                    step={0.05}
-                    value={filterStrength}
-                    onChange={setFilterStrength}
-                  />
-                )}
-              </>
-            )}
-
-            {utilityType !== "image-curves" && (
-              <ToolCheck
-                label={t("Only where I paint")}
-                checked={adjustMasked}
-                onChange={setAdjustMasked}
-              />
-            )}
-          </>
+          <AdjustImagePanel
+            capabilities={capabilities}
+            utilityType={utilityType}
+            setUtilityType={setUtilityType}
+            shaderEffect={shaderEffect}
+            setShaderEffect={setShaderEffect}
+            shaderAmount={shaderAmount}
+            setShaderAmount={setShaderAmount}
+            shaderLevels={shaderLevels}
+            setShaderLevels={setShaderLevels}
+            shaderGamma={shaderGamma}
+            setShaderGamma={setShaderGamma}
+            shaderBlack={shaderBlack}
+            setShaderBlack={setShaderBlack}
+            shaderWhite={shaderWhite}
+            setShaderWhite={setShaderWhite}
+            filterRadius={filterRadius}
+            setFilterRadius={setFilterRadius}
+            filterSigma={filterSigma}
+            setFilterSigma={setFilterSigma}
+            filterStrength={filterStrength}
+            setFilterStrength={setFilterStrength}
+            filterFactor={filterFactor}
+            setFilterFactor={setFilterFactor}
+            adjustMasked={adjustMasked}
+            setAdjustMasked={setAdjustMasked}
+            curves={curves}
+            setCurves={setCurves}
+            curveInterpolation={curveInterpolation}
+            setCurveInterpolation={setCurveInterpolation}
+            effectLow={effectLow}
+          />
         )}
 
         {action === "compose" && (
-          <>
-            <MediaDropZone
-              kind="image"
-              label={t("Background image")}
-              hint={t("Your picture is laid on top of it.")}
-              accept="image/*"
-              pickFromGallery
-              required={!wf?.background_path}
-              value={background}
-              onChange={setBackground}
-            />
-            <ToolSelect
-              label={t("Blend mode")}
-              value={composeMode}
-              onChange={setComposeMode}
-              options={namedChoices(
-                capabilities?.composition_modes?.filter((id) => id in TOOL_CHOICES.LAYERS),
-                TOOL_CHOICES.LAYERS,
-                t,
-              )}
-            />
-            <div className="space-y-1">
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    ["From the left (px)", composeX, setComposeX],
-                    ["From the top (px)", composeY, setComposeY],
-                    ["Width", composeW, setComposeW],
-                    ["Height", composeH, setComposeH],
-                  ] as const
-                ).map(([label, value, onValue]) => (
-                  <ToolNumber
-                    key={label}
-                    label={t(label)}
-                    stacked
-                    min={0}
-                    max={16384}
-                    value={value}
-                    onChange={onValue}
-                  />
-                ))}
-              </div>
-              <p className="rf-hint">{t("A width or height of 0 is set automatically.")}</p>
-            </div>
-            <ToolCheck
-              label={t("Only where I paint")}
-              checked={composeMasked}
-              onChange={setComposeMasked}
-            />
-          </>
+          <ComposePanel
+            capabilities={capabilities}
+            hasWorkflowBackground={Boolean(wf?.background_path)}
+            background={background}
+            setBackground={setBackground}
+            composeMode={composeMode}
+            setComposeMode={setComposeMode}
+            composeX={composeX}
+            setComposeX={setComposeX}
+            composeY={composeY}
+            setComposeY={setComposeY}
+            composeW={composeW}
+            setComposeW={setComposeW}
+            composeH={composeH}
+            setComposeH={setComposeH}
+            composeMasked={composeMasked}
+            setComposeMasked={setComposeMasked}
+          />
         )}
 
         {action === "image-grid" && (
-          <>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rf-label">
-                  {t("Grid tiles")} ({gridImages.length + 1})
-                </span>
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setGalleryPickerTarget("grid-add")}
-                    className={quiet}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {t("Gallery")}
-                  </button>
-                  <UploadButton
-                    accept="image/*"
-                    onFile={(file) => void addToGrid(file)}
-                    className={quiet}
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    {t("Upload")}
-                  </UploadButton>
-                </div>
-              </div>
-              {gridImages.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {gridImages.map((g, idx) => (
-                    <div
-                      key={`${g.path}-${idx}`}
-                      className="relative h-16 w-16 overflow-hidden rounded-lg border border-[var(--rf-border)]"
-                    >
-                      <img src={mediaUrl(g.url)} alt="" className="h-full w-full object-cover" />
-                      <button
-                        type="button"
-                        aria-label={`${t("Remove")} ${t("Image")} ${idx + 2}`}
-                        title={t("Remove")}
-                        onClick={() => setGridImages((prev) => prev.filter((_, i) => i !== idx))}
-                        className="absolute right-0 top-0 grid h-6 w-6 cursor-pointer place-items-center rounded-bl-lg bg-black/70 text-white"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="rf-hint">{t("Your picture comes first. Add the others here.")}</p>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <ToolNumber
-                label={t("Columns")}
-                stacked
-                min={1}
-                max={8}
-                value={gridColumns}
-                onChange={setGridColumns}
-              />
-              <ToolNumber
-                label={t("Padding")}
-                stacked
-                min={0}
-                max={50}
-                value={gridPadding}
-                onChange={setGridPadding}
-              />
-              <ToolNumber
-                label={t("Cell width")}
-                stacked
-                min={64}
-                max={2048}
-                step={32}
-                value={gridCellWidth}
-                onChange={setGridCellWidth}
-              />
-              <ToolNumber
-                label={t("Cell height")}
-                stacked
-                min={64}
-                max={2048}
-                step={32}
-                value={gridCellHeight}
-                onChange={setGridCellHeight}
-              />
-            </div>
-          </>
+          <ImageGridPanel
+            gridImages={gridImages}
+            setGridImages={setGridImages}
+            onPickFromGallery={() => setGalleryPickerTarget("grid-add")}
+            addToGrid={addToGrid}
+            gridColumns={gridColumns}
+            setGridColumns={setGridColumns}
+            gridPadding={gridPadding}
+            setGridPadding={setGridPadding}
+            gridCellWidth={gridCellWidth}
+            setGridCellWidth={setGridCellWidth}
+            gridCellHeight={gridCellHeight}
+            setGridCellHeight={setGridCellHeight}
+            quiet={quiet}
+          />
         )}
 
         {action === "image-transform" && (
-          <>
-            <ToolSelect
-              label={t("Transform operation")}
-              hint={
-                cropsToMask
-                  ? t("Paint over the part to keep. The picture is cropped to it.")
-                  : undefined
-              }
-              value={transformOp}
-              onChange={setTransformOp}
-              options={namedChoices(capabilities?.transform_operations, TOOL_CHOICES.TRANSFORMS, t)}
-            />
-            {(transformOp === "resize" || transformOp === "crop") && (
-              <div className="grid grid-cols-2 gap-2">
-                <ToolNumber
-                  label={t("Width")}
-                  stacked
-                  min={0}
-                  max={16384}
-                  value={transformWidth}
-                  onChange={setTransformWidth}
-                />
-                <ToolNumber
-                  label={t("Height")}
-                  stacked
-                  min={0}
-                  max={16384}
-                  value={transformHeight}
-                  onChange={setTransformHeight}
-                />
-                {transformOp === "crop" && (
-                  <>
-                    <ToolNumber
-                      label={t("From the left (px)")}
-                      stacked
-                      min={0}
-                      max={16384}
-                      value={transformX}
-                      onChange={setTransformX}
-                    />
-                    <ToolNumber
-                      label={t("From the top (px)")}
-                      stacked
-                      min={0}
-                      max={16384}
-                      value={transformY}
-                      onChange={setTransformY}
-                    />
-                  </>
-                )}
-              </div>
-            )}
-            {transformOp === "resize" && (
-              <>
-                <ToolSelect
-                  label={t("Fit")}
-                  value={transformFit}
-                  onChange={setTransformFit}
-                  options={namedChoices(capabilities?.transform_fits, TOOL_CHOICES.FITS, t)}
-                />
-                <ToolSelect
-                  label={t("Method")}
-                  value={transformInterp}
-                  onChange={setTransformInterp}
-                  options={namedChoices(
-                    capabilities?.transform_interpolations,
-                    TOOL_CHOICES.SCALING,
-                    t,
-                  )}
-                />
-                {transformInterp === "amd-fsr" && (
-                  <ToolSelect
-                    label={t("AMD FSR version")}
-                    value={transformFsrVer}
-                    onChange={setTransformFsrVer}
-                    options={(
-                      capabilities?.transform_fsr_versions || ["fsr4", "fsr3", "fsr2", "fsr1"]
-                    ).map((id) => ({ value: id, label: id.replace(/^fsr/, "FSR ") }))}
-                  />
-                )}
-              </>
-            )}
-            {transformOp === "rotate" && (
-              <ToolSelect
-                label={t("Rotation")}
-                value={transformRotation}
-                onChange={setTransformRotation}
-                options={namedChoices(
-                  capabilities?.transform_rotations?.filter((id) => id !== "none"),
-                  TOOL_CHOICES.TURNS,
-                  t,
-                )}
-              />
-            )}
-            {transformOp === "flip" && (
-              <ToolSelect
-                label={t("Direction")}
-                value={transformFlip}
-                onChange={setTransformFlip}
-                options={namedChoices(capabilities?.transform_flips, TOOL_CHOICES.FLIPS, t)}
-              />
-            )}
-            {transformOp === "straighten" && (
-              <ToolSlider
-                label={t("Angle")}
-                min={-45}
-                max={45}
-                step={0.5}
-                value={transformAngle}
-                shown={`${transformAngle}°`}
-                onChange={setTransformAngle}
-              />
-            )}
-            {transformOp === "pad" && (
-              <>
-                {marginFields}
-                <ToolSelect
-                  label={t("Padding style")}
-                  value={transformPaddingStyle}
-                  onChange={setTransformPaddingStyle}
-                  options={namedChoices(
-                    capabilities?.transform_padding_styles,
-                    TOOL_CHOICES.BORDERS,
-                    t,
-                  )}
-                />
-                {transformPaddingStyle === "color" && (
-                  <ToolColor
-                    label={t("Color")}
-                    value={transformPaddingColor}
-                    onChange={setTransformPaddingColor}
-                  />
-                )}
-              </>
-            )}
-          </>
+          <TransformPanel
+            capabilities={capabilities}
+            cropsToMask={cropsToMask}
+            marginFields={marginFields}
+            transformOp={transformOp}
+            setTransformOp={setTransformOp}
+            transformWidth={transformWidth}
+            setTransformWidth={setTransformWidth}
+            transformHeight={transformHeight}
+            setTransformHeight={setTransformHeight}
+            transformX={transformX}
+            setTransformX={setTransformX}
+            transformY={transformY}
+            setTransformY={setTransformY}
+            transformFit={transformFit}
+            setTransformFit={setTransformFit}
+            transformInterp={transformInterp}
+            setTransformInterp={setTransformInterp}
+            transformFsrVer={transformFsrVer}
+            setTransformFsrVer={setTransformFsrVer}
+            transformRotation={transformRotation}
+            setTransformRotation={setTransformRotation}
+            transformFlip={transformFlip}
+            setTransformFlip={setTransformFlip}
+            transformAngle={transformAngle}
+            setTransformAngle={setTransformAngle}
+            transformPaddingStyle={transformPaddingStyle}
+            setTransformPaddingStyle={setTransformPaddingStyle}
+            transformPaddingColor={transformPaddingColor}
+            setTransformPaddingColor={setTransformPaddingColor}
+          />
         )}
 
         {action === "image-color" && (
-          <>
-            <ToolSelect
-              label={t("Color operation")}
-              value={colorOp}
-              onChange={setColorOp}
-              options={namedChoices(
-                capabilities?.color_operations?.filter((id) => id !== "sdr-to-hdr"),
-                TOOL_CHOICES.COLORS,
-                t,
-              )}
-            />
-            {(colorOp === "blend" || colorOp === "transfer") && (
-              <>
-                <MediaDropZone
-                  kind="image"
-                  label={t("Second picture")}
-                  accept="image/*"
-                  pickFromGallery
-                  required
-                  value={colorRef}
-                  onChange={setColorRef}
-                />
-                {colorOp === "blend" ? (
-                  <>
-                    <ToolSelect
-                      label={t("Blend mode")}
-                      value={colorBlendMode}
-                      onChange={setColorBlendMode}
-                      options={namedChoices(
-                        capabilities?.color_blend_modes,
-                        TOOL_CHOICES.BLENDS,
-                        t,
-                      )}
-                    />
-                    <ToolSlider
-                      label={t("Strength")}
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={colorBlendFactor}
-                      onChange={setColorBlendFactor}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <ToolSelect
-                      label={t("Method")}
-                      value={colorTransferMethod}
-                      onChange={setColorTransferMethod}
-                      options={namedChoices(
-                        capabilities?.color_transfer_methods,
-                        TOOL_CHOICES.TRANSFERS,
-                        t,
-                      )}
-                    />
-                    <ToolSlider
-                      label={t("Strength")}
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={colorTransferStrength}
-                      onChange={setColorTransferStrength}
-                    />
-                  </>
-                )}
-              </>
-            )}
-            {colorOp === "quantize" && (
-              <>
-                <ToolNumber
-                  label={t("Number of colors")}
-                  min={2}
-                  max={256}
-                  value={colorQuantizeColors}
-                  onChange={setColorQuantizeColors}
-                />
-                <ToolSelect
-                  label={t("Transitions")}
-                  value={colorQuantizeDither}
-                  onChange={setColorQuantizeDither}
-                  options={namedChoices(capabilities?.color_dithers, TOOL_CHOICES.DITHERS, t)}
-                />
-              </>
-            )}
-            {colorOp === "text-overlay" && (
-              <>
-                <ToolField label={t("Text")} stacked>
-                  <input
-                    type="text"
-                    value={colorText}
-                    onChange={(e) => setColorText(e.target.value)}
-                    placeholder={t("Overlay caption text")}
-                    className="rf-input h-8 w-full px-2 text-xs"
-                  />
-                </ToolField>
-                <ToolNumber
-                  label={t("Text size (% of the height)")}
-                  min={0.5}
-                  max={50}
-                  step={0.5}
-                  value={colorTextSize}
-                  onChange={setColorTextSize}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <ToolSelect
-                    label={t("Position")}
-                    value={colorTextPos}
-                    onChange={setColorTextPos}
-                    options={namedChoices(["top", "bottom"], TOOL_CHOICES.PLACES, t)}
-                  />
-                  <ToolSelect
-                    label={t("Alignment")}
-                    value={colorTextAlign}
-                    onChange={setColorTextAlign}
-                    options={namedChoices(["left", "center", "right"], TOOL_CHOICES.PLACES, t)}
-                  />
-                </div>
-                <ToolColor label={t("Color")} value={colorTextHex} onChange={setColorTextHex} />
-              </>
-            )}
-            {colorOp === "morphology" && (
-              <>
-                <ToolSelect
-                  label={t("Effect")}
-                  value={colorMorphOp}
-                  onChange={setColorMorphOp}
-                  options={namedChoices(
-                    capabilities?.color_morphology_operations,
-                    TOOL_CHOICES.SHAPES,
-                    t,
-                  )}
-                />
-                <ToolNumber
-                  label={t("Size (px)")}
-                  min={1}
-                  max={31}
-                  step={2}
-                  value={colorMorphKernel}
-                  onChange={setColorMorphKernel}
-                />
-              </>
-            )}
-          </>
+          <ColorPanel
+            capabilities={capabilities}
+            colorOp={colorOp}
+            setColorOp={setColorOp}
+            colorRef={colorRef}
+            setColorRef={setColorRef}
+            colorBlendMode={colorBlendMode}
+            setColorBlendMode={setColorBlendMode}
+            colorBlendFactor={colorBlendFactor}
+            setColorBlendFactor={setColorBlendFactor}
+            colorTransferMethod={colorTransferMethod}
+            setColorTransferMethod={setColorTransferMethod}
+            colorTransferStrength={colorTransferStrength}
+            setColorTransferStrength={setColorTransferStrength}
+            colorQuantizeColors={colorQuantizeColors}
+            setColorQuantizeColors={setColorQuantizeColors}
+            colorQuantizeDither={colorQuantizeDither}
+            setColorQuantizeDither={setColorQuantizeDither}
+            colorText={colorText}
+            setColorText={setColorText}
+            colorTextSize={colorTextSize}
+            setColorTextSize={setColorTextSize}
+            colorTextPos={colorTextPos}
+            setColorTextPos={setColorTextPos}
+            colorTextAlign={colorTextAlign}
+            setColorTextAlign={setColorTextAlign}
+            colorTextHex={colorTextHex}
+            setColorTextHex={setColorTextHex}
+            colorMorphOp={colorMorphOp}
+            setColorMorphOp={setColorMorphOp}
+            colorMorphKernel={colorMorphKernel}
+            setColorMorphKernel={setColorMorphKernel}
+          />
         )}
 
         {action === "image-mask" && (
-          <>
-            <ToolSelect
-              label={t("Mask operation")}
-              hint={paintsMask ? t("Works on what you paint in the picture.") : undefined}
-              value={maskOp}
-              onChange={setMaskOp}
-              options={namedChoices(
-                capabilities?.mask_operations?.filter((m) => m !== "composite"),
-                TOOL_CHOICES.MASKS,
-                t,
-              )}
-            />
-            {maskOp === "grow" && (
-              <>
-                <ToolNumber
-                  label={t("Expand (px)")}
-                  min={-256}
-                  max={256}
-                  value={maskExpand}
-                  onChange={setMaskExpand}
-                />
-                <ToolCheck
-                  label={t("Tapered corners")}
-                  checked={maskTapered}
-                  onChange={setMaskTapered}
-                />
-              </>
-            )}
-            {maskOp === "feather" && (
-              <div className="grid grid-cols-4 gap-2">
-                {(
-                  [
-                    ["left", "Left"],
-                    ["top", "Top"],
-                    ["right", "Right"],
-                    ["bottom", "Bottom"],
-                  ] as const
-                ).map(([edge, label]) => (
-                  <ToolNumber
-                    key={edge}
-                    label={t(label)}
-                    stacked
-                    min={0}
-                    max={16384}
-                    value={maskMargins[edge]}
-                    onChange={(value) => setMaskMargins((prev) => ({ ...prev, [edge]: value }))}
-                  />
-                ))}
-              </div>
-            )}
-            {maskOp === "channel" && (
-              <ToolSelect
-                label={t("Color channel")}
-                value={maskChannel}
-                onChange={setMaskChannel}
-                options={namedChoices(capabilities?.mask_channels, TOOL_CHOICES.CHANNELS, t)}
-              />
-            )}
-            {maskOp === "color" && (
-              <>
-                <ToolColor label={t("Color")} value={maskColorHex} onChange={setMaskColorHex} />
-                <ToolNumber
-                  label={t("Similar colors (0 = only this one)")}
-                  min={0}
-                  max={255}
-                  value={maskColorTol}
-                  onChange={setMaskColorTol}
-                />
-              </>
-            )}
-            {maskOp === "threshold" && (
-              <ToolSlider
-                label={t("Threshold")}
-                min={0}
-                max={1}
-                step={0.05}
-                value={maskThreshold}
-                onChange={setMaskThreshold}
-              />
-            )}
-            {maskOp !== "invert" && (
-              <ToolCheck label={t("Invert mask")} checked={maskInvert} onChange={setMaskInvert} />
-            )}
-          </>
+          <MaskPanel
+            capabilities={capabilities}
+            paintsMask={paintsMask}
+            maskOp={maskOp}
+            setMaskOp={setMaskOp}
+            maskExpand={maskExpand}
+            setMaskExpand={setMaskExpand}
+            maskTapered={maskTapered}
+            setMaskTapered={setMaskTapered}
+            maskMargins={maskMargins}
+            setMaskMargins={setMaskMargins}
+            maskChannel={maskChannel}
+            setMaskChannel={setMaskChannel}
+            maskColorHex={maskColorHex}
+            setMaskColorHex={setMaskColorHex}
+            maskColorTol={maskColorTol}
+            setMaskColorTol={setMaskColorTol}
+            maskThreshold={maskThreshold}
+            setMaskThreshold={setMaskThreshold}
+            maskInvert={maskInvert}
+            setMaskInvert={setMaskInvert}
+          />
         )}
 
         {/* Always in reach, however long the tool's settings are. */}

@@ -5,6 +5,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { dateTime } from "@/lib/dateTime";
 import { useAppStore } from "@/stores/useAppStore";
+import { confirmAction } from "@/lib/ask";
 import { deleteChat, loadChats, type SavedChat } from "@/lib/chatHistory";
 
 /** The saved conversations: open one, or delete it. */
@@ -67,7 +68,17 @@ export function RecentChats<M>({
                 icon={Trash2}
                 label={t("Delete {name}", { name: chat.title || t("New chat") })}
                 className="hover:text-[var(--rf-danger)]!"
-                onClick={() => {
+                onClick={async () => {
+                  const name = chat.title || t("New chat");
+                  if (
+                    !(await confirmAction(
+                      t("Delete {name}", { name }),
+                      t("Delete {name}? This cannot be undone.", { name }),
+                      t("Delete"),
+                    ))
+                  ) {
+                    return;
+                  }
                   deleteChat(chat.id);
                   setChats(loadChats<M>());
                   if (chat.id === currentId) onDeletedCurrent();

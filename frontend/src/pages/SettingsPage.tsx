@@ -68,7 +68,6 @@ let started: { run: string; values: Record<string, unknown> } | null = null;
 
 export const SettingsPage: React.FC = () => {
   const { t } = useI18n();
-  const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
   const pushToast = useAppStore((s) => s.pushToast);
   const serverRun = useAppStore((s) => s.bootstrap?.server_run ?? "");
 
@@ -147,7 +146,16 @@ export const SettingsPage: React.FC = () => {
         }),
       );
       setSettings((prev) => (prev ? { ...prev, values: res.values } : prev));
-      await refreshBootstrap();
+      useAppStore.setState((s) =>
+        s.bootstrap
+          ? {
+              bootstrap: {
+                ...s.bootstrap,
+                defaults: { ...s.bootstrap.defaults, ...res.values },
+              },
+            }
+          : s,
+      );
       pushToast("success", t("Settings saved."));
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Failed to save settings.");
