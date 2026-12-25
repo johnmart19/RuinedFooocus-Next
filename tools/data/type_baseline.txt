@@ -88,7 +88,6 @@
 1 | ruinedfooocus/features/generation/image_preparation.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "object"
 1 | ruinedfooocus/features/generation/image_preparation.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
 1 | ruinedfooocus/features/generation/image_preparation.py | reportCallIssue | No overloads for "get" match the provided arguments
-2 | ruinedfooocus/features/generation/mesh_paint.py | reportCallIssue | No overloads for "warpAffine" match the provided arguments
 2 | ruinedfooocus/features/generation/sdxl_refiner.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
 1 | ruinedfooocus/features/generation/template_options.py | reportCallIssue | No overloads for "quote" match the provided arguments
 1 | ruinedfooocus/features/image_editing/edit_prompt.py | reportAttributeAccessIssue | Cannot access attribute "effective_plan" for class "object"
