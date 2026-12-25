@@ -90,5 +90,22 @@ class CivitaiSearchTests(unittest.TestCase):
         self.assertTrue(popular.made_for("WAN21_T2V", "media:video"))
 
 
+class ChatFileChoiceTests(unittest.TestCase):
+    def test_the_file_that_fits_the_card_is_chosen(self):
+        gb = 1024**3
+        sizes = {"Q8_0": 9, "Q4_K_M": 5, "Q4_K_S": 4.6, "Q3_K_S": 3.6}
+        manifest = dict(
+            siblings=[
+                dict(rfilename=f"m-{name}.gguf", lfs=dict(sha256="a" * 64, size=int(size * gb)))
+                for name, size in sizes.items()
+            ]
+        )
+        for memory, wanted in ((None, "Q4_K_M"), (24, "Q4_K_M"), (6.2, "Q4_K_S"), (5, "Q3_K_S")):
+            chosen = popular.choose_chat_file(manifest, memory and memory * gb)
+            self.assertEqual(chosen["file"], f"m-{wanted}.gguf", memory)
+        # Nothing fits a 2 GB card: the smallest one, partly in RAM.
+        self.assertEqual(popular.choose_chat_file(manifest, 2 * gb)["file"], "m-Q3_K_S.gguf")
+
+
 if __name__ == "__main__":
     unittest.main()

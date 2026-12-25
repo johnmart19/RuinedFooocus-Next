@@ -56,14 +56,15 @@ updates:
       - dependency-name: diffusers
       - dependency-name: fastapi
       - dependency-name: filelock
+      - dependency-name: httpx2
       - dependency-name: imageio
       - dependency-name: kornia
       - dependency-name: onnxruntime
+      - dependency-name: onnxruntime-ep-webgpu
       - dependency-name: pillow
       - dependency-name: pycparser
       - dependency-name: pygit2
       - dependency-name: python-multipart
-      - dependency-name: rembg
       - dependency-name: transformers
       - dependency-name: txtai
       - dependency-name: uvicorn

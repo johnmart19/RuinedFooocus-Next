@@ -319,29 +319,29 @@ and [development](development.md) for private-profile validation.
 
 Most choices are in Settings. These work for one start, on `RuinedFooocus.bat`, `./RuinedFooocus.sh` or `launch.py`.
 
-| Option                                                 | What it does                                                                                                                   |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `--settings NAME`                                      | Start with this settings profile                                                                                               |
-| `--language CODE`                                      | Language of the backend's messages                                                                                             |
-| `--port N`, `--nobrowser`                              | Another port (default 7860); do not open a browser tab                                                                         |
-| `--listen`, `--auth user/password`                     | Open the interface to your network. Needs a login: `--auth` or an account                                                      |
-| `--guest`                                              | Generation only: no Gallery, Settings, Chat or owner API                                                                       |
-| `--api`, `--api-key KEY`                               | OpenAI-compatible API. The key is required beyond this computer; `RF_API_KEY` works too                                        |
-| `--mcp`                                                | MCP server at `/mcp`; needs `--api` and uses its keys                                                                          |
-| `--offline`                                            | No updates or downloads                                                                                                        |
-| `--debug`                                              | Writes a detailed log of everything RF does to `cache/debug` (keys left out; the newest five are kept): useful in a bug report |
-| `--skip-dependency-install`                            | Use the installed packages as they are                                                                                         |
-| `--repair`                                             | Reinstall every package and runtime                                                                                            |
-| `--cpu`                                                | CPU for everything                                                                                                             |
-| `--rocm10`                                             | Install or repair ROCm 10 for an AMD card                                                                                      |
-| `--cuda-nightly`                                       | CUDA nightly builds for an NVIDIA card                                                                                         |
-| `--legacy`                                             | CUDA 12.6 or 12.4 for older NVIDIA cards                                                                                       |
-| `--native-channel pinned`, `stable` or `latest`        | Versions of ComfyUI and ComfyUI-GGUF for this start                                                                            |
-| `--cuda-device N`, `--default-device N`                | Use only this graphics card, or prefer it                                                                                      |
-| `--oneapi-device-selector`                             | Choose the Intel device                                                                                                        |
-| `--preview-method`                                     | Decoder for the live preview                                                                                                   |
-| `--clean-cache`                                        | Clear the old cache first                                                                                                      |
-| `--backend-only`, `--session-token`, `--frontend-dist` | For the desktop app and other front ends                                                                                       |
+| Option                                                                   | What it does                                                                                                                   |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `--settings NAME`                                                        | Start with this settings profile                                                                                               |
+| `--language CODE`                                                        | Language of the backend's messages                                                                                             |
+| `--port N`, `--nobrowser`                                                | Another port (default 7860); do not open a browser tab                                                                         |
+| `--listen`, `--auth user/password`                                       | Open the interface to your network. Needs a login: `--auth` or an account                                                      |
+| `--guest`                                                                | Generation only: no Gallery, Settings, Chat or owner API                                                                       |
+| `--api`, `--api-key KEY`                                                 | OpenAI-compatible API. The key is required beyond this computer; `RF_API_KEY` works too                                        |
+| `--mcp`                                                                  | MCP server at `/mcp`; needs `--api` and uses its keys                                                                          |
+| `--offline`                                                              | No updates or downloads                                                                                                        |
+| `--debug`                                                                | Writes a detailed log of everything RF does to `cache/debug` (keys left out; the newest five are kept): useful in a bug report |
+| `--skip-dependency-install`                                              | Use the installed packages as they are                                                                                         |
+| `--repair`                                                               | Reinstall every package and runtime                                                                                            |
+| `--cpu`                                                                  | CPU for everything                                                                                                             |
+| `--rocm10`                                                               | Install or repair ROCm 10 for an AMD card                                                                                      |
+| `--cuda-nightly`                                                         | CUDA nightly builds for an NVIDIA card                                                                                         |
+| `--legacy`                                                               | CUDA 12.6 or 12.4 for older NVIDIA cards                                                                                       |
+| `--native-channel pinned`, `stable` or `latest`                          | Versions of ComfyUI and ComfyUI-GGUF for this start                                                                            |
+| `--cuda-device N`, `--default-device N`                                  | Use only this graphics card (`--gpu-device-id N` does the same), or prefer it                                                  |
+| `--oneapi-device-selector`                                               | Choose the Intel device                                                                                                        |
+| `--preview-method`                                                       | Decoder for the live preview                                                                                                   |
+| `--clean-cache`                                                          | Clear the old cache first                                                                                                      |
+| `--backend-only` (or `--headless`), `--session-token`, `--frontend-dist` | For the desktop app and other front ends                                                                                       |
 
 ComfyUI's own memory options also work, such as `--lowvram`, `--novram`, `--fp32-vae` and `--cpu-vae`. Public tunnels
 (`--share`) are not supported.

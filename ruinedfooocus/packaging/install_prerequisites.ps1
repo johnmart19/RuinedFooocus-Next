@@ -4,7 +4,7 @@ Finds what RuinedFooocus needs on this Windows PC and offers to install what is 
   install_prerequisites.bat            Python, Node.js and Git (running RF from source)
   install_prerequisites.bat desktop    also Rust and the Visual Studio C++ Build Tools
                                        (building the desktop app with build_desktop.bat)
-  install_prerequisites.bat -Check     only report; install nothing (exit 1 when something is missing)
+  install_prerequisites.bat check      only report; install nothing (exit 1 when something is missing)
 
 Every item comes from its publisher through winget (Windows Package Manager) and is
 installed only after you answer "y" for it. Without winget the official download
@@ -24,12 +24,22 @@ function Update-SessionPath {
     $env:Path = "$machine;$user;$env:USERPROFILE\.cargo\bin"
 }
 
+function Invoke-Quiet([string] $Program, [string[]] $Arguments) {
+    # Under "Stop", Windows PowerShell ends the script when a program writes to stderr,
+    # as Windows' own "python" does on a PC without Python (it names the Microsoft Store).
+    $ErrorActionPreference = "Continue"
+    & $Program @Arguments 2>$null
+}
+
 function Test-Python {
-    foreach ($candidate in @(@("py", "-3"), @("python"))) {
+    # The versions RuinedFooocus.bat accepts: PyTorch's and ONNX Runtime's packages set them.
+    $candidates = @(, @("python"))
+    foreach ($minor in 13, 12, 14, 11, 10) { $candidates += , @("py", "-3.$minor") }
+    foreach ($candidate in $candidates) {
         $exe = Get-Command $candidate[0] -ErrorAction SilentlyContinue
         if (-not $exe) { continue }
-        $arguments = @($candidate | Select-Object -Skip 1) + @("-c", "import sys; print('%d.%d' % sys.version_info[:2]); sys.exit(sys.version_info < (3, 10))")
-        $version = & $exe.Source @arguments 2>$null
+        $arguments = @($candidate | Select-Object -Skip 1) + @("-c", "import sys; print('%d.%d' % sys.version_info[:2]); sys.exit(not (3, 10) <= sys.version_info[:2] <= (3, 14))")
+        $version = Invoke-Quiet $exe.Source $arguments
         if ($LASTEXITCODE -eq 0 -and $version) { return "Python $version" }
     }
     return $null
@@ -38,14 +48,14 @@ function Test-Python {
 function Test-Node {
     $node = Get-Command node -ErrorAction SilentlyContinue
     if (-not $node) { return $null }
-    $version = (& $node.Source --version 2>$null) -replace "^v", ""
+    $version = (Invoke-Quiet $node.Source @("--version")) -replace "^v", ""
     if ($version -and [int]($version.Split(".")[0]) -ge 22) { return "Node.js $version" }
     return $null
 }
 
 function Test-Git {
     $git = Get-Command git -ErrorAction SilentlyContinue
-    if ($git) { return (& $git.Source --version 2>$null) }
+    if ($git) { return (Invoke-Quiet $git.Source @("--version")) }
     return $null
 }
 
@@ -56,7 +66,7 @@ function Test-Rust {
     }
     if (-not $cargo) { return $null }
     $path = if ($cargo.Source) { $cargo.Source } else { $cargo.FullName }
-    return (& $path --version 2>$null)
+    return (Invoke-Quiet $path @("--version"))
 }
 
 function Test-BuildTools {
@@ -64,7 +74,7 @@ function Test-BuildTools {
     if (-not $base) { $base = "C:\Program Files (x86)" }
     $vswhere = Join-Path $base "Microsoft Visual Studio\Installer\vswhere.exe"
     if (-not (Test-Path $vswhere)) { return $null }
-    $name = & $vswhere -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property displayName 2>$null
+    $name = Invoke-Quiet $vswhere @("-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "displayName")
     if ($name) { return ($name | Select-Object -First 1) }
     return $null
 }

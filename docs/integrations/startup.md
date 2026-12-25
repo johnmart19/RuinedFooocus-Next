@@ -12,14 +12,15 @@ enabled in the selected saved profile. Fresh profiles and existing profiles
 without that setting start with it off. The preference applies across restarts.
 
 Enabled application fetches and missing pinned-backend fetches run in a short-lived child
-using the selected interpreter and the installed pygit2/libgit2. A fetch has a
-10-second deadline. Timeout kills and waits for that worker; no detached network
+using the selected interpreter and the installed pygit2/libgit2, through the proxy pip
+would use (`HTTPS_PROXY` or the system's). A fetch ends after 10 seconds without
+progress; a slow one that goes on may take longer. Timeout kills and waits for that worker; no detached network
 task continues after startup proceeds. Startup reports the failure and continues
 with the installed source. A failed application fetch never applies an older
 cached remote reference.
 
-First-use backend clones have a separate 300-second deadline and announce that
-work before it starts. They clone into an owned temporary sibling and publish the
+First-use backend clones end after 120 seconds without progress, and print how far they
+are. They clone into an owned temporary sibling and publish the
 checkout only after successful acquisition. Interrupted acquisition does not
 publish a partially installed backend. A backend pin already present locally
 needs no fetch. Each backend check is attempted once during a launch, including
@@ -55,7 +56,7 @@ local/ignored/untracked source preservation, exact restart arguments and the
 attempted-once bootstrap caller. No application packages or models are installed.
 The transport uses existing pygit2 `Repository`, `clone_repository` and
 `Remote.fetch` APIs; its process deadline is implemented with standard-library
-`subprocess.run(timeout=...)` rather than a network callback or a background thread.
+`subprocess`: the child reports libgit2's progress and the parent ends it when none comes.
 
 Measured launcher conditions and platform limits belong in the
 startup timing report. First stdout, HTTP readiness and

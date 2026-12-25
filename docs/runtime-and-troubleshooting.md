@@ -10,9 +10,9 @@ safe checkout refuses collisions instead of overwriting local or ignored files.
 Pinned backend checks run once per startup and reuse an already matching checkout.
 Both launchers print a status before selecting Python and run it unbuffered.
 The updater also prints a flushed status before checking the profile, packages or
-Git. Application/backend fetches stop after 10 seconds; failed updates report the
-reason and continue with installed source. First-use backend clones announce a
-separate 300-second deadline and publish only a completed checkout. Package/model
+Git. Application/backend fetches stop after 10 seconds without progress; failed updates report the
+reason and continue with installed source. First-use backend clones stop
+after 120 seconds without progress and publish only a completed checkout. Package/model
 installation has its own work and compatibility checks. The
 [startup contract](integrations/startup.md) has the stages and limits.
 Local model lists are ready before publisher artwork work starts in the background
@@ -21,7 +21,7 @@ search text, model selection, prompts and active adapters. It does not retry onl
 artwork lookups; existing background workers deduplicate requests and retain cached
 previews when a publisher is unavailable.
 
-RuinedFooocus needs Python 3.11–3.14 and Git. Python 3.10 remains a deprecated compatibility path and is end-of-life. Python 3.13 is suitable for new environments with matching GPU wheels; an existing Python 3.12 environment does not need replacing for this UI stack. The launchers create a
+RuinedFooocus needs Python 3.11–3.14; a source checkout is downloaded with Git, which RF itself does not call. Python 3.15 is refused: ONNX Runtime publishes no package for it. Python 3.10 remains a deprecated compatibility path and is end-of-life. Python 3.13 is suitable for new environments with matching GPU wheels; an existing Python 3.12 environment does not need replacing for this UI stack. The launchers create a
 `venv` folder, install the right PyTorch build for your GPU and start the web UI. Package installation can
 download several GB. The default image model is Anima; the page
 says what Generate downloads before the first image. Other models are under **Models → Download → Images**.
@@ -105,7 +105,8 @@ On WSL with an AMD GPU, ROCm 10.2 is AMD's technical preview, so the first start
 asks first: `./RuinedFooocus.sh` in a terminal asks once and remembers a yes
 (`rocm-wsl-preview-accepted` in the data folder); `--rocm10`, `TORCH_PLATFORM=rocm10.2`
 or ROCm chosen in **Settings → Hardware & Runtime** count as yes without asking.
-Without a terminal and without a choice the start stops and says how to choose. Once
+A no is remembered too (`rocm-wsl-preview-declined`; delete it to be asked again). Without
+a yes RF starts on the CPU and says how to choose ROCm. Once
 ROCm is installed, starts keep it; `--rocm10` reinstalls it each time it is given. The ROCm
 wheels carry the WSL bridge (`librocdxg`); RF loads it and adds the unversioned
 name AMD's profiler looks for, so nothing has to be installed under `/opt/rocm`.
@@ -116,18 +117,23 @@ that Ryzen APUs can fail under WSL2 on 10.2; run those natively.
 ### GPU backends
 
 The launcher prefers a compatible GPU. Automatic selection falls back to CPU
-when acceleration is unavailable and prints the affected feature and reason.
+when acceleration is unavailable and prints the affected feature and reason, with what to
+update when Windows or the driver is too old. A GPU, driver or Linux version that its
+maker does not list is tried: the packages are installed, a small calculation checks them,
+and RF uses the CPU when it fails. A runtime you name yourself (`--rocm10`, `TORCH_PLATFORM`)
+stops with the reason instead.
 Choose CPU any time with **Use CPU for everything** in **Settings → Hardware &
 Runtime** (or `--cpu` from a command line).
 
-| GPU                                                                                                       | PyTorch                        | Notes                                                                                    |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
-| NVIDIA Maxwell–Pascal                                                                                     | CUDA 12.6 / 12.4               |                                                                                          |
-| NVIDIA Turing and newer                                                                                   | CUDA 13.4 / 13.2 / 13.0 / 12.8 | Newest stable bundle your driver and Python support. Nightlies require `--cuda-nightly`. |
-| AMD RX 5000/6000/7000/9000, RDNA 3.5 APUs (Windows, Linux, WSL), Instinct MI100/MI200/MI300/MI350 (Linux) | ROCm 10.2                      | reinstall in Settings → Hardware & Runtime (or `--rocm10`)                               |
-| Intel Arc A/B-series, Core Ultra (Meteor/Arrow/Lunar Lake) iGPUs (Windows, Linux, WSL)                    | XPU 2.15.0                     | Official `whl/xpu` wheels; Chat can use the SYCL llama.cpp build, Python 3.11+           |
-| Other AMD/Intel GPUs on Windows                                                                           | CPU by default                 | DirectML has been removed                                                                |
-| No supported GPU                                                                                          | CPU                            | or `--cpu`                                                                               |
+| GPU                                                                                             | PyTorch                        | Notes                                                                                    |
+| ----------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
+| NVIDIA Maxwell–Pascal                                                                           | CUDA 12.6 / 12.4               |                                                                                          |
+| NVIDIA Turing and newer                                                                         | CUDA 13.4 / 13.2 / 13.0 / 12.8 | Newest stable bundle your driver and Python support. Nightlies require `--cuda-nightly`. |
+| AMD RX 7000/9000, RDNA 3.5 APUs (Windows, Linux, WSL), Instinct MI100/MI200/MI300/MI350 (Linux) | ROCm 10.2                      | reinstall in Settings → Hardware & Runtime (or `--rocm10`)                               |
+| AMD RX 5000/6000, Radeon 610M/660M/680M                                                         | ROCm 10.2, tried               | In AMD's PyTorch but not in its list of tested cards; CPU if the check fails             |
+| Intel Arc A/B-series, Core Ultra (Meteor/Arrow/Lunar Lake) iGPUs (Windows, Linux, WSL)          | XPU 2.15.0                     | Official `whl/xpu` wheels; Chat can use the SYCL llama.cpp build, Python 3.11+           |
+| Other AMD/Intel GPUs on Windows                                                                 | CPU by default                 | DirectML has been removed                                                                |
+| No supported GPU                                                                                | CPU                            | or `--cpu`                                                                               |
 
 Maxwell and Pascal cards (including GTX 1050/1060) get CUDA 12.6/12.4 automatically;
 `--legacy` forces that profile from a command line.
@@ -310,8 +316,10 @@ a cross-process lock. It downloads the entire hash-locked closure before any
 main-environment mutation and installs those local files without consulting a
 mutable index. Native imports are checked before acquisition and again before
 application. A staging failure leaves the environment intact; pip installation
-itself is in-place and cannot promise rollback after a partial failure. Restart
-and repair are then required. This is not portable-environment qualification.
+itself is in-place and cannot promise rollback after a partial failure. The next start
+completes an install that was cut off; `--repair` (in the desktop app **Repair and
+restart**) installs everything again. On Windows without long paths, a folder too deep for
+the packages is refused before the download. This is not portable-environment qualification.
 Bootstrap tooling needed to run this resolver is a separate prerequisite phase.
 An absent AMD detection helper uses its own hash-locked prerequisite environment;
 it does not install AMD-only tooling into every RF environment. Offline startup
@@ -332,16 +340,17 @@ Windows acquisition evidence is read from CIM display-driver and OS metadata;
 no compute runs in that inspection. The audited ROCm 10.2 Radeon/Ryzen route uses
 Windows 11 25H2 and AMD Software 26.11.2
 ([release notes](https://www.amd.com/en/resources/support-articles/release-notes/rn-rad-win-26-11-2.html)),
-whose driver-store version on an RX 7900 XTX is 32.0.32029.2010.
+whose driver-store version on an RX 7900 XTX is 32.0.32029.2010. An older Windows or driver
+means the CPU, with the reason; so does a card without kernels in AMD's PyTorch.
 See the [ROCm matrix](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html).
-Newer drivers on the same 32.x driver-store branch are admitted for installation,
-with native runtime validation still required afterward. Other major branches
-remain unknown. WSL guest visibility can use an existing `rocminfo` when OpenCL's
+Newer drivers and Windows versions, and cards outside the matrix whose kernels the wheels
+carry, are installed as a trial and validated afterwards. WSL guest visibility can use an existing `rocminfo` when OpenCL's
 `clinfo` is absent. The XPU 2.14 route checks its
 listed Arc/Core Ultra families, Windows 11 and driver 32.0.101.8801 or later from
 [Intel's versioned prerequisites](https://www.intel.com/content/www/us/en/developer/articles/tool/pytorch-prerequisites-for-intel-gpu/2-14.html).
-Linux/WSL require separate released
-OS/driver and guest-visibility evidence; a Windows host record is insufficient.
+On Linux a distribution, kernel or driver package outside the matrix (Mint, Fedora, the
+driver built into the kernel) is a trial as well; without `/dev/kfd`, or with an updated
+driver that waits for a restart, RF uses the CPU and says so.
 Hardware & Runtime offers XPU installation only for a detected Intel GPU in the supported
 device families. Chat can independently use a compatible Vulkan device.
 
@@ -379,7 +388,7 @@ Verified on an i5-1135G7 (Iris Xe `8086:9a49`, Lenovo OEM driver 31.0.101.5522,
 20 GB RAM, Windows 11): PyTorch XPU 2.15 and the llama.cpp SYCL build both stop with
 an access violation while listing devices, so RF keeps both off there. Intel's
 newest driver for 11th–14th gen (32.0.101.7095) is still below XPU's minimum
-32.0.101.9033. A fresh `RuinedFooocus.bat` install picks CPU PyTorch and builds
+32.0.101.8801. A fresh `RuinedFooocus.bat` install picks CPU PyTorch and builds
 the interface; Anima at 768×768 takes about 140 s per sampling step on the CPU.
 With Automatic, Anima base at 512×512 and 12 steps took 161.5 s for the first
 image (58 s of it preparing the GPU model once) and 99.7 s for the next, about

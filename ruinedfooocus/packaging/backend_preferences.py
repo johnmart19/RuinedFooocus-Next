@@ -7,6 +7,7 @@ unless a caller runs ``apply_saved_image_backend`` during bootstrap.
 """
 
 import os
+import subprocess
 
 from ruinedfooocus.core.settings_schema import IMAGE_BACKENDS
 from ruinedfooocus.packaging.hardware_inventory import installed_torch_kind
@@ -149,11 +150,19 @@ def apply_saved_image_backend(args, os_platform, *, reinstall):
         import torchruntime
         from ruinedfooocus.packaging.cuda_selection import select_cuda
 
-        platform_name = select_cuda(torchruntime.device_db.get_gpus())
+        try:
+            platform_name = select_cuda(torchruntime.device_db.get_gpus())
+        except RuntimeError as error:
+            print(f"Saved CUDA image backend is unavailable: {error} Using automatic selection.")
+            return decision
     else:
         from ruinedfooocus.packaging.rocm_installer import ROCM_PLATFORM, automatic_rocm_plan
 
-        plan = automatic_rocm_plan(os_platform, ROCM_PLATFORM, force=True)
+        try:
+            plan = automatic_rocm_plan(os_platform, ROCM_PLATFORM, force=True)
+        except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
+            print(error)
+            plan = None
         if plan is None:
             print(
                 "Saved ROCm image backend is unavailable on this system; keeping automatic selection."

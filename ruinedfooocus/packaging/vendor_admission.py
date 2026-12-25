@@ -119,6 +119,8 @@ def linux_image_adapters(observed, *, sysfs=Path("/sys"), amd_targets=()):
 
 def windows_driver_inventory():
     script = (
+        # Adapter names can be in the PC's language; its console code page would garble them.
+        "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
         "$drivers = @(Get-CimInstance Win32_PnPSignedDriver -Filter \"DeviceClass='DISPLAY'\" | "
         "Select-Object DeviceID,DeviceName,DriverVersion,InfName,DriverProviderName); "
         "$os = Get-CimInstance Win32_OperatingSystem; "
@@ -128,7 +130,8 @@ def windows_driver_inventory():
         result = subprocess.run(
             ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=15,
             creationflags=0x08000000 if os.name == "nt" else 0,
         )
@@ -162,11 +165,23 @@ def xpu_device_family_supported(name):
     )
 
 
+# What to do about a Windows version or driver below a recipe's minimum.
+WINDOWS_ROCM_DRIVER = "Install AMD Software 26.11.2 or newer from amd.com/support"
+WINDOWS_XPU_DRIVER = (
+    "Install Intel's graphics driver 32.0.101.8801 or newer from intel.com/download-center"
+)
+
+
+def _dotted(version):
+    return ".".join(map(str, version))
+
+
 def windows_recipe_evidence(recipe, adapters, inventory):
     """Return known/unknown compatibility per physical adapter, with reasons.
 
-    A missing metadata row is unknown. A known old driver/OS or unsupported
-    device is rejected. Matching a driver version alone never certifies a GPU.
+    True: the publisher lists it. False: known not to work (an older Windows or
+    driver, a GPU family without support); the reason says what to update. None: not
+    listed or not readable, so only an installation can tell.
     """
     results = []
     rows = inventory.get("drivers", ())
@@ -189,49 +204,53 @@ def windows_recipe_evidence(recipe, adapters, inventory):
         matches = exact or matches
         driver = _version(matches[0].get("DriverVersion")) if len(matches) == 1 else None
         if recipe == "rocm10.2":
-            # Released Radeon/Ryzen rows; TheRock build-only GFX extras are not
-            # a substitute for this device-family contract.
-            hardware = bool(
-                re.search(
+            # Released Radeon/Ryzen rows. The wheels also carry kernels for cards that AMD
+            # does not list (RX 5000 and 6000); rocm_installer admits only such targets.
+            hardware = (
+                True
+                if re.search(
                     r"(?:RX\s+(?:7[6789]\d{2}|9\d{3})|Radeon\s+(?:PRO\s+W[67]\d{3}|AI\s+PRO\s+R9\d{3}|(?:8[024689]\d|7[468]0)M|80[456]\dS))",
                     name,
                     re.I,
                 )
+                else None
             )
             # Admit acquisition on newer drivers; native validation after install
             # still owns runtime compatibility, independently of this lower bound.
-            driver_ok = (
-                None if driver is None or driver[0] != 32 else driver >= (32, 0, 32029, 2010)
-            )
+            driver_ok = None if driver is None or driver[0] > 32 else driver >= (32, 0, 32029, 2010)
             os_ok = None if build is None or build >= 28000 else build >= 26200
+            windows, update = "Windows 11 25H2 (build 26200)", WINDOWS_ROCM_DRIVER
             source = "AMD ROCm 10.2 matrix / RN-RAD-ROCM-10-01"
         elif recipe == "xpu":
             hardware = xpu_device_family_supported(name)
             driver_ok = None if driver is None else driver >= (32, 0, 101, 8801)
             os_ok = None if build is None else build >= 22000
+            windows, update = "Windows 11 (build 22000)", WINDOWS_XPU_DRIVER
             source = "Intel PyTorch 2.14 prerequisites 2026-08-21"
         else:
             raise ValueError(f"No audited Windows acquisition matrix for {recipe}")
         reasons = []
-        if not hardware:
-            reasons.append("Device is outside the released recipe matrix")
+        if hardware is False:
+            reasons.append(f"{name or 'This GPU'} is not supported by {recipe}")
+        elif hardware is None:
+            reasons.append(f"{name or 'This GPU'} is not in the publisher's list of tested GPUs")
         if os_ok is not True:
             reasons.append(
-                "Windows build is unknown"
+                "This Windows version is not in the publisher's list of tested versions"
                 if os_ok is None
-                else "Windows build is outside the recipe matrix"
+                else f"Update to {windows} or newer; this PC has build {build}"
             )
         if driver_ok is not True:
             reasons.append(
-                "Exact physical-adapter driver is unknown"
+                "The graphics driver's version is unknown or newer than the tested ones"
                 if driver_ok is None
-                else "Driver is outside the recipe matrix"
+                else f"{update}; {_dotted(driver)} is installed"
             )
         results.append(
             dict(
                 adapter_id=adapter["adapter_id"],
                 hardware_id=matches[0].get("DeviceID") if len(matches) == 1 else None,
-                hardware_supported=hardware and os_ok,
+                hardware_supported=combined_evidence((hardware, os_ok)),
                 driver_supported=driver_ok,
                 source=source,
                 reasons=tuple(reasons),
@@ -246,6 +265,7 @@ def select_installer_adapter(adapters, evidence):
     ranked = sorted(
         evidence,
         key=lambda row: (
+            False in (row.get("hardware_supported"), row.get("driver_supported")),
             not (row.get("hardware_supported") is True and row.get("driver_supported") is True),
             row.get("hardware_supported") is not True,
             row.get("hardware_supported") is False,
@@ -393,6 +413,10 @@ def linux_recipe_evidence(
 ):
     """Pinned Linux/WSL acquisition matrix; unknown fields remain unknown.
 
+    The wheels bring ROCm's own libraries, so a distribution, kernel or driver package
+    that AMD does not list (Mint, Fedora, the driver built into the kernel) is unknown,
+    not rejected. Rejected is what cannot work: no driver loaded, or no kernels for the GPU.
+
     Kernel/module/package evidence is distinct from active device visibility and
     real-model qualification. ROCm WSL is a technical preview requiring opt-in.
     """
@@ -404,6 +428,7 @@ def linux_recipe_evidence(
     packages, modules = inventory.get("packages", {}), inventory.get("modules", {})
     results = []
     for adapter in adapters:
+        host = None
         name = adapter.get("name", "")
         gfx = adapter.get("gfx") or adapter.get("architecture")
         reasons = []
@@ -425,7 +450,13 @@ def linux_recipe_evidence(
                 "gfx942",
                 "gfx950",
             }
-            hardware = None if gfx is None else gfx in released_gfx
+            from ruinedfooocus.packaging.rocm_installer import SUPPORTED_TARGETS
+
+            hardware = (
+                None
+                if gfx is None or gfx in SUPPORTED_TARGETS["Linux"] - released_gfx
+                else gfx in released_gfx
+            )
             instinct = gfx in {"gfx908", "gfx90a", "gfx942", "gfx950"}
             apu = gfx in {"gfx1103", "gfx1150", "gfx1151", "gfx1152", "gfx1153"}
             if wsl:
@@ -434,6 +465,7 @@ def linux_recipe_evidence(
                     if distro is None or release is None
                     else (distro == "ubuntu" and release in ("22.04", "24.04", "26.04"))
                     or (distro == "debian" and release == "13")
+                    or None
                 )
                 host = windows_recipe_evidence(recipe, [adapter], host_inventory or {})[0]
                 hardware = combined_evidence((hardware, host["hardware_supported"], os_ok))
@@ -464,7 +496,7 @@ def linux_recipe_evidence(
                         else point in pretty and kernel == required_kernel
                     )
                     if apu and release == "22.04":
-                        os_ok = False
+                        os_ok = None
                 elif distro == "rhel" and release in ("10.2", "9.8") and not apu:
                     required = {"10.2": "6.12.0-211", "9.8": "5.14.0-687"}[release]
                     os_ok = inventory.get("kernel", "").startswith(required)
@@ -487,7 +519,8 @@ def linux_recipe_evidence(
                     # a neighboring released branch is not a compatible default.
                     os_ok = None
                 else:
-                    os_ok = None if distro is None or release is None else False
+                    os_ok = None
+                os_ok = os_ok or None
                 module = modules.get("amdgpu", {})
                 loaded = (
                     None
@@ -498,11 +531,7 @@ def linux_recipe_evidence(
                     r"(?:\d+:)?(\d+\.\d+\.\d+)", packages.get("amdgpu-core", "")
                 )
                 branch = _version(branch_match[1]) if branch_match else None
-                branch_ok = (
-                    None
-                    if branch is None or branch > (31, 60, 0)
-                    else branch in ((31, 50, 0), (31, 60, 0))
-                )
+                branch_ok = True if branch in ((31, 50, 0), (31, 60, 0)) else None
                 driver = combined_evidence(
                     (
                         loaded,
@@ -518,10 +547,10 @@ def linux_recipe_evidence(
             os_ok = (
                 None
                 if distro is None or release is None
-                else distro == "ubuntu" and release in ("24.04", "26.04")
+                else (distro == "ubuntu" and release in ("24.04", "26.04")) or None
             )
             if "panther" in name.lower() and not wsl and release == "24.04":
-                os_ok = False
+                os_ok = None
             user_runtime = (
                 bool(packages.get("libze1"))
                 and bool(packages.get("intel-level-zero-gpu") or packages.get("libze-intel-gpu1"))
@@ -546,12 +575,24 @@ def linux_recipe_evidence(
             source = "Intel PyTorch 2.14 prerequisites 2026-08-21"
         else:
             raise ValueError(f"No audited Linux acquisition matrix for {recipe}")
-        if hardware is not True:
-            reasons.append("Released OS/device combination is unknown or unsupported")
-        if driver is not True:
+        if hardware is False and not (host and host["hardware_supported"] is False):
+            reasons.append(f"{name or gfx or 'This GPU'} is not supported by {recipe}")
+        elif hardware is None:
+            reasons.append("This GPU and Linux version are not in the publisher's tested list")
+        if wsl:
+            reasons.extend(host["reasons"])
+            if inventory.get("dxg") is False:
+                reasons.append(
+                    "WSL offers no GPU here: run `wsl --update` in Windows, then `wsl --shutdown`"
+                )
+        elif recipe == "rocm10.2" and inventory.get("kfd") is False:
             reasons.append(
-                "Loaded driver or guest visibility evidence is incomplete or incompatible"
+                "The amdgpu kernel driver is not running (/dev/kfd is missing): install or enable it"
             )
+        elif driver is False:
+            reasons.append("The driver was updated and is not loaded yet: restart the computer")
+        elif driver is None:
+            reasons.append("The driver's version is not in the publisher's tested list")
         results.append(
             dict(
                 adapter_id=adapter["adapter_id"],

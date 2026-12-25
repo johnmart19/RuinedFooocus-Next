@@ -106,12 +106,13 @@ Downloads are on the
 - **Windows installer** (`.msi` or `-setup.exe`) and **Linux packages** (`.deb`,
   `.rpm`, AppImage) carry the whole app: the first start copies it to your user
   folder and installs the GPU runtime there, which downloads several GB. Windows
-  brings its own Python; on Linux the package installs `python3` and `python3-venv`.
+  brings its own Python; on Linux the package installs `python3`, `python3-venv` and the C
+  compiler some GPU kernels need.
 
 A current GPU driver is required either way.
 
 **From source** (Windows, Linux and WSL), you need [Git](https://git-scm.com/),
-Python **3.11–3.14** (3.13 is a good
+Python **3.11–3.14** (3.15 has no packages yet; 3.13 is a good
 choice for a new install; Python 3.10 still works but is deprecated) and, for the
 browser interface, [Node.js](https://nodejs.org) 22 or newer: the first start builds
 the interface with it. On Windows, `install_prerequisites.bat` checks for them and
@@ -173,7 +174,9 @@ can be used, it starts on CPU and tells you which feature fell back and why.
 - **NVIDIA**: the launcher picks CUDA 13.x for modern cards and CUDA 12.6/12.4 for
   Maxwell and Pascal by itself.
 - **AMD**: ROCm 10.2 with Torch 2.15 on Windows, Linux and WSL; Instinct
-  accelerators on Linux. Windows needs AMD Software 26.11.2 or newer. Under WSL,
+  accelerators on Linux. Windows needs Windows 11 25H2 and AMD Software 26.11.2 or newer.
+  AMD tests RX 7000 and 9000 cards; on RX 5000 and 6000 the launcher installs ROCm, checks
+  that it works and uses the CPU if it does not. Under WSL,
   ROCm is AMD's technical preview, so the first start asks before installing it.
 - **Intel**: Arc and Core Ultra GPUs use the official XPU wheels; Chat can use
   the SYCL build of llama.cpp.

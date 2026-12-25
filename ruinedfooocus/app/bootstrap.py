@@ -1,16 +1,15 @@
 import os
+import platform
 import sys
 import threading
 import version
 import warnings
-import re
 from pathlib import Path
 from ruinedfooocus.packaging.rocm_installer import ROCM_PLATFORM, automatic_rocm_plan
 from ruinedfooocus.packaging.runtime_support import (
     inspect_installed_rocm,
     inspect_installed_cuda,
     inspect_installed_cpu,
-    installed_cuda_platform,
     select_torch_platform,
 )
 from ruinedfooocus.packaging.gpu_installer import (
@@ -119,6 +118,7 @@ def prepare_environment(skip_install=False):
     print(f"RuinedFooocus version: {version.version}")
 
     modules_file = "pip/modules.txt"
+    from ruinedfooocus.packaging import gpu_route
 
     if skip_install:
         import importlib.metadata
@@ -129,6 +129,8 @@ def prepare_environment(skip_install=False):
         except importlib.metadata.PackageNotFoundError:
             installed_version = None
         require_core_torch_compatibility(installed_version)
+        if not args.cpu and (problem := gpu_route.installed_gpu_problem(platform.system())):
+            gpu_route.use_cpu(args, problem, explicit=gpu_route.explicit_choice(args))
         print("Skip pip check.")
     else:
         from ruinedfooocus.core.dependency_cache import needed, record
@@ -167,7 +169,6 @@ def prepare_environment(skip_install=False):
             record(script_path, "bootstrap")
 
         import torchruntime
-        import platform
 
         os_platform = platform.system()
         from ruinedfooocus.packaging.backend_preferences import apply_saved_image_backend
@@ -181,9 +182,13 @@ def prepare_environment(skip_install=False):
             )
         # What the user chose (or saved in Settings), before RF's own choice goes there too.
         chosen_platform = os.environ.get("TORCH_PLATFORM") or ""
-        installed_rocm = inspect_installed_rocm(
-            os_platform, repair=REINSTALL_ALL or REINSTALL_TORCH or args.rocm10
-        )
+        reinstall_torch = REINSTALL_ALL or REINSTALL_TORCH
+        explicit = gpu_route.explicit_choice(args)
+        if not (args.cpu or reinstall_torch or args.rocm10) and (
+            problem := gpu_route.installed_gpu_problem(os_platform)
+        ):
+            gpu_route.use_cpu(args, problem, explicit=explicit)
+        installed_rocm = inspect_installed_rocm(os_platform, repair=reinstall_torch or args.rocm10)
         installed_cuda = inspect_installed_cuda(os_platform)
         installed_cpu = inspect_installed_cpu() if args.cpu else None
         keep_cpu = bool(installed_cpu and not (REINSTALL_ALL or REINSTALL_TORCH))
@@ -212,6 +217,73 @@ def prepare_environment(skip_install=False):
             rocm_plan = automatic_rocm_plan(os_platform, torch_platform)
             if rocm_plan:
                 torch_platform = rocm_plan.platform
+            elif torch_platform.startswith("rocm") and not explicit:
+                torch_platform = gpu_route.use_cpu(
+                    args, "AMD's current PyTorch does not support this AMD GPU"
+                )
+
+        keep_xpu = torch_platform == "xpu" and installed_xpu_version(reinstall_torch)
+        installed_torch = installed_torch_constraints()
+        installed_torch = (
+            installed_torch if (installed_torch or {}).get("versions", {}).get("torch") else None
+        )
+        preserve = bool(
+            installed_torch
+            and (
+                TORCH_FROZEN
+                or keep_cpu
+                or keep_xpu
+                or keep_rocm
+                or keep_cuda
+                or (args.cpu and not reinstall_torch)
+            )
+        )
+        if (
+            not (preserve or reinstall_torch or explicit)
+            and torch_platform.startswith("cu")
+            and gpu_route.cuda_bundle_installed(torch_platform)
+        ):
+            # The right packages are there and load: the card or its driver is at fault,
+            # and installing them again at every start would not help.
+            torch_platform = gpu_route.use_cpu(args, gpu_route.unusable(torch_platform))
+            preserve = True
+        admission = None
+        if not preserve and torch_platform in gpu_route.NAMES:
+            from ruinedfooocus.core.paths import startup_marker
+            from ruinedfooocus.packaging import wsl_rocm
+            from ruinedfooocus.packaging.hardware_inventory import gpu_inventory, is_wsl
+
+            wsl = is_wsl()
+            if (
+                wsl
+                and torch_platform == "rocm10.2"
+                and not wsl_rocm.accepted(
+                    args,
+                    marker=startup_marker(wsl_rocm.MARKER),
+                    environ={"TORCH_PLATFORM": chosen_platform},
+                )
+            ):
+                refused = wsl_rocm.REFUSED
+            else:
+                admission = gpu_route.admit(
+                    os_platform,
+                    torch_platform,
+                    gpu_inventory()["adapters"],
+                    rocm_args=rocm_plan.args if rocm_plan else (),
+                    wsl=wsl,
+                )
+                refused = admission.refused
+                if admission.trial:
+                    print(
+                        "This GPU, driver or system is not in the publisher's tested list: "
+                        f"installing {gpu_route.NAMES[torch_platform]}, then checking that it works.",
+                        flush=True,
+                    )
+            if refused:
+                torch_platform = gpu_route.use_cpu(args, refused, explicit=explicit)
+                # The installed PyTorch also runs on the CPU: nothing to replace.
+                if installed_torch and not REINSTALL_ALL:
+                    preserve, reinstall_torch = True, False
 
         # Native image fallback is independent of Chat and optional image engines.
         if torch_platform == "cpu":
@@ -233,23 +305,8 @@ def prepare_environment(skip_install=False):
         os.environ["FLASH_ATTENTION_SKIP_CUDA_BUILD"] = "TRUE"
 
         # Resolve the publisher base and RF/API additions before changing Torch.
-        keep_xpu = torch_platform == "xpu" and installed_xpu_version(
-            REINSTALL_ALL or REINSTALL_TORCH
-        )
-        installed_torch = installed_torch_constraints()
-        preserve = bool(
-            installed_torch
-            and installed_torch.get("versions", {}).get("torch")
-            and (
-                TORCH_FROZEN
-                or keep_cpu
-                or keep_xpu
-                or keep_rocm
-                or keep_cuda
-                or (args.cpu and not (REINSTALL_ALL or REINSTALL_TORCH))
-            )
-        )
         from ruinedfooocus.packaging.package_plan import (
+            InstallError,
             bootstrap_plan,
             execute_plan,
             preserved_torch_commands,
@@ -267,8 +324,7 @@ def prepare_environment(skip_install=False):
         if preserve:
             require_core_torch_compatibility(installed_torch["versions"]["torch"])
         needs_packages = (
-            REINSTALL_ALL
-            or REINSTALL_TORCH
+            reinstall_torch
             or not preserve
             or not requirements_still_met(base_file)
             or not requirements_still_met(modules_file)
@@ -297,19 +353,8 @@ def prepare_environment(skip_install=False):
                 else None
             )
             matching = [item for item in adapters if not vendor or item.get("vendor") == vendor]
-            if not preserve and os_platform == "Linux" and torch_platform in ("rocm10.2", "xpu"):
-                from ruinedfooocus.packaging.vendor_admission import linux_image_adapters
-
-                targets = (
-                    tuple(re.findall(r"device-(gfx[0-9a-f]+)", " ".join(rocm_plan.args)))
-                    if rocm_plan
-                    else ()
-                )
-                matching = linux_image_adapters(matching, amd_targets=tuple(dict.fromkeys(targets)))
-                adapters = [item for item in adapters if item.get("vendor") != vendor] + matching
-            # CUDA's existing producer validates every selected architecture and
-            # driver. AMD/Intel acquisition without equivalent evidence remains
-            # unknown; an inventory vendor name cannot establish compatibility.
+            # CUDA's own selection has checked every card and the driver. For AMD and
+            # Intel the admission above says what is known.
             hardware = driver = None
             evidence = ()
             selected_adapter = matching[0] if matching else None
@@ -318,62 +363,10 @@ def prepare_environment(skip_install=False):
 
                 validate_cuda_runtime(torch_platform, nightly=args.cuda_nightly)
                 hardware = driver = True
-            elif (
-                not preserve and os_platform == "Windows" and torch_platform in ("rocm10.2", "xpu")
-            ):
-                from ruinedfooocus.packaging.vendor_admission import (
-                    windows_driver_inventory,
-                    windows_recipe_evidence,
-                )
-
-                evidence = windows_recipe_evidence(
-                    torch_platform, matching, windows_driver_inventory()
-                )
-            elif not preserve and os_platform == "Linux" and torch_platform in ("rocm10.2", "xpu"):
-                from ruinedfooocus.packaging.vendor_admission import (
-                    guest_device_inventory,
-                    linux_platform_inventory,
-                    linux_recipe_evidence,
-                    windows_driver_inventory,
-                )
-                from ruinedfooocus.packaging.hardware_inventory import is_wsl
-
-                guest = is_wsl()
-                if guest and torch_platform == "rocm10.2":
-                    from ruinedfooocus.core.paths import startup_marker
-                    from ruinedfooocus.packaging import wsl_rocm
-
-                    if not wsl_rocm.accepted(
-                        args,
-                        marker=startup_marker(wsl_rocm.MARKER),
-                        environ={"TORCH_PLATFORM": chosen_platform},
-                    ):
-                        raise RuntimeError(wsl_rocm.REFUSED)
-                visible = guest_device_inventory(matching) if guest else None
-                if guest:
-                    matching = [
-                        dict(item, guest_available=(visible or {}).get(item["adapter_id"]))
-                        for item in matching
-                    ]
-                    adapters = [
-                        item for item in adapters if item.get("vendor") != vendor
-                    ] + matching
-                evidence = linux_recipe_evidence(
-                    torch_platform,
-                    matching,
-                    linux_platform_inventory(),
-                    wsl=guest,
-                    host_inventory=windows_driver_inventory() if guest else None,
-                    guest_visible=visible,
-                )
-            if evidence:
-                from ruinedfooocus.packaging.vendor_admission import select_installer_adapter
-
-                selected_adapter, hardware, driver = select_installer_adapter(matching, evidence)
-                if selected_adapter and not any(
-                    item["adapter_id"] == selected_adapter["adapter_id"] for item in adapters
-                ):
-                    adapters.append(selected_adapter)
+            elif not preserve and torch_platform in gpu_route.NAMES:
+                adapters, evidence = list(admission.adapters), admission.evidence
+                selected_adapter = admission.adapter
+                hardware, driver = admission.hardware, admission.driver
             candidate = RuntimeCandidate(
                 backend="cpu" if preserve else torch_platform,
                 operation="packages" if preserve else "image",
@@ -389,33 +382,30 @@ def prepare_environment(skip_install=False):
                 native_payload=True,
                 python_validated=python_bundle_supported(torch_platform),
                 recipe_id=torch_platform,
+                trial=bool(not preserve and torch_platform in gpu_route.NAMES and admission.trial),
             )
-            plan = bootstrap_plan(
-                script_path,
-                core_revision,
-                torch_platform,
-                commands,
-                candidate=candidate,
-                adapters=adapters,
-                installed=installed_torch if preserve else None,
-                admission_evidence=evidence,
-                openvino=args.openvino_image,
-            )
-            from ruinedfooocus.core.paths import data_path
-
-            save_plan(plan, data_path("cache", "package-plans", plan.digest + ".json"))
-            execute_plan(plan, plan.digest, force=REINSTALL_ALL or REINSTALL_TORCH)
-            installed_torch = installed_torch_constraints()
-            if torch_platform.startswith("cu"):
-                actual = inspect_installed_cuda(os_platform)
-                if not actual or installed_cuda_platform(actual) != torch_platform:
-                    raise RuntimeError(
-                        "CUDA package plan installed; native validation failed. Restart/repair required."
-                    )
-            if torch_platform.startswith("rocm") and not inspect_installed_rocm(os_platform):
-                raise RuntimeError(
-                    "ROCm package plan installed; native validation failed. Restart/repair required."
+            try:
+                plan = bootstrap_plan(
+                    script_path,
+                    core_revision,
+                    torch_platform,
+                    commands,
+                    candidate=candidate,
+                    adapters=adapters,
+                    installed=installed_torch if preserve else None,
+                    admission_evidence=evidence,
+                    openvino=args.openvino_image,
                 )
+                from ruinedfooocus.core.paths import data_path
+
+                save_plan(plan, data_path("cache", "package-plans", plan.digest + ".json"))
+                execute_plan(plan, plan.digest, force=reinstall_torch)
+            except InstallError as error:
+                raise SystemExit(str(error)) from None
+            installed_torch = installed_torch_constraints()
+            if problem := gpu_route.installed_result(torch_platform, os_platform):
+                torch_platform = gpu_route.use_cpu(args, problem, explicit=explicit)
+                configure_torch_allocator(torch_platform, os_platform, args)
             torchruntime.configure()
 
     if not skip_install:
@@ -491,7 +481,6 @@ validate_web_access(args)
 configure_port(args)
 
 # Warn if using python 3.10
-import platform
 import time
 
 py_ver = platform.python_version().split(".")
@@ -575,7 +564,6 @@ if args.legacy:
             "--legacy is a CUDA profile and cannot be combined with CPU, ROCm or CUDA nightly."
         )
     from ruinedfooocus.packaging.cuda_selection import select_cuda_legacy
-    import platform
 
     os.environ["TORCH_PLATFORM"] = select_cuda_legacy(
         platform.system(),

@@ -51,10 +51,10 @@
     ],
     "linux": {
       "deb": {
-        "depends": ["python3", "python3-venv", "git"]
+        "depends": ["python3", "python3-venv", "python3-dev", "gcc", "libc6-dev", "git"]
       },
       "rpm": {
-        "depends": ["python3", "git"]
+        "depends": ["python3", "python3-devel", "gcc", "git"]
       }
     },
     "windows": {

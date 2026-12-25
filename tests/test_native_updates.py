@@ -53,7 +53,7 @@ class NativeUpdateTests(unittest.TestCase):
                 (root / name).write_text(text, encoding="utf-8", newline="\n")
             with (
                 mock.patch.object(
-                    package_plan.subprocess, "check_output", side_effect=["rev\n", b"aiohttp\n"]
+                    package_plan, "committed_requirements", return_value=("rev", b"aiohttp\n")
                 ),
                 mock.patch.object(package_plan, "resolve_packages", side_effect=Planned) as resolve,
                 self.assertRaises(Planned),

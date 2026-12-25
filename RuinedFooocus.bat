@@ -22,15 +22,23 @@ rem The portable build ships its own Python; packages install into it on first s
 if exist "python\python.exe" goto portable_python
 if exist "venv\Scripts\python.exe" goto local_python
 
-python -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>&1
+rem PyTorch and ONNX Runtime publish packages for Python 3.10 to 3.14 only.
+set "RF_VERSION_CHECK=import sys; sys.exit(not (3, 10) <= sys.version_info[:2] <= (3, 14))"
+python -c "%RF_VERSION_CHECK%" >nul 2>&1
 if not errorlevel 1 goto create_with_python
-py -3 -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>&1
-if not errorlevel 1 goto create_with_launcher
-echo Python 3.10 or newer was not found or could not start.
+for %%V in (3.13 3.12 3.14 3.11 3.10) do (
+  py -%%V -c "%RF_VERSION_CHECK%" >nul 2>&1
+  if not errorlevel 1 (
+    set "RF_PY_VERSION=%%V"
+    goto create_with_launcher
+  )
+)
+echo No Python that RuinedFooocus can use was found. It needs Python 3.10 to 3.14 (3.13 is a good choice).
 echo Run install_prerequisites.bat to install Python, Node.js and Git, or install Python
 echo from https://www.python.org/downloads/windows/ and reopen your terminal.
 echo Alternatively, set PYTHON to the full path of a working Python executable.
-exit /b 1
+set "RF_EXIT=1"
+goto failed
 
 :create_with_python
 python -m venv venv
@@ -38,7 +46,7 @@ if errorlevel 1 goto environment_failed
 goto local_python
 
 :create_with_launcher
-py -3 -m venv venv
+py -%RF_PY_VERSION% -m venv venv
 if errorlevel 1 goto environment_failed
 goto local_python
 
@@ -62,8 +70,16 @@ set "RF_PYTHON=%~dp0venv\Scripts\python.exe"
 
 :run
 "%RF_PYTHON%" -u entry_with_update.py %*
-exit /b %errorlevel%
+set "RF_EXIT=%errorlevel%"
+if "%RF_EXIT%"=="0" exit /b 0
+goto failed
 
 :environment_failed
 echo Could not create venv. Check your Python installation and folder permissions.
-exit /b 1
+set "RF_EXIT=1"
+
+:failed
+rem A double click opens a window that closes with this script: keep the text readable.
+set "RF_STARTED_BY=%cmdcmdline:"=%"
+if /i not "%RF_STARTED_BY:/c =%"=="%RF_STARTED_BY%" pause
+exit /b %RF_EXIT%

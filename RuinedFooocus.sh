@@ -53,7 +53,15 @@ elif [[ -n "${VIRTUAL_ENV:-}" && -x "$VIRTUAL_ENV/bin/python" ]]; then
 elif [[ -x ./venv/bin/python ]]; then
     python_bin="$PWD/venv/bin/python"
 else
+    # PyTorch and ONNX Runtime publish packages for Python 3.10 to 3.14 only.
+    version_check='import sys; sys.exit(not (3, 10) <= sys.version_info[:2] <= (3, 14))'
     python_bin="python3"
+    for candidate in python3 python3.13 python3.12 python3.14 python3.11 python3.10; do
+        if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "$version_check"; then
+            python_bin="$candidate"
+            break
+        fi
+    done
     if ! command -v "$python_bin" >/dev/null 2>&1; then
         if [[ -n "${PYTHON:-}" ]]; then
             echo "The selected PYTHON was not found: $PYTHON" >&2
@@ -61,8 +69,8 @@ else
         fi
         install_system_prerequisites python3 python3-venv
     fi
-    if ! "$python_bin" -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
-        echo "RuinedFooocus requires Python 3.10 or newer. Set PYTHON to a supported executable." >&2
+    if ! "$python_bin" -c "$version_check"; then
+        echo "RuinedFooocus needs Python 3.10 to 3.14 (3.13 is a good choice). Install one, or set PYTHON to its path." >&2
         exit 1
     fi
     echo "Creating Python environment in ./venv..."

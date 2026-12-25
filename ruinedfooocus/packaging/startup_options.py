@@ -6,6 +6,18 @@ import sys
 LEGACY_SKIP_FLAG = "--iINSTallLEDmYOwNPaCKaGeS"
 
 
+def python_problem(version=None):
+    """What to do when no PyTorch or ONNX Runtime package exists for this Python, or None."""
+    version = tuple(version or sys.version_info[:2])
+    if (3, 10) <= version <= (3, 14):
+        return None
+    return (
+        f"RuinedFooocus needs Python 3.10 to 3.14; {sys.executable} is Python "
+        f"{version[0]}.{version[1]}. Install Python 3.13, delete the venv folder if there is one "
+        "(and unset PYTHON if you set it), then start again."
+    )
+
+
 def saved_profile_path(argv=None):
     """Select this launch's profile without importing application arguments or devices.
 

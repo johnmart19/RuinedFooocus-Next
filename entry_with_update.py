@@ -12,9 +12,14 @@ from pathlib import Path
 from ruinedfooocus.core.paths import source_checkout, startup_marker
 from ruinedfooocus.packaging.startup_options import (
     offline_startup,
+    python_problem,
     skip_dependency_install,
     source_updates_enabled,
 )
+
+
+if problem := python_problem():
+    sys.exit(problem)
 
 
 def start_again(*extra):
@@ -89,9 +94,9 @@ elif source_updates_enabled():
         branch_name = repo.head.shorthand
 
         remote_name = "origin"
-        from ruinedfooocus.packaging.git_transport import FETCH_TIMEOUT, bounded_git_operation
+        from ruinedfooocus.packaging.git_transport import bounded_git_operation
 
-        print(f"Checking application updates (up to {FETCH_TIMEOUT} seconds)...", flush=True)
+        print("Checking application updates...", flush=True)
         bounded_git_operation("fetch", repo_path, remote_name)
 
         # The published development branch was renamed to main. Fetch keeps the stale

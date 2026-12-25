@@ -13,4 +13,8 @@ os.chdir(Path(__file__).resolve().parent)
 from ruinedfooocus.server import console_buffer  # noqa: E402
 
 console_buffer.install()
+from ruinedfooocus.packaging.startup_options import python_problem  # noqa: E402
+
+if problem := python_problem():
+    raise SystemExit(problem)
 from ruinedfooocus.app import bootstrap  # noqa: E402,F401

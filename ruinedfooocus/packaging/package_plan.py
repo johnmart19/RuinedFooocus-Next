@@ -64,6 +64,36 @@ class PackagePlan:
         return not self.conflicts
 
 
+class InstallError(RuntimeError):
+    """An installation that stopped for a reason outside RF; the text says what to do."""
+
+
+_DOWNLOAD_FAILED = (
+    "The packages could not be downloaded. Check the internet connection, the proxy "
+    "(HTTPS_PROXY) and free disk space (a GPU runtime needs many GB), then start "
+    "RuinedFooocus again. Files that arrived completely are kept."
+)
+# The longest file name below site-packages: ROCm's kernel libraries, then package licences.
+_LONGEST_FILE = {"rocm": 155, "other": 140}
+
+
+def require_path_room(artifacts, site=None, *, long_paths=None):
+    """Stop before gigabytes are downloaded that Windows could not unpack in this folder."""
+    from ruinedfooocus.core.model_folders import WINDOWS_MAX_PATH, long_paths_enabled
+
+    if long_paths_enabled() if long_paths is None else long_paths:
+        return
+    site = str(site or sysconfig.get_path("purelib"))
+    rocm = any(canonicalize_name(item.name).startswith("rocm-sdk-") for item in artifacts)
+    over = len(site) + 1 + _LONGEST_FILE["rocm" if rocm else "other"] - WINDOWS_MAX_PATH
+    if over > 0:
+        raise InstallError(
+            f"The folder's path is {over} characters too long for Windows: {site}. Move "
+            "RuinedFooocus to a shorter folder such as C:\\RuinedFooocus, or turn on long "
+            "paths (Windows Settings > System > For developers), then start again."
+        )
+
+
 def require_core_torch_compatibility(version, *, api_floor="2.7", exceptions=()):
     """Check the core API floor even when pip requirements are already satisfied.
 
@@ -337,7 +367,10 @@ def resolve_packages(
             command += ["--constraint", str(constraints_file)]
         for extra in extra_indexes:
             command += ["--extra-index-url", extra]
-        runner(command, check=True)
+        try:
+            runner(command, check=True)
+        except subprocess.CalledProcessError as error:
+            raise InstallError(_DOWNLOAD_FAILED) from error
         return artifacts_from_report(json.loads(report.read_text(encoding="utf-8")), requirements)
 
 
@@ -410,6 +443,8 @@ def execute_plan(plan, digest, *, runner=None, force=False, interpreter=None):
                     )
 
     check_imports()
+    if main_environment:
+        require_path_room(plan.artifacts)
     with (
         installation_lock(plan.environment),
         TemporaryDirectory(prefix="rf-packages-") as temporary,
@@ -425,22 +460,25 @@ def execute_plan(plan, digest, *, runner=None, force=False, interpreter=None):
             encoding="utf-8",
         )
         wheels = root / "wheels"
-        runner(
-            [
-                interpreter,
-                "-m",
-                "pip",
-                "download",
-                "--require-hashes",
-                "--no-deps",
-                "--only-binary=:all:",
-                "--dest",
-                str(wheels),
-                "-r",
-                str(locked),
-            ],
-            check=True,
-        )
+        try:
+            runner(
+                [
+                    interpreter,
+                    "-m",
+                    "pip",
+                    "download",
+                    "--require-hashes",
+                    "--no-deps",
+                    "--only-binary=:all:",
+                    "--dest",
+                    str(wheels),
+                    "-r",
+                    str(locked),
+                ],
+                check=True,
+            )
+        except subprocess.CalledProcessError as error:
+            raise InstallError(_DOWNLOAD_FAILED) from error
         # Use local artifact paths so installation cannot consult a mutable index.
         local = root / "local.txt"
         local.write_text(
@@ -487,9 +525,10 @@ def execute_plan(plan, digest, *, runner=None, force=False, interpreter=None):
                     check=True,
                 )
         except subprocess.CalledProcessError as error:
-            raise RuntimeError(
-                "Package application failed; restart and repair this environment. "
-                "Automatic in-place rollback is unavailable."
+            raise InstallError(
+                "The packages were not installed completely. Check free disk space, close other "
+                "RuinedFooocus windows, then start with --repair (in the desktop app: Repair "
+                "and restart)."
             ) from error
     return replace(plan, restart_required=True)
 
@@ -558,6 +597,21 @@ def preserved_torch_commands(installed):
     return commands
 
 
+def committed_requirements(checkout):
+    """(HEAD, requirements.txt as committed there). Read with pygit2, which RF installs:
+    a PC that runs the desktop app or the portable build need not have the git program."""
+    import pygit2
+
+    # The folder may belong to another user (an external drive, an administrator install).
+    pygit2.option(pygit2.GIT_OPT_SET_OWNER_VALIDATION, False)  # pyright: ignore[reportCallIssue]
+    repository = pygit2.Repository(str(checkout))
+    try:
+        commit = repository.head.peel(pygit2.Commit)
+        return str(commit.id), commit.tree["requirements.txt"].read_raw()
+    finally:
+        repository.free()
+
+
 def bootstrap_plan(
     root,
     core_revision,
@@ -578,14 +632,11 @@ def bootstrap_plan(
     """
     root = Path(root)
     core = root / "repositories/ComfyUI"
-    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=core, text=True).strip()
+    actual, base_data = committed_requirements(core)
     if actual != core_revision:
         raise RuntimeError(
             "ComfyUI checkout differs from the pinned package base; update it before installation"
         )
-    base_data = subprocess.check_output(
-        ["git", "show", f"{core_revision}:requirements.txt"], cwd=core
-    )
     base_path = core / "requirements.txt"
     if base_path.read_bytes().replace(b"\r\n", b"\n") != base_data.replace(b"\r\n", b"\n"):
         raise RuntimeError(

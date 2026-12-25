@@ -116,10 +116,12 @@ class LockedPackagesTests(unittest.TestCase):
                 lock.write_text("# lock\n--require-hashes\n" + line.format(wanted))
                 self.assertEqual(bootstrap_lock.already_installed(folder), there)
             with patch.object(bootstrap_lock.subprocess, "run") as run:
+                run.return_value.returncode = 0
                 bootstrap_lock.install_bootstrap(folder)
                 self.assertTrue(run.called)
             lock.write_text(line.format(version("packaging")))
             with patch.object(bootstrap_lock.subprocess, "run") as run:
+                run.return_value.returncode = 0
                 bootstrap_lock.install_bootstrap(folder)
                 self.assertFalse(run.called)
                 bootstrap_lock.install_bootstrap(folder, force=True)

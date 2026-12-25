@@ -19,7 +19,6 @@ from ruinedfooocus.core.model_cache import cache_key
 FIELDS = ("custom_steps", "cfg", "sampler_name", "scheduler", "clip_skip")
 RECOMMENDATION_SCHEMA = 9
 QWEN_IMAGE21_FAMILIES = ("QwenImage21", "Qwen Image 2.1")
-_QWEN_IMAGE21_WORKFLOW = "https://comfy.org/hub/workflows/qwen-image-2-1-image-edit-5fbe136ba6f9/"
 QWEN_IMAGE21_TURBO_SIGMAS = (
     1.0,
     0.978453,
@@ -374,10 +373,6 @@ class ModelRecommendations:
         self.lock = threading.RLock()
         self.offline = offline
 
-    def family_details(self, checkpoint, *, family=None):
-        """Sampling and sizes come from the model's ComfyUI workflow, not RF recipes."""
-        return {}
-
     def metadata(self, checkpoint):
         if not isinstance(checkpoint, str) or not checkpoint:
             return {}
@@ -667,16 +662,6 @@ class ModelRecommendations:
             else ([], None)
         )
 
-    def recipe(self, checkpoint, samplers, schedulers, *, family=None):
-        details = self.details(checkpoint, samplers, schedulers, family=family)
-        values = details["recommended"] | details["override"]
-        status = details["source"]
-        if not details["recommended"]:
-            status += ": no sampling settings published."
-        if details["override"]:
-            status += " Saved local settings are active."
-        return values, status
-
     def cached_examples(self, metadata, samplers, schedulers):
         """Infer only from a current, exact local variant's cached public version.
 
@@ -713,7 +698,6 @@ class ModelRecommendations:
             entry = data.get(
                 self.identity(checkpoint, metadata), data.get(f"{checkpoint}:local", {})
             )
-        override = {}  # Saved per-model overrides no longer apply to workflows.
         explicit = extract(metadata, samplers, schedulers)
         inferred = {
             key: value
@@ -743,7 +727,6 @@ class ModelRecommendations:
         return dict(
             recommended=recommended,
             fetched=fetched,
-            override=override,
             source=source,
             source_url=url,
             network_cached="recommended" in entry,
@@ -753,93 +736,3 @@ class ModelRecommendations:
             provenance={},
             applicability={},
         )
-
-    def describe(self, checkpoint, options, samplers, schedulers, family_default=True, locale=None):
-        from ruinedfooocus.core.translation_manager import localize
-
-        details = self.details(checkpoint, samplers, schedulers)
-        source = details["source"]
-        url = details["source_url"]
-        if isinstance(url, str):
-            from urllib.parse import urlparse
-
-            parsed = urlparse(url)
-            if url == _QWEN_IMAGE21_WORKFLOW or (
-                parsed.scheme == "https" and parsed.hostname in ("civitai.com", "huggingface.co")
-            ):
-                source = f"[{source}]({url})"
-        lines = [source]
-        if details["override"]:
-            lines += [
-                localize(
-                    "**Your override is active.** Remove saved settings to use network recommendations.",
-                    locale,
-                )
-            ]
-        labels = dict(
-            custom_steps=localize("Steps", locale),
-            cfg="CFG",
-            sampler_name=localize("Sampler", locale),
-            scheduler=localize("Scheduler", locale),
-            clip_skip=localize("Clip skip", locale),
-            sampling_shift=localize("Sampling shift", locale),
-        )
-        if details["network_cached"]:
-            if details["fetched"]:
-                fetched = " · ".join(
-                    f"{labels[key]}: {value}" for key, value in details["fetched"].items()
-                )
-                lines += [localize("**Network settings:** {values}", locale, values=fetched)]
-            else:
-                lines += [
-                    localize(
-                        "**Network settings:** none published in the fetched metadata.", locale
-                    )
-                ]
-        elif url != _QWEN_IMAGE21_WORKFLOW:
-            lines += [
-                localize("**Network settings:** not fetched; using cached model metadata.", locale)
-            ]
-        if self.offline:
-            lines += [localize("Offline mode.", locale)]
-        elif details["status"].startswith("Lookup unavailable"):
-            lines += [localize("Refresh failed; previous settings retained.", locale)]
-        fields = ["custom_steps", "cfg", "sampler_name", "scheduler", "clip_skip"]
-        if "sampling_shift" in options:
-            fields.append("sampling_shift")
-        rows = []
-        for key in fields:
-            origin = (
-                localize("Your override", locale)
-                if key in details["override"]
-                else localize("Network", locale)
-                if key in details["fetched"]
-                else details["source"]
-                if key in details["recommended"]
-                and (url == _QWEN_IMAGE21_WORKFLOW or details.get("native_recipe"))
-                else localize("Cached metadata", locale)
-                if key in details["recommended"]
-                else options["_recipe_baseline"]
-                if options.get("_recipe_baseline")
-                else localize("Family preset", locale)
-                if family_default
-                else localize("App fallback", locale)
-            )
-            rows.append((labels[key], options[key], origin))
-        headings = [
-            localize("Setting", locale),
-            localize("Model default", locale),
-            localize("Source", locale),
-        ]
-        origins = {origin for _, _, origin in rows}
-        if len(origins) == 1:
-            # One shared source reads better as a line than as a repeated column,
-            # which the narrow control panel wraps into a few letters per line.
-            lines.append(f"**{headings[2]}:** {origins.pop()}")
-            headings, rows = headings[:2], [row[:2] for row in rows]
-        table = [
-            "| " + " | ".join(headings) + " |",
-            "|" + "---|" * len(headings),
-            *("| " + " | ".join(str(cell) for cell in row) + " |" for row in rows),
-        ]
-        return "\n\n".join(lines) + "\n\n" + "\n".join(table)

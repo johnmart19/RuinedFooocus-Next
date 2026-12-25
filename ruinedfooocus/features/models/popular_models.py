@@ -21,6 +21,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 import threading
 import time
 
@@ -33,6 +34,8 @@ MAX_THUMBNAIL_BYTES = 4 * 1024 * 1024
 # Chat files above this are impractical on consumer hardware and are not offered.
 MAX_CHAT_BYTES = 24 * 1024**3
 CHAT_QUANTIZATIONS = ("Q4_K_M", "Q5_K_M", "Q4_K_S", "Q6_K", "Q8_0", "Q4_0")
+# Only where none of those fits: these lose some quality.
+SMALL_CHAT_QUANTIZATIONS = ("IQ4_XS", "Q3_K_M", "IQ3_M", "Q3_K_S")
 
 SOURCES = ("Civitai", "Hugging Face", "ComfyUI")
 CATEGORIES = {
@@ -286,8 +289,23 @@ def parse_huggingface(items):
     return entries
 
 
-def choose_chat_file(manifest):
-    """One GGUF from a repository manifest: the first listed quantization that fits."""
+def chat_memory():
+    """Bytes a chat model may take: the graphics card's memory, or on a PC without a
+    usable one the RAM but 4 GB. None while the image runtime is not loaded."""
+    management = sys.modules.get("comfy.model_management")
+    if management is None:
+        return None
+    try:
+        device = management.get_torch_device()
+        total = int(management.get_total_memory(device))
+    except Exception:  # Only a better choice depends on it.
+        return None
+    return max(0, total - 4 * 1024**3) if getattr(device, "type", "") == "cpu" else total
+
+
+def choose_chat_file(manifest, memory=None):
+    """One GGUF from a repository manifest: the first quantization that fits into
+    ``memory`` with its context, else the smallest one (part of it then runs in RAM)."""
     files = []
     for sibling in manifest.get("siblings") or [] if isinstance(manifest, dict) else []:
         name = sibling.get("rfilename") if isinstance(sibling, dict) else None
@@ -304,10 +322,17 @@ def choose_chat_file(manifest):
             and 0 < lfs["size"] <= MAX_CHAT_BYTES
         ):
             files.append((name, lfs["size"], lfs["sha256"].lower()))
-    for wanted in CHAT_QUANTIZATIONS:
-        for name, size, digest in sorted(files):
-            if wanted.lower() in name.lower():
-                return dict(file=name, bytes=size, sha256=digest)
+    listed = [
+        (name, size, digest)
+        for wanted in (*CHAT_QUANTIZATIONS, *(SMALL_CHAT_QUANTIZATIONS if memory else ()))
+        for name, size, digest in sorted(files)
+        if re.search(rf"(?<![a-z0-9]){wanted}(?![a-z0-9])", name, re.I)
+    ]
+    # The same estimate as the chat list shows ("~5 GiB VRAM").
+    fitting = [row for row in listed if not memory or row[1] * 1.2 + 0.5 * 1024**3 <= memory]
+    if listed:
+        name, size, digest = fitting[0] if fitting else min(listed, key=lambda row: row[1])
+        return dict(file=name, bytes=size, sha256=digest)
     # No recognised quantization: do not guess which file is the model.
     return None
 
@@ -831,7 +856,7 @@ def resolve_file(entry, *, manifest=None):
         from ruinedfooocus.features.models.model_sources import huggingface_manifest
 
         manifest = huggingface_manifest(entry["repository"], offline=offline())
-    chosen = choose_chat_file(manifest)
+    chosen = choose_chat_file(manifest, chat_memory())
     if chosen is None:
         raise ValueError(
             "This repository has no single GGUF file in a common quantization and usable size."

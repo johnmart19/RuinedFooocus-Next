@@ -11,6 +11,7 @@ set "RF_PREREQ_CHECK="
 if "%~1"=="" goto run
 if /i "%~1"=="desktop" set "RF_PREREQ_PROFILE=desktop"
 if /i "%~1"=="check" set "RF_PREREQ_CHECK=-Check"
+if /i "%~1"=="-check" set "RF_PREREQ_CHECK=-Check"
 shift
 goto args
 :run

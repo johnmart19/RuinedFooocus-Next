@@ -39,11 +39,7 @@ re_requirement = re.compile(r"\s*([-_a-zA-Z0-9]+)\s*(?:==\s*([-+_.a-zA-Z0-9]+))?
 
 
 def git_clone(url, dir, name, hash=None):
-    from ruinedfooocus.packaging.git_transport import (
-        CLONE_TIMEOUT,
-        FETCH_TIMEOUT,
-        bounded_git_operation,
-    )
+    from ruinedfooocus.packaging.git_transport import bounded_git_operation
 
     repo = None
     try:
@@ -55,7 +51,7 @@ def git_clone(url, dir, name, hash=None):
             repo = pygit2.Repository(dir)
         else:
             Path(dir).parent.mkdir(parents=True, exist_ok=True)
-            print(f"Cloning {name} (up to {CLONE_TIMEOUT} seconds)...", flush=True)
+            print(f"Cloning {name} (this can take some minutes)...", flush=True)
             # An interrupted acquisition must not become the installed checkout.
             with TemporaryDirectory(prefix="rf-git-clone-", dir=Path(dir).parent) as staging:
                 checkout = Path(staging) / "repository"
@@ -77,7 +73,7 @@ def git_clone(url, dir, name, hash=None):
         # A pinned commit already present locally needs no publisher round trip.
         commit = repo.get(hash) if hash else None
         if commit is None:
-            print(f"Checking {name} source (up to {FETCH_TIMEOUT} seconds)...", flush=True)
+            print(f"Checking {name} source...", flush=True)
             bounded_git_operation("fetch", Path(dir), "origin")
             commit = repo.get(hash)
             if commit is None:

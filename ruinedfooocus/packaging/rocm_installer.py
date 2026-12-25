@@ -10,7 +10,7 @@ import json
 import hashlib
 import venv
 from dataclasses import dataclass
-from ruinedfooocus.packaging.runtime_bundles import bundle_for
+from ruinedfooocus.packaging.runtime_bundles import bundle_for, python_bundle_supported
 
 # Targets present in the pinned wheel extras and AMD's release/development matrix.
 # Artifact eligibility is not hardware/driver qualification of every platform.
@@ -283,7 +283,19 @@ def automatic_rocm_plan(os_platform, selected_platform, force=False):
             if not targets:
                 return None
     explicit = force or override == target_platform
-    targets = targets or detect_rocm_targets(os_platform)
+    if python_bundle_supported(target_platform) is False:
+        text = "AMD's PyTorch needs Python 3.11 to 3.14"
+        if explicit:
+            raise RuntimeError(f"{text}. Install one, delete the venv folder and start again.")
+        print(f"{text}: the AMD GPU is not used.")
+        return None
+    try:
+        targets = targets or detect_rocm_targets(os_platform)
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
+        if explicit:
+            raise
+        print(f"The AMD GPU's type could not be read ({error}).")
+        return None
     if not targets:
         if explicit:
             raise RuntimeError(

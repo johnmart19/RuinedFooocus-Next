@@ -81,6 +81,8 @@ class RuntimeCandidate:
     opt_in: bool = False
     platform: str | None = None
     recipe_id: str | None = None
+    # Nobody listed this GPU, system or driver: install, then check that it works.
+    trial: bool = False
 
 
 def _machine_name(machine):
@@ -247,7 +249,7 @@ def capability_decision(target, candidate, adapters=None):
     Auto selection requires qualification; explicit activation may verify an
     eligible installed route without claiming prior workload qualification.
     """
-    rejected, unknown = [], []
+    rejected, unknown, notes = [], [], []
     backend, route = _route_identity(candidate)
     if (
         candidate.operation == "image"
@@ -304,6 +306,8 @@ def capability_decision(target, candidate, adapters=None):
         ):
             if value is False:
                 rejected.append(f"{label} is unsupported by this route")
+            elif value is None and candidate.trial:
+                notes.append(f"{label} is checked after the installation")
             elif value is not True:
                 unknown.append(f"{label} compatibility has not been verified")
     if candidate.native_payload is False:
@@ -329,7 +333,7 @@ def capability_decision(target, candidate, adapters=None):
         and candidate.evidence_current is True
         and (candidate.device_kind == "cpu" or candidate.device_visible is True)
     )
-    reasons = rejected + unknown
+    reasons = rejected + unknown + notes
     if eligible and not candidate.installed:
         reasons.append("Compatible runtime is not installed")
     elif eligible and candidate.evidence_current is not True:
@@ -453,6 +457,10 @@ def select_capability(
     )
 
 
+class GpuUnusable(RuntimeError):
+    """PyTorch's packages are intact, but its GPU does not work (card or driver)."""
+
+
 def _read_installed_torch(backend="rocm"):
     from packaging.requirements import Requirement
     from packaging.utils import canonicalize_name
@@ -472,6 +480,8 @@ def _read_installed_torch(backend="rocm"):
         if backend == "cpu"
         else torch.version.hip
         if backend == "rocm"
+        else getattr(torch.version, "xpu", None)
+        if backend == "xpu"
         else torch.version.cuda
     )
     if not runtime:
@@ -481,6 +491,13 @@ def _read_installed_torch(backend="rocm"):
             raise RuntimeError("CPU kernel check failed.")
     if backend == "cuda" and not torch.cuda.is_available():
         return None
+    if backend == "xpu":
+        if not torch.xpu.is_available():
+            return None
+        x = torch.ones((16, 16), device="xpu")
+        if (x @ x)[0, 0].item() != 16:
+            raise RuntimeError("XPU kernel check failed.")
+        runtime = str(runtime)
     # ROCm without a visible GPU (hidden devices, a CPU session) keeps its package
     # validation: that is not evidence of a broken install worth repairing.
     if backend == "cuda" or (backend == "rocm" and torch.cuda.is_available()):
@@ -520,7 +537,7 @@ def _read_installed_torch(backend="rocm"):
 # Validated bundles of this process, by the identity of the packages they describe.
 _PROBED = {}
 # A CUDA probe also exercises the driver, which can change without the packages.
-_REMEMBERED_BACKENDS = ("rocm", "cpu")
+_REMEMBERED_BACKENDS = ("rocm", "xpu", "cpu")
 
 
 def _bundle_identity(backend):
@@ -630,6 +647,34 @@ def _run_torch_probe(backend):
         ) from error
 
 
+def torch_packages_work():
+    """Whether the installed torch and torchvision load and calculate without a GPU.
+    Tells a damaged install from a GPU or driver that does not work with a good one."""
+    try:
+        return _run_torch_probe("cpu") is not None
+    except RuntimeError:
+        return False
+
+
+def _last_line(error):
+    lines = [line.strip() for line in str(error).splitlines() if line.strip()]
+    return lines[-1][:300] if lines else "no message"
+
+
+def inspect_installed_xpu():
+    """The installed Intel XPU PyTorch when it sees a GPU, else None."""
+    try:
+        return _probe_installed_torch("xpu")
+    except RuntimeError as error:
+        if not torch_packages_work():
+            print("Installed XPU packages need repair; checking installation requirements.")
+            return None
+        raise GpuUnusable(
+            f"PyTorch XPU does not work with this GPU or its driver ({_last_line(error)}). "
+            "Update the Intel graphics driver and start again"
+        ) from error
+
+
 def inspect_installed_cpu():
     try:
         return _probe_installed_torch("cpu")
@@ -672,12 +717,15 @@ def inspect_installed_rocm(os_platform, repair=False):
     try:
         return _probe_installed_torch("rocm")
     except RuntimeError as error:
-        if repair:
+        # An install that was cut off leaves torch without torchvision or with damaged
+        # files: installing again completes it. Intact packages are not replaced.
+        if repair or not torch_packages_work():
             print("Installed ROCm packages need repair; checking AMD installation requirements.")
             return None
-        raise RuntimeError(
-            "Cannot validate the installed ROCm bundle. Repair torch/torchvision; "
-            "RuinedFooocus has not replaced them.\n" + str(error)
+        raise GpuUnusable(
+            f"PyTorch ROCm does not work with this GPU or its driver ({_last_line(error)}). "
+            "Update AMD Software and start again; --repair (in the desktop app: Repair and "
+            "restart) installs the packages again"
         ) from error
 
 

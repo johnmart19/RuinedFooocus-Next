@@ -39,13 +39,17 @@ and XPU bundles. The `rocm` selector sdist is pinned by SHA-256
 `1ed367cf6fcaeb183ac2cb930605320c6486888881b7d523c998f521f328f027`. AMD's
 [10.2 matrix](https://rocm.docs.amd.com/en/docs-10.2.0/compatibility/compatibility-matrix.html)
 lists Windows 11 25H2 with AMD Software 26.11.2, whose driver-store version on an
-RX 7900 XTX is `32.0.32029.2010`; Windows acquisition refuses older 32.x drivers with
-the reason. AMD warns that PyTorch and llama.cpp on Ryzen APUs under WSL2 can fail with
+RX 7900 XTX is `32.0.32029.2010`; an older Windows or driver means the CPU, with
+the reason. RX 5000 and 6000 are not listed there but their kernels are in the wheels, so an
+automatic start installs and checks them (`packaging/gpu_route.py`). AMD warns that PyTorch and llama.cpp on Ryzen APUs under WSL2 can fail with
 an illegal memory access on 10.2, so RF suggests running natively there.
 
 After installation, the installed-Torch check runs a small GPU matmul and a torchvision
 NMS when a GPU is visible (on an RX 7900 XTX it reports HIP `7.17.26434`). With the GPU
-hidden it passes without GPU work, so a working install is never flagged for repair.
+hidden it passes without GPU work, so a working install is never flagged for repair. When
+the check fails but Torch works on the CPU, the packages are kept and images run on the CPU
+until the driver works; when Torch does not load either, the next online start installs the
+packages again.
 
 - **Image Torch:** its installed `torch/_rocm_init.py` calls the native
   `rocm_sdk.initialize_process` with a check for its own ROCm version and absolute-path library

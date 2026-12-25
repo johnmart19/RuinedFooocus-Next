@@ -5,6 +5,14 @@ name: Dependency wheels
 # and that no exact pin names a yanked release. See tools/check_wheels.py.
 
 on:
+  push:
+    branches: [main, tauri]
+    paths:
+      - requirements_versions.txt
+      - requirements_api_versions.txt
+      - pip/modules.txt
+      - tools/check_wheels.py
+      - .github/workflows/dependency-wheels.yml
   pull_request:
     paths:
       - requirements_versions.txt

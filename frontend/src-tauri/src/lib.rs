@@ -138,22 +138,20 @@ impl BackendProcessManager {
         }
         self.emit_status(&app);
 
+        let mut copy_error = None;
         let found = find_repo_root(&app).or_else(|| {
             // An installed app (MSI, setup.exe, .deb, AppImage) carries RF itself.
             self.push_log(&app, "Preparing the bundled RuinedFooocus files...".into());
             match installed_root(&app) {
                 Ok(root) => root,
                 Err(error) => {
-                    self.push_log(
-                        &app,
-                        format!("Could not prepare the bundled files: {error}"),
-                    );
+                    copy_error = Some(format!("Could not prepare the bundled files: {error}"));
                     None
                 }
             }
         });
         let Some(root) = found else {
-            let msg = "Could not find the RuinedFooocus folder. Choose the folder that contains launch.py.".to_string();
+            let msg = copy_error.unwrap_or_else(|| "Could not find the RuinedFooocus folder. Choose the folder that contains launch.py.".to_string());
             {
                 let mut state = self.inner.lock().unwrap();
                 state.info.status = "error".into();
@@ -593,15 +591,38 @@ fn installed_root(app: &AppHandle) -> Result<Option<PathBuf>, String> {
         .app_local_data_dir()
         .map_err(|e| e.to_string())?
         .join("RuinedFooocus");
-    let stamp = |dir: &Path| std::fs::read_to_string(dir.join("PAYLOAD_VERSION")).ok();
-    if stamp(&payload) != stamp(&target) || !target.join("launch.py").is_file() {
-        // Old code goes; user data (venv, python packages, models, outputs,
-        // settings) is never in the payload, so copying over keeps it.
-        let _ = std::fs::remove_dir_all(target.join("ruinedfooocus"));
-        clear_bundled_packages(&payload, &target);
-        copy_tree(&payload, &target).map_err(|e| e.to_string())?;
-    }
+    refresh_payload(&payload, &target).map_err(|e| {
+        format!(
+            "{e} ({}). Check free disk space and start RuinedFooocus again.",
+            target.display()
+        )
+    })?;
     Ok(Some(target))
+}
+
+const PAYLOAD_STAMP: &str = "PAYLOAD_VERSION";
+
+/// Copy the payload when the target has another version. The stamp goes first and comes
+/// back last: a copy that was cut off (closed app, power cut, full disk) starts again.
+fn refresh_payload(payload: &Path, target: &Path) -> std::io::Result<()> {
+    let stamp = |dir: &Path| std::fs::read_to_string(dir.join(PAYLOAD_STAMP)).ok();
+    let version = stamp(payload);
+    if version == stamp(target) && target.join("launch.py").is_file() {
+        return Ok(());
+    }
+    match std::fs::remove_file(target.join(PAYLOAD_STAMP)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    // Old code goes; user data (venv, python packages, models, outputs,
+    // settings) is never in the payload, so copying over keeps it.
+    let _ = std::fs::remove_dir_all(target.join("ruinedfooocus"));
+    clear_bundled_packages(payload, target);
+    copy_tree(payload, target)?;
+    if let Some(version) = version {
+        std::fs::write(target.join(PAYLOAD_STAMP), version)?;
+    }
+    Ok(())
 }
 
 /// Packages the payload ships in the bundled Python (pip) may have been upgraded
@@ -643,6 +664,9 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(to)?;
     for entry in std::fs::read_dir(from)? {
         let entry = entry?;
+        if entry.file_name() == PAYLOAD_STAMP {
+            continue; // Written by `refresh_payload` once everything is there.
+        }
         let dest = to.join(entry.file_name());
         if entry.file_type()?.is_dir() {
             copy_tree(&entry.path(), &dest)?;
@@ -668,13 +692,13 @@ fn ensure_venv(root: &Path) -> Result<(), String> {
     {
         return Ok(());
     }
-    // A fresh clone: make its venv with a real Python 3.10+ (on Windows a bare
+    // A fresh clone: make its venv with a real Python 3.10 to 3.14 (on Windows a bare
     // `python` may be the Microsoft Store placeholder, which this check skips).
     let Some((program, prefix)) = system_python() else {
         return Err(if windows {
-            "Python 3.10 or newer was not found. Install it from https://www.python.org/downloads/windows/ and restart RuinedFooocus.".into()
+            "No Python from 3.10 to 3.14 was found. Install Python 3.13 from https://www.python.org/downloads/windows/ and restart RuinedFooocus.".into()
         } else {
-            "Python 3.10 or newer was not found. Install python3 and python3-venv, then restart."
+            "No Python from 3.10 to 3.14 was found. Install python3 (for example 3.13) and python3-venv, then restart."
                 .into()
         });
     };
@@ -695,11 +719,16 @@ fn ensure_venv(root: &Path) -> Result<(), String> {
     }
 }
 
-/// A system Python 3.10+ as (program, leading arguments), checked by running it.
+/// The versions PyTorch and ONNX Runtime publish packages for, the preferred one first.
+const PYTHON_VERSIONS: [&str; 5] = ["3.13", "3.12", "3.14", "3.11", "3.10"];
+
+/// A system Python 3.10 to 3.14 as (program, leading arguments), checked by running it.
 fn system_python() -> Option<(PathBuf, Vec<String>)> {
     let mut candidates: Vec<(PathBuf, Vec<String>)> = Vec::new();
     if cfg!(windows) {
-        candidates.push((PathBuf::from("py"), vec!["-3".into()]));
+        for version in PYTHON_VERSIONS {
+            candidates.push((PathBuf::from("py"), vec![format!("-{version}")]));
+        }
         candidates.push((PathBuf::from("python"), vec![]));
         // python.org's per-user and all-users installs, newest first.
         let mut installed: Vec<PathBuf> = Vec::new();
@@ -726,11 +755,17 @@ fn system_python() -> Option<(PathBuf, Vec<String>)> {
     } else {
         candidates.push((PathBuf::from("python3"), vec![]));
         candidates.push((PathBuf::from("python"), vec![]));
+        for version in PYTHON_VERSIONS {
+            candidates.push((PathBuf::from(format!("python{version}")), vec![]));
+        }
     }
     candidates.into_iter().find(|(program, prefix)| {
         let mut cmd = Command::new(program);
         cmd.args(prefix)
-            .args(["-c", "import sys; sys.exit(sys.version_info < (3, 10))"])
+            .args([
+                "-c",
+                "import sys; sys.exit(not (3, 10) <= sys.version_info[:2] <= (3, 14))",
+            ])
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         hide_window(&mut cmd);
@@ -1101,6 +1136,41 @@ mod tests {
         assert!(python.starts_with(&dir), "{}", python.display());
         assert!(python.is_file());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A first copy that was cut off is done again, and user data stays.
+    #[test]
+    fn an_interrupted_payload_copy_starts_again() {
+        let dir = temp_dir("payload");
+        let (payload, target) = (dir.join("payload"), dir.join("target"));
+        for (file, text) in [
+            ("PAYLOAD_VERSION", "v2\n"),
+            ("launch.py", "new"),
+            ("ruinedfooocus/a.py", "new"),
+        ] {
+            let path = payload.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        // A folder where the file belongs makes the copy fail half way.
+        std::fs::create_dir_all(target.join("launch.py")).unwrap();
+        std::fs::create_dir_all(target.join("outputs")).unwrap();
+        std::fs::write(target.join("PAYLOAD_VERSION"), "v1\n").unwrap();
+        assert!(refresh_payload(&payload, &target).is_err());
+        assert!(!target.join("PAYLOAD_VERSION").exists());
+
+        std::fs::remove_dir(target.join("launch.py")).unwrap();
+        refresh_payload(&payload, &target).unwrap();
+        let read = |file: &str| std::fs::read_to_string(target.join(file)).unwrap();
+        assert_eq!(read("PAYLOAD_VERSION"), "v2\n");
+        assert_eq!(read("ruinedfooocus/a.py"), "new");
+        assert!(target.join("outputs").is_dir());
+
+        // The same version again: nothing is copied.
+        std::fs::write(target.join("launch.py"), "kept").unwrap();
+        refresh_payload(&payload, &target).unwrap();
+        assert_eq!(read("launch.py"), "kept");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     fn temp_dir(name: &str) -> PathBuf {

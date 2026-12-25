@@ -21,6 +21,8 @@ _gpus = None
 _gpu_scan_state = "unknown"
 # Windows host query used from WSL, where lspci shows only the virtual adapter.
 _HOST_QUERY = (
+    # Adapter names can be in the PC's language; its console code page would garble them.
+    "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
     "Get-CimInstance Win32_VideoController | Select-Object Name,PNPDeviceID | ConvertTo-Json"
 )
 _WINDOWS_POWERSHELL = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -39,7 +41,8 @@ def _windows_gpu_names():
         result = subprocess.run(
             [executable, "-NoProfile", "-NonInteractive", "-Command", _HOST_QUERY],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=15,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -183,7 +186,8 @@ def wsl_host_gpus():
         result = subprocess.run(
             [executable, "-NoProfile", "-NonInteractive", "-Command", _HOST_QUERY],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=15,
         )
     except (OSError, subprocess.TimeoutExpired):
