@@ -367,7 +367,8 @@ def other_sides(front, figure, run_graph, stage, back=None):
     close, shape = cropped(front.convert("RGB"), figure, 0.05)
     drawn, shapes = {"front": close}, {"front": shape}
     if back is not None:
-        drawn["back"], shapes["back"] = _at_size_of(*back, close.size, shape)
+        picture, outline = back
+        drawn["back"], shapes["back"] = _at_size_of(picture, outline, close.size, shape)
     for name, words in OTHER_SIDES.items():
         if name in drawn:
             continue

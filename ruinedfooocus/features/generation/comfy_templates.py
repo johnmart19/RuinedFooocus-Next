@@ -5533,13 +5533,48 @@ def _use_places(prompt, model_key, loras, places, texts=()):
     return rest
 
 
+def _file_key(name):
+    return str(name or "").replace("\\", "/").rsplit("/", 1)[-1].casefold()
+
+
+def turbo_by_lora(template_id, loras, data):
+    """Switch the workflow's Turbo mode on when its speed LoRA was chosen by hand. With the
+    usual 30 steps and CFG 4 that LoRA burns the picture and the prompt is lost. A low CFG
+    of the user's own says that they know, and leaves everything as it is."""
+    if not loras or float(data.get("cfg") or 9) <= 1.5:
+        return
+    chosen = (data.get(OPTIONS_KEY) or {}).get(template_id) or {}
+    if few_step_mode(template_id, chosen):
+        return
+    fast = speed_lora(template_id)
+    if fast is None or not any(_file_key(lora.get("name")) == _file_key(fast) for lora in loras):
+        return
+    switches = {
+        option["name"]: True
+        for option in options(template_id)
+        if option["kind"] == "BOOLEAN" and FEW_STEPS.search(str(option["label"]))
+    }
+    if switches:
+        print(f"{fast} is this workflow's speed LoRA: Turbo mode is on, with its steps and CFG.")
+        data[OPTIONS_KEY] = {
+            **(data.get(OPTIONS_KEY) or {}),
+            template_id: {**chosen, **switches},
+        }
+
+
 def _without_loaded(prompt, loras):
     """The chosen LoRAs without the one the workflow's Turbo mode already loads: picked
-    by hand as well, it would apply twice and overcook the picture."""
-
-    def key(name):
-        return str(name or "").replace("\\", "/").rsplit("/", 1)[-1].casefold()
-
+    by hand as well, it would apply twice and overcook the picture. Its strength counts."""
+    key = _file_key
+    for lora in loras or ():
+        for node in prompt.values():
+            name = str(node["inputs"].get("lora_name") or "")
+            if (
+                FEW_STEPS.search(name)
+                and key(name) == key(lora.get("name"))
+                and isinstance(node["inputs"].get("strength_model"), (int, float))
+            ):
+                node["inputs"]["strength_model"] = float(lora.get("weight", 1.0))
     loaded = {
         key(node["inputs"].get("lora_name"))
         for node in prompt.values()
@@ -7517,6 +7552,8 @@ class pipeline:
             # The worker's request, not select's copy: staging, binding and the saved
             # settings all read it.
             gen_data[MEDIA_KEY] = kind
+        else:
+            turbo_by_lora(self.template_id, self.loras, gen_data)
         if kind == "3d":
             from ruinedfooocus.features.generation import mesh_picture
 

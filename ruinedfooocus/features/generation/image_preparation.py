@@ -920,6 +920,10 @@ def _effective_plan(data):
     return get_effective_image_plan(data)
 
 
+class MissingComponent(FileNotFoundError, ValueError):
+    """Also a ValueError: the page gets the reason, not "Internal Server Error"."""
+
+
 def _plan_component_assets(data, manager, existing):
     plan = _effective_plan(data)
     if plan is None:
@@ -933,7 +937,7 @@ def _plan_component_assets(data, manager, existing):
         if row.embedded or row.category == "operation":
             continue
         if row.path is None:
-            raise FileNotFoundError(
+            raise MissingComponent(
                 f"Image component {row.key} has no selected file. Choose the required component."
             )
         path = Path(row.path).resolve()
@@ -944,7 +948,7 @@ def _plan_component_assets(data, manager, existing):
             and not row.download_key
             and (row.acquisition is not None or not path.is_file())
         ):
-            raise FileNotFoundError(
+            raise MissingComponent(
                 f"Image component {row.key} is missing: {row.filename}. Install it locally or reset this role to Automatic."
             )
         if row.catalogue_identity is not None:

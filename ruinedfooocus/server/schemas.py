@@ -42,6 +42,16 @@ class StartupAssistantRequest(BaseModel):
 
 
 class LoraSelection(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def _weight(cls, values):
+        # Other programs and RF's saved settings say "weight": it was ignored, and the LoRA
+        # ran at full strength.
+        if isinstance(values, dict) and "weight" in values and "strength" not in values:
+            values = {**values, "strength": values["weight"]}
+            values.pop("weight")
+        return values
+
     name: str
     strength: float = 1.0
     # Several characters in one picture: the LoRA acts only on its part of it, with

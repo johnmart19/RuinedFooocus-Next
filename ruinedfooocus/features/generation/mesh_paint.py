@@ -253,7 +253,8 @@ def agreeing(own, camera, picture, inside, limit):
     import cv2
 
     size = (LOOK, LOOK)
-    guess, known, room, facing = _look(*own, camera)
+    points, colours = own
+    guess, known, room, facing = _look(points, colours, camera)
     drawn = cv2.resize(picture, size, interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     known &= cv2.resize(inside.astype(np.uint8), size) > 0
     if known.sum() < 1000:
@@ -284,7 +285,8 @@ def agreeing(own, camera, picture, inside, limit):
     # No lonely patches: a scrap of the picture on a plain side looks like a stain.
     kept = cv2.morphologyEx((1 - other) * known, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
     _count, patch, about, _middle = cv2.connectedComponentsWithStats(kept, connectivity=4)
-    kept = np.uint8(about[:, cv2.CC_STAT_AREA] > LONELY)[patch] * kept
+    large = (np.asarray(about)[:, cv2.CC_STAT_AREA] > LONELY).astype(np.uint8)
+    kept = large[np.asarray(patch, np.int64)] * kept
     kept = np.where(known, kept, 1)
     same = cv2.GaussianBlur(kept.astype(np.float32), (0, 0), 1.5)
     whole = cv2.resize(same, inside.shape[::-1], interpolation=cv2.INTER_LINEAR) * inside
