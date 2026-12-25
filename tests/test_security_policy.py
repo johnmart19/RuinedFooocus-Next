@@ -50,6 +50,40 @@ class ApiKeyTests(unittest.TestCase):
         used.assert_not_called()
 
 
+class DesktopPictureTests(unittest.TestCase):
+    def test_the_apps_pictures_load_and_another_pages_do_not(self):
+        from starlette.requests import HTTPConnection
+
+        from ruinedfooocus.integrations.web_access import foreign_page
+
+        def refused(query="", token="secret"):
+            # What WebView2 sends for <img>: another site, no origin, no header of ours.
+            state = SimpleNamespace(session_token=token, auth=None, guest=False)
+            headers = {
+                "host": "127.0.0.1:7865",
+                "sec-fetch-site": "cross-site",
+                "sec-fetch-mode": "no-cors",
+                "sec-fetch-dest": "image",
+            }
+            scope = {
+                "type": "http",
+                "method": "GET",
+                "scheme": "http",
+                "path": "/api/v1/media/file",
+                "query_string": query.encode(),
+                "headers": [(k.encode(), v.encode()) for k, v in headers.items()],
+                "client": ("127.0.0.1", 5000),
+                "server": ("127.0.0.1", 7865),
+                "app": SimpleNamespace(state=state),
+            }
+            return foreign_page(HTTPConnection(scope))
+
+        self.assertEqual(refused("path=a.png&token=secret"), "")
+        self.assertTrue(refused("path=a.png&token=guess"))
+        self.assertTrue(refused("path=a.png"))
+        self.assertTrue(refused("path=a.png&token=", token=""))
+
+
 class ThrottleTests(unittest.TestCase):
     def test_five_failures_make_an_address_wait(self):
         throttle = policy.LoginThrottle()

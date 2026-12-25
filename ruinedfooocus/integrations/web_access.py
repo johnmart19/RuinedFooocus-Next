@@ -134,6 +134,14 @@ UNKNOWN_NAME = (
 )
 
 
+def _has_session_token(connection) -> bool:
+    """Whether the request carries the desktop app's own token, which no web page knows. The
+    app's pictures and videos come "cross-site" without an origin: only the token tells."""
+    expected = getattr(connection.app.state, "session_token", None)
+    given = connection.headers.get("x-rf-token") or connection.query_params.get("token")
+    return bool(expected and given and same_text(given, expected))
+
+
 def foreign_page(connection) -> str:
     """Why this request is refused, or "": another web site's page must not use RF. A browser
     adds where a request comes from, and lets every page send to 127.0.0.1. Programs (API,
@@ -143,7 +151,7 @@ def foreign_page(connection) -> str:
     headers, scope = connection.headers, connection.scope
     if scope["path"].startswith("/v1/images/") and scope.get("method") in ("GET", "HEAD"):
         return ""  # A result's link: its token is the secret, and other pages may show it.
-    if has_api_key(connection):
+    if has_api_key(connection) or _has_session_token(connection):
         return ""
     host = connection.url.hostname or ""
     if not _known_name(host) and not ui_login_required(connection):
