@@ -331,6 +331,13 @@ def prepare_environment(skip_install=False):
             or (args.openvino_image and not openvino_version())
             or (args.api and not requirements_met("requirements_api_versions.txt"))
         )
+        if needs_packages and preserve and not (args.openvino_image and not openvino_version()):
+            from ruinedfooocus.packaging.package_plan import update_outdated
+
+            files = (base_file, modules_file, "requirements_api_versions.txt")
+            needs_packages = not (
+                update_outdated(files, installed_torch) and all(map(requirements_met, files[:2]))
+            )
         if needs_packages:
             commands = (
                 preserved_torch_commands(installed_torch)

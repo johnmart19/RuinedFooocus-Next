@@ -175,6 +175,14 @@ def _requirement_met(requirement, checked):
     return True
 
 
+def requirement_is_met(requirement):
+    """Whether one requirement and everything it needs is installed."""
+    try:
+        return _requirement_met(requirement, set())
+    except (InvalidRequirement, importlib.metadata.PackageNotFoundError, ValueError):
+        return False
+
+
 def requirements_met(requirements_file):
     """Check applicable PEP 508 requirements and their installed extra closure."""
     checked = set()

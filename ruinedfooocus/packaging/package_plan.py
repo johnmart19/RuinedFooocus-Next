@@ -374,6 +374,130 @@ def resolve_packages(
         return artifacts_from_report(json.loads(report.read_text(encoding="utf-8")), requirements)
 
 
+def _download(artifacts, root, interpreter, runner):
+    """Fetch the hash-locked wheels into ``root``; the command that installs exactly them."""
+    locked = root / "locked.txt"
+    locked.write_text(
+        "\n".join(f"{item.name} @ {item.source} --hash=sha256:{item.sha256}" for item in artifacts)
+        + "\n",
+        encoding="utf-8",
+    )
+    wheels = root / "wheels"
+    try:
+        runner(
+            [
+                interpreter,
+                "-m",
+                "pip",
+                "download",
+                "--require-hashes",
+                "--no-deps",
+                "--only-binary=:all:",
+                "--dest",
+                str(wheels),
+                "-r",
+                str(locked),
+            ],
+            check=True,
+        )
+    except subprocess.CalledProcessError as error:
+        raise InstallError(_DOWNLOAD_FAILED) from error
+    # Use local artifact paths so installation cannot consult a mutable index.
+    local = root / "local.txt"
+    local.write_text(
+        "\n".join(
+            f"{item.name} @ {(wheels / item.filename).as_uri()} --hash=sha256:{item.sha256}"
+            for item in artifacts
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return [
+        interpreter,
+        "-m",
+        "pip",
+        "install",
+        "--no-index",
+        "--no-deps",
+        "--require-hashes",
+        "-r",
+        str(local),
+    ]
+
+
+def _of_the_graphics_card(name):
+    """A package of the PyTorch build: several GB, and chosen for this PC's graphics card."""
+    name = canonicalize_name(name)
+    return name in ("rocm", "torch", "torchvision", "torchaudio") or name.startswith(
+        ("rocm-", "amd-torch", "nvidia-", "pytorch-triton", "triton")
+    )
+
+
+def _pip_problems(runner):
+    result = runner(
+        [sys.executable, "-m", "pip", "check"], check=False, capture_output=True, text=True
+    )
+    return {line.strip() for line in (result.stdout or "").splitlines() if line.strip()}
+
+
+def update_outdated(files, installed, *, runner=None):
+    """Install only what is missing or outdated in the requirement ``files`` (ComfyUI's
+    first), and say whether that was enough. One new version of a small library otherwise
+    planned and fetched everything again, PyTorch and ROCm with it. Whatever touches those,
+    or does not work out, is left to the full plan."""
+    from ruinedfooocus.packaging.install_lock import installation_lock
+    from ruinedfooocus.packaging.launch_util import requirement_is_met
+
+    runner = subprocess.run if runner is None else runner
+    core, *others = (
+        read_layer(file, identity="update", source="RuinedFooocus", revision="", license="")
+        for file in files
+    )
+    lines = [*core.requirements]
+    for layer in others:
+        lines += defer_to_core(core, layer).requirements
+    wanted = [r for r in map(Requirement, lines) if not r.marker or r.marker.evaluate()]
+    outdated = [r for r in wanted if not requirement_is_met(r)]
+    if not outdated or any(r.url or _of_the_graphics_card(r.name) for r in outdated):
+        return False
+    limits = [f"{r.name}{r.specifier}" for r in wanted if r.specifier and not r.url]
+    limits += [f"{name}=={version}" for name, version in installed["versions"].items()]
+    with TemporaryDirectory(prefix="rf-package-update-") as temporary:
+        root = Path(temporary)
+        (root / "wanted.txt").write_text("\n".join(map(str, outdated)), encoding="utf-8")
+        (root / "limits.txt").write_text("\n".join(limits), encoding="utf-8")
+        command = [sys.executable, "-m", "pip", "install", "--dry-run", "--only-binary=:all:"]
+        command += ["--report", str(root / "report.json"), "-r", str(root / "wanted.txt")]
+        command += [
+            "--constraint",
+            str(root / "limits.txt"),
+            "--index-url",
+            "https://pypi.org/simple",
+        ]
+        try:
+            runner(command, check=True)
+            report = json.loads((root / "report.json").read_text(encoding="utf-8"))
+            artifacts = artifacts_from_report(report, [str(r) for r in outdated])
+            loaded = {canonicalize_name(name) for name in ("torch", "onnxruntime", "numpy")}
+            if not artifacts or any(
+                _of_the_graphics_card(item.name)
+                or len(item.sha256) != 64
+                or (canonicalize_name(item.name) in loaded and item.name in sys.modules)
+                for item in artifacts
+            ):
+                return False
+            names = ", ".join(f"{item.name} {item.version}" for item in artifacts)
+            print(f"Updating only: {names}", flush=True)
+            before = _pip_problems(runner)
+            with installation_lock(Path(sys.prefix).resolve()):
+                runner(_download(artifacts, root, sys.executable, runner), check=True)
+        except (subprocess.CalledProcessError, InstallError, OSError, ValueError) as error:
+            print(f"The small update did not work out ({type(error).__name__}): full check.")
+            return False
+    importlib.invalidate_caches()
+    return not _pip_problems(runner) - before
+
+
 def execute_plan(plan, digest, *, runner=None, force=False, interpreter=None):
     """Acquire hash-locked wheels before mutation, then install the same closure.
 
@@ -449,57 +573,7 @@ def execute_plan(plan, digest, *, runner=None, force=False, interpreter=None):
         installation_lock(plan.environment),
         TemporaryDirectory(prefix="rf-packages-") as temporary,
     ):
-        root = Path(temporary)
-        locked = root / "locked.txt"
-        locked.write_text(
-            "\n".join(
-                f"{item.name} @ {item.source} --hash=sha256:{item.sha256}"
-                for item in plan.artifacts
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-        wheels = root / "wheels"
-        try:
-            runner(
-                [
-                    interpreter,
-                    "-m",
-                    "pip",
-                    "download",
-                    "--require-hashes",
-                    "--no-deps",
-                    "--only-binary=:all:",
-                    "--dest",
-                    str(wheels),
-                    "-r",
-                    str(locked),
-                ],
-                check=True,
-            )
-        except subprocess.CalledProcessError as error:
-            raise InstallError(_DOWNLOAD_FAILED) from error
-        # Use local artifact paths so installation cannot consult a mutable index.
-        local = root / "local.txt"
-        local.write_text(
-            "\n".join(
-                f"{item.name} @ {(wheels / item.filename).as_uri()} --hash=sha256:{item.sha256}"
-                for item in plan.artifacts
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-        command = [
-            interpreter,
-            "-m",
-            "pip",
-            "install",
-            "--no-index",
-            "--no-deps",
-            "--require-hashes",
-            "-r",
-            str(local),
-        ]
+        command = _download(plan.artifacts, Path(temporary), interpreter, runner)
         if force:
             command.append("--force-reinstall")
         check_imports()

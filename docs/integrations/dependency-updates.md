@@ -48,6 +48,11 @@ Windows and Linux, and it does not resolve the whole set together with ComfyUI
 or Torch; the startup package plan does that, so validate a proposal before
 merging.
 
+At an online start with new pins, RF installs only the outdated packages (`update_outdated`
+in `packaging/package_plan.py`), hash-locked, with PyTorch and the ROCm or CUDA packages held
+at their installed versions. A change that touches those, or that breaks another package,
+goes through the full package plan, which fetches the whole closure.
+
 ## Groups and exclusions
 
 Each Python track groups packages that must move together, then puts the
