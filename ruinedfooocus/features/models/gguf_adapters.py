@@ -13,9 +13,6 @@ from ruinedfooocus.features.models.model_identity import file_signature
 @dataclass(frozen=True)
 class GgufLora:
     signature: tuple
-    architecture: str | None
-    target_count: int
-    factor_types: tuple[int, ...]
 
 
 def inspect_gguf_lora(path):
@@ -36,7 +33,7 @@ def inspect_gguf_lora(path):
 def _inspect(path, signature):
     from gguf import GGMLQuantizationType as Q
 
-    header, architecture = read_gguf_header(path, include_storage=True)
+    header, _architecture = read_gguf_header(path, include_storage=True)
     metadata = header.get("__metadata__", {})
     if metadata.get("general.type") != "adapter":
         raise ValueError("GGUF file is not an adapter (general.type must be 'adapter').")
@@ -46,7 +43,7 @@ def _inspect(path, signature):
     if alpha is not None and not math.isfinite(alpha):
         raise ValueError("GGUF LoRA alpha must be finite.")
     supported = {int(kind) for kind in (Q.F32, Q.F16, Q.BF16, Q.Q8_0)}
-    pairs, targets, types = {}, {}, set()
+    pairs, targets = {}, {}
     for name, entry in header.items():
         if name == "__metadata__":
             continue
@@ -68,13 +65,12 @@ def _inspect(path, signature):
         if len(shape) != 2 or shape != entry["shape"]:
             raise ValueError("GGUF LoRA factors must use their stored 2-D shape.")
         pair[factor] = tuple(shape)
-        types.add(kind)
     if not pairs:
         raise ValueError("GGUF LoRA contains no factor tensors.")
     for pair in pairs.values():
         if set(pair) != {"a", "b"} or pair["a"][0] != pair["b"][1]:
             raise ValueError("GGUF LoRA needs paired factors with matching rank dimensions.")
-    return GgufLora(signature, architecture, len(pairs), tuple(sorted(types)))
+    return GgufLora(signature)
 
 
 def discover_image_loras(roots):

@@ -1,5 +1,3 @@
-from ruinedfooocus.core.paths import asset_path
-
 """Decode model artwork before publishing a bounded static thumbnail."""
 
 import io
@@ -9,6 +7,8 @@ import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
+
+from ruinedfooocus.core.paths import asset_path
 
 SUFFIXES = (".gif", ".jpeg", ".jpg", ".png", ".webp")
 VIDEO_SUFFIXES = (".mp4", ".webm")

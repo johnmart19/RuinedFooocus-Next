@@ -1,4 +1,4 @@
-"""Pinned mask bodies following input devices; native SciPy grow remains on CPU."""
+"""Pinned mask bodies following input devices."""
 
 import ast
 import __future__
@@ -33,15 +33,13 @@ def operations(signatures):
     from types import SimpleNamespace as NS
 
     import numpy as np
-    import scipy.ndimage
     import torch
 
     if source_signatures() != signatures:
         raise ValueError("The native mask source changed. Submit the mask again.")
-    scope = dict(np=np, scipy=scipy, torch=torch, IO=NS(NodeOutput=lambda *values: values))
+    scope = dict(np=np, torch=torch, IO=NS(NodeOutput=lambda *values: values))
     result = {}
     for name in (
-        "GrowMask",
         "FeatherMask",
         "MaskComposite",
         "ImageToMask",

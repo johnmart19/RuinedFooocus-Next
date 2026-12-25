@@ -29,8 +29,6 @@ from ruinedfooocus.features.prompting.one_button.wording import (
     typed_pieces,
 )
 
-OBPresets = OneButtonPresets()
-
 from ruinedfooocus.features.prompting.prompt_enhancement import enhance_prompt
 
 
@@ -47,8 +45,6 @@ def build_dynamic_prompt(
     antivalues="",
     prefixprompt="",
     suffixprompt="",
-    promptcompounderlevel="1",
-    seperator="comma",
     givensubject="",
     smartsubject=True,
     giventypeofimage="",
@@ -58,18 +54,11 @@ def build_dynamic_prompt(
     subtypehumanoid="all",
     subtypeconcept="all",
     advancedprompting=True,
-    hardturnoffemojis=False,
     seed=-1,
     overrideoutfit="",
-    prompt_g_and_l=False,
     base_model="SD1.5",
     OBP_preset="",
     prompt_enhancer="none",
-    subtypeanimal="all",
-    subtypelocation="all",
-    preset_prefix="",
-    preset_suffix="",
-    enhancer=None,
     subject_override=None,
 ):
 
@@ -106,8 +95,8 @@ def build_dynamic_prompt(
         translate_subject_options(
             forcesubject,
             subtypeobject,
-            subtypeanimal,
-            subtypelocation,
+            "all",
+            "all",
             subtypehumanoid,
             subtypeconcept,
         )
@@ -127,34 +116,19 @@ def build_dynamic_prompt(
         random.randint(0, max(0, insanitylevel - 2))
 
     enhancement_focus = ""
-    if OBP_preset == OBPresets.RANDOM_PRESET_OBP:
-        obp_options = OBPresets.load_obp_presets()
-        random_preset = random.choice(list(obp_options.keys()))
+    # Read each time: presets are saved and deleted while RF runs.
+    presets = OneButtonPresets()
+    selected_opb_preset = None
+    if OBP_preset == presets.RANDOM_PRESET_OBP:
+        random_preset = random.choice(list(presets.opb_presets))
         print("Engaging randomized presets, locking on to: " + random_preset)
-
-        selected_opb_preset = OBPresets.get_obp_preset(random_preset)
-        enhancement_focus = selected_opb_preset.get("enhancement_focus", "")
-        insanitylevel = selected_opb_preset.get("insanitylevel", 5)
-        forcesubject = selected_opb_preset.get("subject", "all")
-        artists = selected_opb_preset.get("artist", "all")
-        subtypeobject = selected_opb_preset.get("chosensubjectsubtypeobject", "all")
-        subtypehumanoid = selected_opb_preset.get("chosensubjectsubtypehumanoid", "all")
-        subtypeconcept = selected_opb_preset.get("chosensubjectsubtypeconcept", "all")
-        gender = selected_opb_preset.get("chosengender", "all")
-        imagetype = selected_opb_preset.get("imagetype", "all")
-        imagemodechance = selected_opb_preset.get("imagemodechance", 20)
-        givensubject = selected_opb_preset.get("givensubject", "")
-        smartsubject = selected_opb_preset.get("smartsubject", True)
-        overrideoutfit = selected_opb_preset.get("givenoutfit", "")
-        prefixprompt = selected_opb_preset.get("prefixprompt", "")
-        suffixprompt = selected_opb_preset.get("suffixprompt", "")
-        giventypeofimage = selected_opb_preset.get("giventypeofimage", "")
-
+        selected_opb_preset = presets.get_obp_preset(random_preset)
         # api support tricks for OBP presets
         OBP_preset = ""
+    elif OBP_preset not in ("", presets.CUSTOM_OBP):
+        selected_opb_preset = presets.get_obp_preset(OBP_preset)
 
-    if OBP_preset != "" and OBP_preset != "Custom...":
-        selected_opb_preset = OBPresets.get_obp_preset(OBP_preset)
+    if selected_opb_preset is not None:
         enhancement_focus = selected_opb_preset.get("enhancement_focus", "")
         insanitylevel = selected_opb_preset.get("insanitylevel", 5)
         forcesubject = selected_opb_preset.get("subject", "all")
@@ -175,8 +149,8 @@ def build_dynamic_prompt(
     if subject_override is not None and subject_override.strip():
         givensubject = subject_override
 
-    prefixprompt = preset_prefix + ", " + prefixprompt
-    suffixprompt = suffixprompt + ", " + preset_suffix
+    prefixprompt = ", " + prefixprompt
+    suffixprompt = suffixprompt + ", "
 
     # new method of subject choosing from the interface, lets translate this:
     # really hacky way of doing this now.
@@ -1017,8 +991,6 @@ def build_dynamic_prompt(
 
         if item[0] == "emojichance":
             emojichance = item[1]
-            if hardturnoffemojis == True:
-                emojichance = "never"
         if item[0] == "buildfacechance":
             buildfacechance = item[1]
         if item[0] == "humanexpressionchance":
@@ -1687,10 +1659,9 @@ def build_dynamic_prompt(
         subjectingivensubject = True
 
     completeprompt = ""
-    promptstocompound = int(promptcompounderlevel)
     compoundcounter = 0
 
-    while compoundcounter < promptstocompound:
+    while compoundcounter < 1:  # One prompt.
         isphoto = 0
         othertype = 0
         humanspecial = 0
@@ -4262,15 +4233,7 @@ def build_dynamic_prompt(
         completeprompt = prefixprompt + ", " + completeprompt
         completeprompt += suffixprompt
 
-        # and then up the compounding stuff
         compoundcounter += 1
-
-        # Here comes all the seperator stuff for prompt compounding
-        if compoundcounter < promptstocompound:
-            if seperator == "comma":
-                completeprompt += " \n , "
-            else:
-                completeprompt += " \n " + seperator + " "
 
     # end of the while loop, now clean up the prompt
 
@@ -4976,30 +4939,13 @@ def build_dynamic_prompt(
     # clean it up
     completeprompt = cleanup(completeprompt, advancedprompting, insanitylevel, typed)
 
-    # Split it up for support for prompt_g (subject) and prompt_l (style)
-    if "@@@" in completeprompt and prompt_g_and_l == True:
-        promptlist = completeprompt.split("@@@")
-        prompt_g = cleanup(promptlist[1], advancedprompting, insanitylevel, typed)
-        prompt_l = cleanup(
-            (promptlist[0] + ", " + promptlist[2]).replace("of a", ""),
-            advancedprompting,
-            insanitylevel,
-            typed,
-        )
     if "@@@" in completeprompt and llamaprompter == True:
-        # load_models()
         promptlist = completeprompt.split("@@@")
         subjectprompt = cleanup(promptlist[1], advancedprompting, insanitylevel, typed)
         startprompt = cleanup(promptlist[0], advancedprompting, insanitylevel, typed)
         endprompt = cleanup(promptlist[2], advancedprompting, insanitylevel, typed)
         scene = ", ".join(part for part in (startprompt, subjectprompt, endprompt) if part.strip())
-        llamapromptresult = (enhancer or enhance_prompt)(scene, prompt_model, enhancement_focus)
-        completeprompt = llamapromptresult
-        prompt_g = llamapromptresult
-        prompt_l = completeprompt
-    elif prompt_g_and_l == True:
-        prompt_g = completeprompt
-        prompt_l = completeprompt
+        completeprompt = enhance_prompt(scene, prompt_model, enhancement_focus)
 
     completeprompt = completeprompt.replace(" @@@ ", " ")
     completeprompt = completeprompt.replace("@@@ ", " ")
@@ -5013,10 +4959,7 @@ def build_dynamic_prompt(
         print(random.choice(devmessagelist))
         print("")
 
-    if prompt_g_and_l == False:
-        return completeprompt
-    else:
-        return completeprompt, prompt_g, prompt_l
+    return completeprompt
 
 
 # function that takes an existing prompt and tries to create a variant out of it

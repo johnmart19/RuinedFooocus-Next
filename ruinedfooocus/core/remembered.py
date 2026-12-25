@@ -25,17 +25,18 @@ def sources():
     comfy = APP_ROOT / "repositories" / "ComfyUI"
     files = [
         *(package / "backends" / "comfy").glob("*.py"),
-        *(package / "features" / "models").glob("*.py"),
-        package / "features" / "generation" / "comfy_templates.py",
         *(
-            package / "features" / "chat" / f"{n}.py"
-            for n in ("draft_models", "model_discovery", "gguf_metadata", "llama_vision")
+            file
+            for folder in ("models", "generation", "chat")
+            for file in (package / "features" / folder).glob("*.py")
         ),
-        *(comfy / name for name in ("nodes.py", "comfyui_version.py", "comfy_extras")),
-        *(
-            comfy / "comfy" / name
-            for name in ("model_detection.py", "supported_models.py", "sd.py")
-        ),
+        package / "resources" / "comfy_template_classes.json",
+        # Whole folders: samplers, node inputs and size grids come from many files, and an
+        # update between two releases leaves the version as it was.
+        *comfy.glob("*.py"),
+        *(comfy / "comfy").glob("*.py"),
+        *(comfy / "comfy_extras").glob("*.py"),
+        *(comfy / "comfy_api" / "latest").glob("*.py"),
     ]
     for root, _ in workflow_templates.template_roots():
         files += [root, *root.glob("*.json")]
@@ -81,7 +82,7 @@ def save():
         file, data = _state["file"], {"stamp": _state["stamp"], "answers": dict(_state["answers"])}
     try:
         save_json(file, data)
-    except OSError as error:
+    except (OSError, TypeError, ValueError) as error:  # A full drive, or no plain JSON.
         logging.debug("Startup answers were not saved: %s", error)
 
 

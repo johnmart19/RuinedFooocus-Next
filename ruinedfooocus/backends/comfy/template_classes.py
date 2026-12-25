@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 import re
 import struct
+import sys
 import threading
 
 # ImageOnlyCheckpointLoader: Hunyuan3D 2.1 and Stable Video Diffusion load through it.
@@ -137,10 +138,26 @@ def classify(header: dict) -> str | None:
     return (result or {}).get("native_class")
 
 
-def generate(templates_root: Path, *, fetch=remote_header, classify=classify, log=print) -> dict:
-    """{template id: {"class", "file"}} for every open-source image template."""
+def _out_of_reach(error) -> bool:
+    """A lost connection or a busy host: the same file can be read another time."""
+    import requests
+    import urllib3
+
+    if isinstance(error, requests.HTTPError):
+        status = getattr(error.response, "status_code", 0)
+        return status == 429 or status >= 500
+    return isinstance(
+        error, requests.ConnectionError | requests.Timeout | urllib3.exceptions.HTTPError
+    )
+
+
+def generate(
+    templates_root: Path, *, fetch=remote_header, classify=classify, log=print, missed=None
+) -> dict:
+    """{template id: {"class", "file"}} for every open-source image and audio template.
+    ``missed`` collects the templates whose file was out of reach (no connection)."""
     index = json.loads((Path(templates_root) / "index.json").read_text(encoding="utf-8"))
-    rows, headers, labels, unread = {}, {}, {}, []
+    rows, headers, labels, unread, unreachable = {}, {}, {}, [], set()
     for group in index:
         for template in group.get("templates") or []:
             name = template.get("name")
@@ -160,8 +177,13 @@ def generate(templates_root: Path, *, fetch=remote_header, classify=classify, lo
                 except Exception as error:  # A gated or moved file leaves only its template out.
                     log(f"Template classes: {name}: {type(error).__name__}: {str(error)[:120]}")
                     headers[item["url"]] = False
+                    if _out_of_reach(error):
+                        unreachable.add(item["url"])
             if headers[item["url"]]:
                 rows[name] = {"class": headers[item["url"]], "file": item["name"]}
+            elif item["url"] in unreachable:
+                if missed is not None:
+                    missed.append((name, item["name"]))
             elif headers[item["url"]] is False:
                 unread.append((name, item["name"]))
     # A gated file's header can't be read without accepting its licence; its template
@@ -195,7 +217,8 @@ def cache_path(current: dict) -> Path:
 @lru_cache(maxsize=1)
 def _loaded() -> tuple[dict, str]:
     """(map, freshness): "current" for the installed versions, "comfy" when only the
-    ComfyUI revision differs, "stale" for an earlier template version, "missing"."""
+    ComfyUI revision differs or some files were out of reach, "stale" for an earlier
+    template version, "missing"."""
     current = versions()
     paths = [cache_path(current), bundled_path()]
     folder = cache_path(current).parent
@@ -217,9 +240,12 @@ def _loaded() -> tuple[dict, str]:
         if found.get("templates") == current.get("templates") and found.get("rules") == current.get(
             "rules"
         ):
-            if found.get("comfy") == current.get("comfy") or current.get("comfy") is None:
+            if not document.get("incomplete") and (
+                current.get("comfy") in (None, found.get("comfy"))
+            ):
                 return rows, "current"
-            best = (rows, "comfy")
+            if best is None or best[1] == "stale":
+                best = (rows, "comfy")
         elif best is None:
             # An earlier map keeps models on their templates until the rebuild;
             # templates it lists that ComfyUI no longer ships are simply not found.
@@ -256,14 +282,22 @@ def generate_all(templates_root: Path | None, **options) -> dict:
 def regenerate(templates_root: Path, destination: Path | None = None, **options) -> Path:
     """Write the map for the installed versions (after a ComfyUI or template update)."""
     current = versions()
-    rows = generate_all(templates_root, **options)
+    earlier, missed = load(), []
+    rows = generate_all(templates_root, missed=missed, **options)
+    for name, file in missed:
+        if (earlier.get(name) or {}).get("file") == file:
+            rows[name] = earlier[name]
     destination = destination or cache_path(current)
     destination.parent.mkdir(parents=True, exist_ok=True)
     payload = {"schema_version": 1, "versions": current, "templates": dict(sorted(rows.items()))}
+    if missed:
+        payload["incomplete"] = True  # Built again at the next start.
     temporary = destination.with_suffix(".tmp")
     temporary.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     temporary.replace(destination)
     load.cache_clear()
+    if templates := sys.modules.get("ruinedfooocus.features.generation.comfy_templates"):
+        templates.forget_classes()
     return destination
 
 
@@ -300,7 +334,7 @@ def ensure_current(*, offline=None, start=threading.Thread):
                 f"Template classes: rebuilt for this template data: {regenerate(templates_root())}",
                 flush=True,
             )
-        except Exception as error:  # Templates then keep the native pipeline until next start.
+        except Exception as error:  # The earlier map stays until the next start.
             print(
                 f"Template classes: could not rebuild ({type(error).__name__}: {error})", flush=True
             )

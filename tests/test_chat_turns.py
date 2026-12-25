@@ -76,7 +76,6 @@ class TurnTests(unittest.TestCase):
     def turn(self, model, history, **data):
         pipeline = self.module.pipeline()
         pipeline.llm, pipeline.model_settings = model, "same"
-        pipeline.embeddings_hash = "[]"
         pipeline.vision_projector = data.pop("projector", None)
         return pipeline.process(
             {"task_id": 1, "model": "m.gguf", "system": "Be brief.", "history": history, **data}
@@ -150,6 +149,17 @@ class TurnTests(unittest.TestCase):
         parts = model.asked[0]["messages"][-1]["content"]
         kinds = [part["type"] for part in parts]
         self.assertEqual(kinds, ["text", "image_url", "image_url", "image_url"])
+
+    def test_a_memory_line_follows_a_picture_that_is_made_again(self):
+        """A review that asks for a fix returns another image job, not text."""
+        job = self.module.ImageToolContinuation
+        again = job(None, None, lambda result: f"Second {result}.", "m", False)
+        first = job(None, None, lambda result: again, "m", False)
+        shown = self.module.pipeline._with_lines(first, " *Remembered: tea*")
+        self.assertEqual(shown.resume("bad").resume("try"), "Second try. *Remembered: tea*")
+
+    def test_a_tool_call_that_is_no_object_is_only_named(self):
+        self.module._print_tool_call("generate_video", "[1, 2]")
 
     def test_a_vision_model_asked_for_help_sees_every_picture(self):
         from ruinedfooocus.features.chat.llama_vision import review_messages

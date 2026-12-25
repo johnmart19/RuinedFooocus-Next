@@ -22,7 +22,7 @@ from ruinedfooocus.core.settings_schema import (
 from ruinedfooocus.features.chat.model_preparation import ModelPreparation, ModelTransfer
 from ruinedfooocus.features.models.model_identity import cached_file_sha256, file_signature
 
-MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
+MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"  # Its files have no folder of their own name.
 
 
 @dataclass(frozen=True)
@@ -88,15 +88,11 @@ def txtai_installed(model_id):
     return bool(model_downloads()[model_id]["installed"])
 
 
-def model_spec(model_id=MODEL_ID):
+def model_spec(model_id):
     for item in model_specs():
         if item.model_id == model_id:
             return item
     raise ValueError("Choose a listed Chat embedding model.")
-
-
-# Public default constants retain the existing migration and caller contract.
-MODEL_FILES = model_spec().files
 
 
 def embedding_device_policy(values, launch_args):
@@ -113,55 +109,29 @@ def embedding_device_policy(values, launch_args):
     return saved, "profile"
 
 
-def _chat_preparation_options(values, launch_args):
+def capture_chat_rag(sources, values, *, launch_args=None):
+    """The document search model a request with long documents needs, as the settings say."""
+    if not sources:
+        return None
     if launch_args is None:
         from ruinedfooocus.app.arguments import args as launch_args
 
-    from ruinedfooocus.features.chat.embedding_models import resolve
+    from ruinedfooocus.features.chat.embedding_models import llama_model, resolve
 
     device, owner = embedding_device_policy(values, launch_args)
+    cpu = device == "CPU"
     offline = bool(getattr(launch_args, "offline", False)) or os.environ.get("RF_OFFLINE") == "1"
-    return dict(
-        cpu=device == "CPU",
-        offline=offline,
-        model_id=resolve(values.get("rag_embedding_model", AUTO_EMBEDDING_MODEL), offline=offline),
-        # Which llama.cpp build to start: the one Chat runs with.
-        runtime={
-            "llama_backend": values.get("llama_backend") or "Auto",
-            "llm_vram_margin_mb": values.get("llm_vram_margin_mb"),
-            "cpu_only_build": device == "CPU" and owner == "global",
-        },
-    )
-
-
-def capture_chat_rag(sources, values, *, launch_args=None):
-    """Use the same captured embedding policy for UI and API Chat."""
-    if not sources:
-        return None
-    return capture_rag(sources, **_chat_preparation_options(values, launch_args))
-
-
-def capture_rag(
-    sources,
-    *,
-    cpu=False,
-    offline=False,
-    cache_root=None,
-    cpu_reason="",
-    model_id=MODEL_ID,
-    runtime=None,
-):
-    """Capture the pinned model when the Chat request includes context."""
-    if not sources:
-        return None
-    from ruinedfooocus.features.chat.embedding_models import llama_model
-
+    model_id = resolve(values.get("rag_embedding_model", AUTO_EMBEDDING_MODEL), offline=offline)
     model = llama_model(model_id)
-    if model is not None:
-        return _capture_llama_model(model, cpu=cpu, offline=offline, runtime=runtime)
-    return _capture_embedding_model(
-        cpu=cpu, offline=offline, cache_root=cache_root, cpu_reason=cpu_reason, model_id=model_id
-    )
+    if model is None:
+        return _capture_embedding_model(cpu=cpu, offline=offline, model_id=model_id)
+    # Which llama.cpp build to start: the one Chat runs with.
+    runtime = {
+        "llama_backend": values.get("llama_backend") or "Auto",
+        "llm_vram_margin_mb": values.get("llm_vram_margin_mb"),
+        "cpu_only_build": cpu and owner == "global",
+    }
+    return _capture_llama_model(model, cpu=cpu, offline=offline, runtime=runtime)
 
 
 def _capture_llama_model(model, *, cpu, offline, runtime):
@@ -173,7 +143,7 @@ def _capture_llama_model(model, *, cpu, offline, runtime):
         "gpu": not bool(cpu),
         "offline": bool(offline),
         "encoder": model.identity,
-        "runtime": runtime or {},
+        "runtime": runtime,
     }
     return ModelPreparation(
         path.resolve(),
@@ -182,17 +152,15 @@ def _capture_llama_model(model, *, cpu, offline, runtime):
     )
 
 
-def _capture_embedding_model(*, cpu, offline, cache_root=None, cpu_reason="", model_id=MODEL_ID):
+def _capture_embedding_model(*, cpu, offline, model_id):
     """No acquisition/runtime import; reuse an already complete pinned snapshot."""
     spec = model_spec(model_id)
-    files = MODEL_FILES if model_id == MODEL_ID else spec.files
+    files = spec.files
     from ruinedfooocus.core.path import rag_root
 
-    model_root = rag_root() if cache_root is None else Path(cache_root)
+    model_root = rag_root()
     directory = (
-        Path(cache_root)
-        if cache_root is not None
-        else model_root / spec.revision
+        model_root / spec.revision
         if model_id == MODEL_ID
         else model_root / model_id.rsplit("/", 1)[-1] / spec.revision
     )
@@ -208,8 +176,6 @@ def _capture_embedding_model(*, cpu, offline, cache_root=None, cpu_reason="", mo
             model_root = cached
     directory = directory.resolve()
     policy = {"gpu": not bool(cpu), "offline": bool(offline), "encoder": spec.identity}
-    if cpu_reason:
-        policy["cpu_reason"] = cpu_reason
     return ModelPreparation(
         directory,
         tuple(
@@ -315,66 +281,31 @@ def prepare_rag(prepared, *, cancelled=None, progress=None, service=preparation_
             transfer.cancel()
 
 
-def runtime_options(prepared):
-    """Options for the existing txtai.Embeddings, constructed only by its owner."""
-    if prepared is None or not prepared.present or not prepared.model.is_dir():
-        raise RuntimeError("Chat context embedding preparation is incomplete; retry the request.")
-    if not prepared.settings["gpu"] and prepared.settings.get("cpu_reason"):
-        from ruinedfooocus.core.device_fallback import warn_cpu_fallback
+def open_index(prepared, *, check=None):
+    """The index of the captured model: txtai's Embeddings, or RF's own over llama.cpp. Both
+    have index(), search() and close()."""
+    if prepared.settings["encoder"].get("engine") == "llama.cpp":
+        from ruinedfooocus.features.chat.embedding_index import LlamaIndex
 
-        warn_cpu_fallback("Chat text embeddings", prepared.settings["cpu_reason"])
-    return {
-        "content": True,
-        "path": str(prepared.model),
+        return LlamaIndex(prepared, check=check)
+    if not prepared.present or not prepared.model.is_dir():
+        raise RuntimeError("The document search model is incomplete; send the message again.")
+    from txtai import Embeddings
+
+    return Embeddings(
+        content=False,
+        path=str(prepared.model),
         # txtai's native device resolver short-circuits to CPU on None.
         # False still enters its accelerator availability probes.
-        "gpu": True if prepared.settings["gpu"] else None,
-        "maxlength": prepared.settings.get("encoder", model_spec().identity)["max_length"],
+        gpu=True if prepared.settings["gpu"] else None,
+        maxlength=prepared.settings["encoder"]["max_length"],
         # txtai forwards vectors to AutoModel.from_pretrained; its top-level
         # device option does not control HFVectors placement. Tokenizer/pooling
         # metadata also resolve within this complete absolute local directory.
-        "vectors": {"local_files_only": True, "trust_remote_code": False},
-    }
-
-
-def open_index(prepared, *, content=False, check=None):
-    """The index of the captured model: txtai's Embeddings, or RF's own over llama.cpp. Both
-    have index(), search() and close()."""
-    if prepared.settings.get("encoder", {}).get("engine") == "llama.cpp":
-        from ruinedfooocus.features.chat.embedding_index import LlamaIndex
-
-        return LlamaIndex(prepared, content=content, check=check)
-    from txtai import Embeddings
-
-    return Embeddings(**(runtime_options(prepared) | {"content": content}))
-
-
-def index_identity(sources, prepared, prepared_sources=None):
-    """Stat-only identity: changed context/model files cannot reuse a stale index."""
-    if not sources:
-        return str(sources)
-    if prepared is None:
-        raise ValueError("Chat context embedding preparation is missing; retry the request.")
-    from ruinedfooocus.features.chat.assistants import context_file
-
-    context_signatures = []
-    for kind, value in sources:
-        if kind == "file":
-            context_signatures.append(file_signature(context_file(value)))
-        elif kind == "url":
-            path = (prepared_sources or {}).get(value)
-            if path is None:
-                raise ValueError("Prepare URL context before entering Chat compute.")
-            context_signatures.append(file_signature(path))
-    return json.dumps(
-        {
-            "sources": sources,
-            "context_signatures": context_signatures,
-            "model": str(prepared.model),
-            "dimensions": prepared.settings.get("encoder", model_spec().identity)["dimensions"],
-            "encoder": prepared.settings.get("encoder", model_spec().identity),
-            "gpu": prepared.settings["gpu"],
-            "artifacts": [file_signature(artifact.destination) for artifact in prepared.artifacts],
-        },
-        sort_keys=True,
+        vectors={"local_files_only": True, "trust_remote_code": False},
     )
+
+
+def index_identity(prepared):
+    """Stat-only: the search model's files, to notice that they changed during a search."""
+    return [file_signature(artifact.destination) for artifact in prepared.artifacts]

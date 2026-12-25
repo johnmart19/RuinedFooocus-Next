@@ -234,6 +234,31 @@ class FileKindTests(RouteCase):
         shown = self.route.get_gallery_item(str(self.outputs / "note.png"))["metadata"]
         self.assertEqual(shown["parameters"], "holiday 2024")
 
+    def test_a_phone_photo_has_the_size_it_is_shown_at(self):
+        exif = Image.Exif()
+        exif[274] = 6
+        path = self.outputs / "phone.jpg"
+        Image.new("RGB", (40, 30)).save(path, exif=exif)
+        found = imagebrowser.get_media_metadata(path)
+        self.assertEqual((found["width"], found["height"]), (30, 40))
+
+    def test_a_small_copy_keeps_the_picture_s_look(self):
+        import numpy as np
+
+        from ruinedfooocus.features.gallery.thumbnails import grid_thumbnail_batch
+
+        ramp = np.tile(np.linspace(0, 65535, 1200).astype(np.uint16), (1100, 1))
+        deep, photo = self.root / "deep.png", self.root / "photo.jpg"
+        Image.fromarray(ramp).save(deep)
+        noise = np.random.default_rng(0).integers(0, 256, (1100, 1100, 3), np.uint8)
+        Image.fromarray(noise).save(photo, icc_profile=b"profile")
+        with grid_thumbnail_batch(self.root / "cache") as thumbnail:
+            with Image.open(thumbnail(deep)) as copy:
+                middle = copy.convert("L").getpixel((copy.width // 2, 5))
+            with Image.open(thumbnail(photo)) as copy:
+                self.assertEqual(copy.info.get("icc_profile"), b"profile")
+        self.assertAlmostEqual(middle, 128, delta=3)
+
     def test_animations_are_listed(self):
         frames = [Image.new("RGB", (16, 8), color) for color in ("red", "blue")]
         for name in ("a.gif", "a.webp", "a.png"):

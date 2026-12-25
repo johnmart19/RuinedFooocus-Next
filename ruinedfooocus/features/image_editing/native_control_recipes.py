@@ -1,13 +1,11 @@
 """Ordinary Union mode and AliMama inpainting through distinct native callers."""
 
 from dataclasses import dataclass
-import hashlib
 import math
 
-from ruinedfooocus.features.models.model_identity import cached_safetensors_header, file_signature
+from ruinedfooocus.features.models.model_identity import cached_safetensors_header
 
 KEY = "_native_control_recipe"
-SOURCE_KEY = "_native_control_source"
 OUTPAINT_FIELDS = tuple(
     "control_outpaint_" + edge for edge in ("left", "top", "right", "bottom", "feather")
 )
@@ -108,18 +106,6 @@ def control_contract(header):
 class CapturedControlRecipe:
     recipe: str
     union_type: str
-    checkpoint_signature: tuple
-    control_signature: tuple
-    kind: str
-    inpaint_mode: str = "mask"
-
-
-@dataclass(frozen=True)
-class PreparedControlSource:
-    signature: tuple
-    pixels: object
-    mask: object
-    frame: dict
 
 
 def _image(value, label, *, mask=False):
@@ -152,16 +138,6 @@ def _source(data):
     return image, mask, mode
 
 
-def _source_signature(image, mask, mode, data):
-    return (
-        image.size,
-        hashlib.sha256(image.tobytes()).hexdigest(),
-        hashlib.sha256(mask.tobytes()).hexdigest() if mask is not None else None,
-        mode,
-        *(data.get(key, 32 if key.endswith("feather") else 0) for key in OUTPAINT_FIELDS),
-    )
-
-
 def capture_source_size(data, controls=None):
     """Copy the dedicated source and freeze dimensions without loading native code."""
     result = dict(data)
@@ -177,10 +153,8 @@ def capture_source_size(data, controls=None):
         if explicit:
             raise ValueError("Select the matching native ControlNet tool for this named recipe.")
         result["control_recipe"] = "ordinary"
-        result.pop(SOURCE_KEY, None)
         return result
     if result.get("control_recipe") != "alimama-inpaint":
-        result.pop(SOURCE_KEY, None)
         return result
     if not explicit:
         # These controls are hidden by the selected ordinary ControlNet context.
@@ -208,7 +182,6 @@ def capture_source_size(data, controls=None):
         raise ValueError("AliMama uses control_inpaint_image without a separate input_image.")
     result.update(control_inpaint_image=image, control_inpaint_mask=mask, input_image=None)
     if mode != "outpaint":
-        result.pop(SOURCE_KEY, None)
         if result.get("image_resize_mode", "preserve") == "preserve":
             from ruinedfooocus.features.generation.size_plan import KEY as SIZE_KEY
 
@@ -226,10 +199,6 @@ def capture_source_size(data, controls=None):
         raise ValueError("Extend at least one canvas edge for AliMama outpainting.")
     # Validate the saved numeric fields before either native preparation or queueing.
     replay_values(result, clear_images=False)
-    signature = _source_signature(image, mask, mode, result)
-    prepared = result.get(SOURCE_KEY)
-    if not isinstance(prepared, PreparedControlSource) or prepared.signature != signature:
-        result.pop(SOURCE_KEY, None)
     width, height = outpaint_size(image.size, margins)
     result.update(
         width=width,
@@ -301,14 +270,13 @@ def capture(data, manager, models, controls):
         raise ValueError(
             "This named ControlNet recipe does not match the selected checkpoint family."
         )
-    path, signature, _info = selected_control(
+    path, _signature, _info = selected_control(
         manager, controls["model"], family, controls.get("model_signature")
     )
     from ruinedfooocus.core.model_formats import is_safetensors
 
     contract = control_contract(cached_safetensors_header(path)) if is_safetensors(path) else None
     selection = result.get("control_union_type", "auto")
-    mode = result.get("control_inpaint_mode", "mask")
     if recipe == "union":
         if selection not in union_types():
             raise ValueError("Choose a native Union control type.")
@@ -330,27 +298,7 @@ def capture(data, manager, models, controls):
         if contract is not None and not contract["alimama"]:
             raise ValueError("Select a Qwen AliMama 68-input inpaint ControlNet.")
         result = capture_source_size(result, controls)
-    result[KEY] = CapturedControlRecipe(
-        recipe, selection, tuple(file_signature(checkpoint)), tuple(signature), kind, mode
-    )
+    result[KEY] = CapturedControlRecipe(recipe, selection)
     # Both run in the model's ComfyUI template: Union mode through
     # SetUnionControlNetType, AliMama through ControlNetInpaintingAliMamaApply.
     return result
-
-
-def finish(decoded, data, frame):
-    """Finish the dedicated source frame once; callers skip generic restoration."""
-    captured = data.get(KEY)
-    if not isinstance(captured, CapturedControlRecipe) or captured.recipe != "alimama-inpaint":
-        raise ValueError("Finish only a captured AliMama source recipe.")
-    from ruinedfooocus.features.image_editing.image_geometry import restore_reference_frame
-
-    decoded = restore_reference_frame(decoded, frame)
-    if captured.inpaint_mode == "outpaint":
-        from ruinedfooocus.features.image_editing.inpaint_utils import blend_masked_image
-
-        prepared = data.get(SOURCE_KEY)
-        if not isinstance(prepared, PreparedControlSource) or frame != prepared.frame:
-            raise ValueError("The AliMama decoded frame differs from its captured full canvas.")
-        return blend_masked_image(decoded, prepared.pixels, prepared.mask, frame)
-    return decoded

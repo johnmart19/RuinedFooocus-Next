@@ -95,35 +95,13 @@ def _roots(manager, kind):
 
 def native_model_choices(manager, kind):
     """Header-only local choices; no weights, network or traversal outside roots."""
-    choices, seen = [], set()
-    for root in _roots(manager, kind):
-        pending, visited = [root], set()
-        while pending:
-            folder = pending.pop()
-            resolved = folder.resolve()
-            if not resolved.is_relative_to(root) or resolved in visited:
-                continue
-            visited.add(resolved)
-            try:
-                children = sorted(folder.iterdir())
-            except OSError:
-                continue
-            for path in children:
-                if path.is_dir():
-                    pending.append(path)
-                elif path.is_file() and path.resolve().is_relative_to(root):
-                    resolved_file = str(path.resolve())
-                    if resolved_file in seen:
-                        continue
-                    seen.add(resolved_file)
-                    try:
-                        native = validate_model(path, kind)
-                    except (OSError, ValueError, TypeError):
-                        continue
-                    choices.append(
-                        (f"{path.relative_to(root).as_posix()} · {native}", resolved_file)
-                    )
-    return sorted(choices, key=lambda item: item[0].casefold())
+    from ruinedfooocus.features.image_processing.depth_utilities import installed_models
+
+    found = installed_models(_roots(manager, kind), lambda path: validate_model(path, kind))
+    return sorted(
+        ((f"{name} · {native}", str(file)) for name, file, native in found),
+        key=lambda item: item[0].casefold(),
+    )
 
 
 def _number(value, label, minimum, maximum, *, integer=False):
@@ -254,8 +232,6 @@ def worker_data(data):
 
     result = omit_generation_conditioning(data)
     result.pop("_prompt_preparation", None)
-    result.pop("_sdcpp_snapshot", None)
-    result.pop("_sdcpp_prepared", None)
     width, height = result["input_image"].size
     result.update(
         prompt="",
@@ -296,7 +272,7 @@ def clear_model(owner):
     cached = getattr(owner, "_native_vision", None)
     if cached is not None:
         owner._native_vision = None
-        _release_models(cached[2], cached[3] if len(cached) > 3 else None)
+        _release_models(cached[2], cached[3])
 
 
 def process(owner, data, manager, check_cancelled):
@@ -316,11 +292,7 @@ def process(owner, data, manager, check_cancelled):
         check_cancelled()
         cached = getattr(owner, "_native_vision", None)
         needs_text = kind == "segment" and bool(data.get("segment_text"))
-        if (
-            cached is None
-            or cached[:2] != (signature, kind)
-            or (needs_text and (len(cached) < 4 or cached[3] is None))
-        ):
+        if cached is None or cached[:2] != (signature, kind) or (needs_text and cached[3] is None):
             clear_model(owner)
             clip = None
             if needs_text:

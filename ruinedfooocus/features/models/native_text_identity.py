@@ -1,11 +1,10 @@
-"""Passive names for newly distinct native encoder roles, never model loading."""
+"""The text encoder type ComfyUI gives a file, by its own detector, before its image
+runtime is loaded: the two functions are taken out of ComfyUI's sources and run alone."""
 
 import ast
 from enum import Enum
 from functools import lru_cache
 from types import SimpleNamespace
-
-NEW_NATIVE_TEXT_TYPES = frozenset({"WEVISONE_2B", "WEVISONE_4B", "QWEN3VL_2B"})
 
 
 def _source():
@@ -50,10 +49,8 @@ def _detector(signature, muse_signature):
     return scope["detect_te_model"]
 
 
-def passive_native_text_type(shapes, *, allowed_types=NEW_NATIVE_TEXT_TYPES):
-    """Return only reviewed new native enum names; other families stay unchanged.
-    ``allowed_types=None`` returns any type ComfyUI's detector names (Autodetect
-    only asks whether a file is a text encoder)."""
+def passive_native_text_type(shapes):
+    """The name of ComfyUI's encoder type for these tensor shapes, else None."""
     from ruinedfooocus.features.models.model_identity import file_signature
 
     if not isinstance(shapes, dict) or len(shapes) > 100000:
@@ -73,10 +70,8 @@ def passive_native_text_type(shapes, *, allowed_types=NEW_NATIVE_TEXT_TYPES):
         sources = (path, path.parent / "text_encoders" / "muse_glimmer.py")
         before = tuple(tuple(file_signature(source)) for source in sources)
         result = _detector(*before)(values)
-        name = getattr(result, "name", None)
-        allowed = allowed_types is None or name in allowed_types
         after = tuple(tuple(file_signature(source)) for source in sources)
-        return name if name and allowed and after == before else None
+        return getattr(result, "name", None) if after == before else None
     except (
         OSError,
         SyntaxError,

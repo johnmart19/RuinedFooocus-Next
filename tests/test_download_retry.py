@@ -1,8 +1,10 @@
 """Transient network faults retry, resuming; other failures stop at once."""
 
+from functools import partial
 import ssl
 import threading
 import unittest
+from unittest.mock import patch
 
 from ruinedfooocus.core import preparation
 
@@ -94,6 +96,59 @@ class RetryTests(unittest.TestCase):
             preparation.transient_network_error(requests.exceptions.ChunkedEncodingError())
         )
         self.assertFalse(preparation.transient_network_error(requests.HTTPError("404")))
+
+
+class DroppedStreamTests(unittest.TestCase):
+    def test_a_file_from_any_site_goes_on_after_the_connection_dropped(self):
+        # requests hands out urllib3's own errors here: the bytes were deleted and the
+        # download failed (Civitai, GitHub).
+        import hashlib
+        import http.server
+        import tempfile
+        from pathlib import Path
+
+        body, asked = bytes(range(256)) * 8192, []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                start = int(self.headers.get("Range", "bytes=0-")[6:-1])
+                asked.append(start)
+                self.send_response(206 if start else 200)
+                self.send_header("etag", '"x"')
+                self.send_header("content-length", str(len(body) - start))
+                if start:
+                    self.send_header("content-range", f"bytes {start}-{len(body) - 1}/{len(body)}")
+                self.end_headers()
+                self.wfile.write(body[start : None if start else 700_000])
+                self.close_connection = True
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        at_once = partial(preparation.retry_transient, sleep=lambda seconds: None)
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(preparation, "retry_transient", at_once),
+            patch(
+                "ruinedfooocus.features.models.component_status.started_offline",
+                return_value=False,
+            ),
+        ):
+            request = preparation.PreparationRequest(
+                f"http://127.0.0.1:{server.server_port}/model.safetensors",
+                Path(folder) / "model.safetensors",
+                expected_size=len(body),
+                sha256=hashlib.sha256(body).hexdigest(),
+            )
+            part = preparation.transfer_file(request, Path(folder), lambda *_: None, None)
+            self.assertEqual(part.read_bytes(), body)
+        self.assertEqual(asked, [0, 700_000])
 
 
 class HttpRefusalTests(unittest.TestCase):

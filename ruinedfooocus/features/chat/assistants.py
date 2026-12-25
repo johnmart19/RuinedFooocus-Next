@@ -40,13 +40,11 @@ def _avatar(path, info):
     return asset_path("chat_normal.png")
 
 
-def _general_info(raw=_KEEP_AVATAR):
+def _general_info():
     info = {"name": translate_ui("General chat"), "system": ""}
     path = _saved_path("__normal__")
     try:
-        if raw is _KEEP_AVATAR:
-            raw = path.read_bytes()
-        saved = json.loads(raw) if raw is not None else {}
+        saved = json.loads(path.read_bytes())
         if isinstance(saved.get("name"), str) and saved["name"].strip():
             info["name"] = saved["name"]
         if isinstance(saved.get("system"), str):
@@ -54,7 +52,7 @@ def _general_info(raw=_KEEP_AVATAR):
         info["avatar_file"] = saved.get("avatar_file")
     except (OSError, ValueError, AttributeError):
         pass
-    return dict(info, avatar=_avatar(path.parent, info), embed="[]", chatstart=[])
+    return dict(info, avatar=_avatar(path.parent, info))
 
 
 def user_assistant_path(identity):
@@ -84,14 +82,12 @@ def assistant_revision(identity):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def save_assistant(name, system, identity=None, revision=None, *, guest=False, avatar=_KEEP_AVATAR):
+def save_assistant(name, system, identity=None, revision=None, *, avatar=_KEEP_AVATAR):
     """Create a distinct entry or compare-and-save an explicitly opened draft.
 
     Display-name collisions are allowed; an existing ID needs its exact revision.
     Atomic replacement keeps the previous definition intact if publication fails.
     """
-    if guest:
-        raise PermissionError("Guest sessions cannot save assistants.")
     if not isinstance(name, str) or not name.strip() or len(name) > 200:
         raise ValueError("Enter an assistant name of at most 200 characters.")
     if not isinstance(system, str) or len(system) > 100000:
@@ -141,24 +137,21 @@ def save_assistant(name, system, identity=None, revision=None, *, guest=False, a
         return identity, assistant_revision(identity)
 
 
-def delete_assistant(identity, revision=None, *, guest=False, before_delete=None):
+def delete_assistant(identity, revision=None):
     """Delete an owned definition or hide a bundled entry; never delete shared images."""
-    if guest:
-        raise PermissionError("Guest sessions cannot delete assistants.")
     if not isinstance(identity, str) or not identity:
         raise ValueError("Select an available assistant first.")
-    identity = assistant_identity(identity)
+    choices = {value for _, value in assistant_choices()}
+    identity = assistant_identity(identity, choices)
     if identity == "__normal__":
         raise ValueError("General chat cannot be deleted.")
     with _SAVE_LOCK:
-        if identity not in {value for _, value in assistant_choices()}:
+        if identity not in choices:
             raise ValueError("This assistant is no longer available.")
         if identity.startswith("user:"):
             path = user_assistant_path(identity)
             if assistant_revision(identity) != revision:
                 raise ValueError("This assistant changed. Reopen Delete before confirming.")
-            if before_delete is not None:
-                before_delete()
             path.unlink()
             for image in path.parent.iterdir():
                 if image.is_file() and _AVATAR_FILE.fullmatch(image.name):
@@ -172,8 +165,6 @@ def delete_assistant(identity, revision=None, *, guest=False, before_delete=None
                 except OSError:
                     pass
         else:
-            if before_delete is not None:
-                before_delete()
             hidden = _hidden_assistants()
             save_json(data_path("assistants", ".hidden.json"), sorted(hidden | {identity}))
 
@@ -204,12 +195,12 @@ def character_card(path):
         isinstance(data.get(key), str) for key in ("name", "first_mes", "personality", "scenario")
     ):
         raise ValueError("Unsupported character card")
+    summary = data.get("description") or data.get("summary")
     return {
         "name": data["name"],
-        "greeting": data["first_mes"],
         "avatar": path,
         "system": f"Your name is {data['name']}.\nYou are: {data['personality']}\nScenario: {data['scenario']}",
-        "embed": [["text", f"Summary: {data.get('description', data.get('summary', ''))}"]],
+        "embed": [["text", f"Summary: {summary}"]] if summary else [],
     }
 
 
@@ -253,9 +244,9 @@ def assistant_choices():
     )
 
 
-def assistant_identity(selected):
+def assistant_identity(selected, choices=None):
     """Resolve legacy absolute user selections without accepting arbitrary files."""
-    choices = {value for _, value in assistant_choices()}
+    choices = {value for _, value in assistant_choices()} if choices is None else choices
     if selected in choices:
         return selected
     if isinstance(selected, str) and Path(selected).is_absolute():
@@ -269,15 +260,15 @@ def assistant_identity(selected):
 
 
 def assistant_info(selected):
-    selected = assistant_identity(selected)
+    known = {value for _, value in assistant_choices()}  # Once: it reads every folder.
+    selected = assistant_identity(selected, known)
     if selected == "__normal__":
         return _general_info()
     try:
-        if (selected or "").startswith("user:"):
+        if selected.startswith("user:"):
             path = user_assistant_path(selected).parent
         else:
             # Legacy absolute selections still work, but only for known catalogue entries.
-            known = {value for _, value in assistant_choices()}
             if selected not in known:
                 raise ValueError("Assistant is not in the catalogue")
             path = Path(selected)
@@ -290,10 +281,9 @@ def assistant_info(selected):
             info = character_card(path)
         if not info:
             raise ValueError("No character definition")
-        info["embed"] = json.dumps(info.get("embed", []))
-        info.setdefault("system", "")
-        greeting = info.get("greeting")
-        info["chatstart"] = [{"role": "assistant", "content": greeting}] if greeting else []
+        info["system"] = str(info.get("system") or "")
+        if not selected.startswith("user:"):  # Edit shows and saves the user's own as they are.
+            info["system"] += _references(info.get("embed"))
         return info
     except (OSError, ValueError, KeyError) as error:
         print(f"Cannot load assistant {selected}: {error}")
@@ -301,9 +291,34 @@ def assistant_info(selected):
             "name": "Unavailable assistant",
             "avatar": asset_path("error.png"),
             "system": "",
-            "embed": "[]",
-            "chatstart": [],
         }
+
+
+# Notes that come with an assistant go to the model whole, with every message. About 2,000
+# tokens at most, so a small context keeps room; a longer document stays out.
+REFERENCE_CHARS = 8000
+
+
+def _references(sources):
+    """The notes of an assistant ([kind, text or file] pairs) as a part of its instructions."""
+    found, room = [], REFERENCE_CHARS
+    for source in sources if isinstance(sources, list) else ():
+        if not isinstance(source, list) or len(source) != 2 or not isinstance(source[1], str):
+            continue
+        kind, text = source
+        try:
+            if kind == "file":
+                text = context_file(text).read_text(encoding="utf-8")
+            elif kind != "text":
+                continue
+        except (OSError, ValueError) as error:
+            print(f"[Chat] A note of this assistant was not read: {error}")
+            continue
+        text = text.strip()
+        if text and len(text) <= room:
+            found.append(text)
+            room -= len(text)
+    return "\n\nReference documents:\n" + "\n\n".join(found) if found else ""
 
 
 def context_file(value):

@@ -270,7 +270,7 @@ def installed_torch_kind(version=None):
     return "other"
 
 
-def installed_runtimes(os_platform=None):
+def installed_runtimes():
     """Cheap facts about the installed image runtime (no torch import)."""
     from ruinedfooocus.packaging.openvino_runtime import installed_version as openvino_version
 
@@ -281,12 +281,9 @@ def installed_runtimes(os_platform=None):
     return {"torch": version, "kind": installed_torch_kind(version), "openvino": openvino_version()}
 
 
-def image_backend_choices(gpus, os_platform=None, installed=None, machine=None, *, decisions=None):
-    """Installation catalogue; with decisions, only exact eligible routes.
-
-    Without artifact decisions vendor matches are candidates, not usable devices.
-    Saved unavailable choices must be retained by their profile/UI caller.
-    """
+def image_backend_choices(gpus, os_platform=None, installed=None, machine=None):
+    """The image backends to offer: candidates by GPU vendor, not proven devices.
+    Saved unavailable choices must be retained by their profile/UI caller."""
     os_platform = os_platform or platform.system()
     machine = (machine or platform.machine()).lower()
     installed = installed or {}
@@ -294,15 +291,6 @@ def image_backend_choices(gpus, os_platform=None, installed=None, machine=None, 
     supported_os = os_platform in ("Windows", "Linux")
     x64 = machine in ("amd64", "x86_64")
     choices = ["auto"]
-    if decisions is not None:
-        return choices + [
-            name
-            for name in ("cuda", "rocm", "xpu", "cpu")
-            if any(
-                row["operation"] == "image" and row["backend"] == name and row["eligible"]
-                for row in decisions
-            )
-        ]
     if supported_os and (has_vendor(gpus, "nvidia") or kind == "cuda"):
         choices.append("cuda")
     # The exact GFX target is validated when the switch is applied; the UI never
@@ -325,16 +313,8 @@ def image_backend_choices(gpus, os_platform=None, installed=None, machine=None, 
     return choices
 
 
-def llm_backend_choices(gpus, system=None, machine=None, *, decisions=None):
+def llm_backend_choices(gpus, system=None, machine=None):
     """llama.cpp backends from the installer, filtered to what this hardware can use."""
-    if decisions is not None:
-        return ["Auto"] + list(
-            dict.fromkeys(
-                row["backend"]
-                for row in decisions
-                if row["operation"] == "llama" and row["eligible"]
-            )
-        )
     from ruinedfooocus.backends.llama.llama_installer import backend_choices
 
     from ruinedfooocus.packaging.vendor_admission import xpu_device_family_supported
@@ -348,72 +328,28 @@ def llm_backend_choices(gpus, system=None, machine=None, *, decisions=None):
         gpu.get("vendor") == "intel" and xpu_device_family_supported(gpu.get("name", ""))
         for gpu in gpus
     )
-    result = []
-    for choice in choices:
-        if choice in ("Auto", "CPU"):
-            result.append(choice)
-        elif choice == "Vulkan":
-            if gpus:
-                result.append(choice)
-        elif choice == "ROCm":
-            if amd:
-                result.append(choice)
-        elif choice == "SYCL":
-            if intel:
-                result.append(choice)
-        elif "CUDA" in choice:
-            # The local-build label is already filtered to a finished build.
-            if nvidia:
-                result.append(choice)
-        else:
-            result.append(choice)
-    return result
+    usable = {"Vulkan": bool(gpus), "ROCm": amd, "SYCL": intel}
+    # The CUDA builds are named with their version.
+    return [
+        choice for choice in choices if usable.get(choice, nvidia if "CUDA" in choice else True)
+    ]
 
 
-def llama_cached_servers(system=None, machine=None):
-    """Mapping of backend name to cached ``llama-server`` path."""
+def llama_installed(system=None, machine=None):
+    """Backends whose official llama.cpp package already sits in the cache."""
     from ruinedfooocus.backends.llama import llama_installer as installer
 
     system = system or platform.system()
     machine = machine or platform.machine()
     executable = "llama-server.exe" if system == "Windows" else "llama-server"
-    found = {}
+    found = []
     for backend in installer.backend_choices(system, machine):
-        if backend in ("Auto",) or backend.startswith("CUDA (local"):
+        if backend == "Auto":
             continue
         try:
             _, _, directory = installer.runtime_package(system, machine, backend != "CPU", backend)
         except RuntimeError:
             continue
-        if directory.is_dir():
-            matches = list(directory.rglob(executable))
-            if matches:
-                found[backend] = str(matches[0].resolve())
+        if directory.is_dir() and next(directory.rglob(executable), None) is not None:
+            found.append(backend)
     return found
-
-
-def llama_installed(system=None, machine=None):
-    """Backends whose official llama.cpp package already sits in the cache."""
-    return list(llama_cached_servers(system, machine))
-
-
-def component_status(os_platform=None):
-    """Installed or active state per component, without loading models or probing devices."""
-    os_platform = os_platform or platform.system()
-    installed = installed_runtimes(os_platform)
-    try:
-        llama_paths = llama_cached_servers(os_platform)
-    except Exception:
-        llama_paths = {}
-    return {
-        "image": {
-            "torch": installed["torch"],
-            "kind": installed["kind"],
-            "platform_override": os.environ.get("TORCH_PLATFORM") or None,
-        },
-        "llm": {
-            "server_override": os.environ.get("LLAMA_SERVER") or None,
-            "installed": list(llama_paths),
-            "paths": llama_paths,
-        },
-    }

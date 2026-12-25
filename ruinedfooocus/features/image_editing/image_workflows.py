@@ -25,31 +25,12 @@ KEY = "_image_workflow_step"
 EDITOR_KEY = "_editor_operation"
 ACTIONS = (
     "remove-background",
-    "select-background",
-    "generate-background",
-    "compose",
     "prompt-edit",
     "inpaint",
     "upscale",
 )
-SAMPLING = ("generate-background", "prompt-edit", "inpaint")
+SAMPLING = ("prompt-edit", "inpaint")
 CANVAS_EXTENSION_FIELDS = {*OUTPAINT_MARGINS, "outpaint_feather"}
-PRESETS = {
-    "background-replacement": dict(
-        background_mode="select", composition_mode="SRC_OVER", image_resize_mode="preserve"
-    ),
-    "portrait-enhancement": dict(image_resize_mode="preserve", denoise=0.3),
-}
-SEQUENCES = {
-    "background-replacement": (
-        "remove-background",
-        "background",
-        "compose",
-        "prompt-edit",
-        "upscale",
-    ),
-    "portrait-enhancement": ("prompt-edit", "upscale"),
-}
 SAMPLING_FIELDS = {
     "base_model_name",
     "base_model_hash",
@@ -70,17 +51,6 @@ SAMPLING_FIELDS = {
 }
 ACTION_FIELDS = {
     "remove-background": {"rembg_native_model", "rembg_force"},
-    "select-background": {"background_id"},
-    "generate-background": SAMPLING_FIELDS,
-    "compose": {
-        "background_id",
-        "foreground_id",
-        "composition_mode",
-        "composition_x",
-        "composition_y",
-        "composition_width",
-        "composition_height",
-    },
     "prompt-edit": SAMPLING_FIELDS | {"denoise"},
     "inpaint": SAMPLING_FIELDS | CANVAS_EXTENSION_FIELDS | {"inpaint_denoise", "inpaint_mask_grow"},
     "upscale": {"upscaler"},
@@ -118,36 +88,11 @@ def _fraction(value, label, *, zero=False):
 
 
 @dataclass(frozen=True)
-class WorkflowCursor:
-    workflow_id: str
-    session_id: str
-    revision: int
-    preset_json: str
-    position: int = 0
-    foreground_id: str | None = None
-    background_id: str | None = None
-
-    @property
-    def preset(self):
-        return json.loads(self.preset_json)
-
-    @property
-    def next_action(self):
-        values = self.preset
-        sequence = SEQUENCES[values["name"]]
-        if self.position == len(sequence):
-            return None
-        action = sequence[self.position]
-        return values["background_mode"] + "-background" if action == "background" else action
-
-
-@dataclass(frozen=True)
 class WorkflowStep:
     ticket: object
     action: str
     parameters_json: str
     mask: ResultMaskHandoff | None = None
-    cursor: WorkflowCursor | None = None
 
     @property
     def parameters(self):
@@ -171,11 +116,6 @@ def _parameters(action, parameters, source):
     if alpha not in ("preserve", "native", "flatten-black"):
         raise ValueError("Choose preserve, native or explicit flatten-black alpha handling.")
     if (
-        action in ("compose", "select-background", "generate-background")
-        and alpha == "flatten-black"
-    ):
-        raise ValueError("Bind an explicitly flattened owned image before this workflow action.")
-    if (
         action in ("inpaint", "prompt-edit")
         and mode == "preserve"
         and (width, height)
@@ -185,11 +125,11 @@ def _parameters(action, parameters, source):
         )
     ):
         raise ValueError("Choose explicit pad or crop when changing an edit's image frame.")
-    if action in ("remove-background", "compose") and (width, height) != (
+    if action == "remove-background" and (width, height) != (
         source.frame.width,
         source.frame.height,
     ):
-        raise ValueError("Background removal and composition do not resize their base canvas.")
+        raise ValueError("Background removal does not resize its image.")
     if action == "prompt-edit":
         values["denoise"] = _fraction(values.get("denoise", 0.3), "Denoise")
     if action == "inpaint":
@@ -224,7 +164,6 @@ def capture_step(
     owner,
     mask=None,
     effective_plan=None,
-    cursor=None,
     family=None,
 ):
     """Validate identities and freeze one step before worker capture/preparation."""
@@ -233,20 +172,6 @@ def capture_step(
     snapshot = store.snapshot(session_id, owner=owner)
     if snapshot.revision != revision:
         raise ValueError("The image workflow revision changed. Refresh the current image.")
-    if cursor is not None and (
-        not isinstance(cursor, WorkflowCursor)
-        or cursor.session_id != session_id
-        or cursor.revision != revision
-        or cursor.next_action != action
-    ):
-        raise ValueError("This is not the next explicit step of the current image workflow.")
-    if cursor is not None and isinstance(parameters, dict):
-        defaults = {
-            key: value
-            for key, value in cursor.preset.items()
-            if key in ACTION_FIELDS[action] | COMMON_FIELDS
-        }
-        parameters = defaults | parameters
     values = _parameters(action, parameters, snapshot.current)
     if action == "prompt-edit":
         captured_family = (effective_plan or {}).get("family")
@@ -257,28 +182,6 @@ def capture_step(
             raise ValueError(
                 "Resolve the selected checkpoint's current image family before editing."
             )
-    if cursor is not None and action == "compose":
-        if cursor.background_id != snapshot.current.artifact_id or not cursor.foreground_id:
-            raise ValueError("The workflow needs its completed foreground and background.")
-        if values.get("foreground_id", cursor.foreground_id) != cursor.foreground_id:
-            raise ValueError("The selected foreground is not from this workflow.")
-        values["foreground_id"] = cursor.foreground_id
-    additional = ()
-    if "background_id" in values and "foreground_id" in values:
-        raise ValueError("Choose one owned background or foreground, not both.")
-    for key in ("background_id", "foreground_id"):
-        if key in values:
-            ref = store.artifact(session_id, values[key], revision=revision, owner=owner)
-            if ref.kind != "image":
-                raise ValueError("Backgrounds and foregrounds must be owned images.")
-            additional = (ref.artifact_id,)
-    if action in ("select-background", "compose") and not additional:
-        raise ValueError("Select the owned background or foreground for this step.")
-    if action == "select-background":
-        for key, actual in (("target_width", ref.frame.width), ("target_height", ref.frame.height)):
-            if key in parameters and values[key] != actual:
-                raise ValueError("The selected background owns its exact image dimensions.")
-            values[key] = actual
     if action == "inpaint":
         margins = outpaint_margins(values)
         if any(margins):
@@ -307,10 +210,6 @@ def capture_step(
     metadata = dict(values)
     if mask is not None:
         metadata["result_mask"] = mask.metadata()
-    if cursor is not None:
-        metadata["workflow"] = dict(
-            workflow_id=cursor.workflow_id, preset=cursor.preset, position=cursor.position
-        )
     ticket = store.capture(
         session_id,
         revision,
@@ -318,11 +217,10 @@ def capture_step(
         metadata,
         source_id=snapshot.current.artifact_id,
         mask_id=mask.mask_id if mask is not None else None,
-        additional_image_ids=additional,
         effective_plan=effective_plan,
         owner=owner,
     )
-    return WorkflowStep(ticket, action, _json(values), mask, cursor)
+    return WorkflowStep(ticket, action, _json(values), mask)
 
 
 def _image(store, ticket, ref, owner, *, details=False):
@@ -336,37 +234,9 @@ def _image(store, ticket, ref, owner, *, details=False):
     return (image, information) if details else image
 
 
-def _background_fit(values):
-    return "crop" if values.get("image_resize_mode") == "crop" else "pad"
-
-
-def composition_inputs(step, store, *, owner):
-    """Resolve both owned roles again at native capture, preserving the current canvas."""
-    if not isinstance(step, WorkflowStep) or step.action != "compose":
-        raise ValueError("Capture an owned composition step before resolving its image roles.")
-    source = _image(store, step.ticket, step.ticket.source, owner)
-    additional = _image(store, step.ticket, step.ticket.additional_images[0], owner)
-    if "background_id" not in step.parameters:
-        return [source, additional]
-    from PIL import Image
-    import numpy as np
-    from ruinedfooocus.features.image_editing.image_geometry import prepare_reference
-
-    # Crop framing covers the canvas; Preserve and Pad keep the whole background
-    # with transparent bands, as before.
-    pixels, _ = prepare_reference(
-        additional, source.size, _background_fit(step.parameters), multiple=1, preserve_alpha=True
-    )
-    background = Image.fromarray((pixels[0].numpy() * 255).round().astype(np.uint8))
-    store.validate(step.ticket, owner=owner)
-    return [background, source]
-
-
 def worker_request(step, store, *, owner):
     """Translate to existing worker fields; the caller owns capture/preparation/queue."""
     store.validate(step.ticket, owner=owner)
-    if step.action == "select-background":
-        raise ValueError("Background selection uses selected_background, without compute.")
     values = step.parameters
     source, information = _image(store, step.ticket, step.ticket.source, owner, details=True)
     data = {key: value for key, value in values.items() if key in SAMPLING_FIELDS}
@@ -399,15 +269,6 @@ def worker_request(step, store, *, owner):
             controlnet=dict(type="rembg", force=values["rembg_force"]),
             rembg_force=values["rembg_force"],
             rembg_native_model=values.get("rembg_native_model"),
-        )
-    elif step.action == "generate-background":
-        data.update(input_image=None, size_mode="target")
-    elif step.action == "compose":
-        data.update(
-            controlnet=dict(type="image-composite"),
-            input_image=None,
-            composition_images=composition_inputs(step, store, owner=owner),
-            **{key: value for key, value in values.items() if key.startswith("composition_")},
         )
     elif step.action == "prompt-edit":
         from ruinedfooocus.features.models.image_components import edit_control
@@ -498,9 +359,7 @@ def execution_metadata(step, result_size, *, actual=None):
     result["workflow_action"] = step.action
     result["geometry"] = dict(
         policy=(
-            "select-existing-background"
-            if step.action == "select-background"
-            else "outpaint"
+            "outpaint"
             if step.action == "inpaint" and step.mask is None
             else "exact-native-upscale-uniform-fit-pad"
             if step.action == "upscale"
@@ -510,37 +369,24 @@ def execution_metadata(step, result_size, *, actual=None):
         result=list(result_size),
     )
     result["alpha_policy"] = (
-        "new background alpha"
-        if step.action in ("select-background", "generate-background")
-        else "native foreground alpha multiplied by mask"
+        "native foreground alpha multiplied by mask"
         if step.action == "remove-background"
         else values["alpha_policy"]
     )
-    if step.action == "compose" and "background_id" in values:
-        result["background_fit"] = dict(
-            policy="uniform cover with centered crop; no stretch"
-            if _background_fit(values) == "crop"
-            else "uniform fit with transparent padding; no crop or stretch",
-            source=list(step.ticket.additional_images[0].frame.size),
-            result=list(step.ticket.source.frame.size),
-        )
-    if step.action != "select-background":
-        conversions = [
+    source = step.ticket.source
+    if source.frame.dtype != "uint8" or source.frame.color_space != "sRGB":
+        result["working_images"] = [
             dict(
-                image_id=ref.artifact_id,
-                original_dtype=ref.frame.dtype,
-                original_color_space=ref.frame.color_space,
+                image_id=source.artifact_id,
+                original_dtype=source.frame.dtype,
+                original_color_space=source.frame.color_space,
                 working_dtype="uint8",
                 working_color_space="sRGB",
             )
-            for ref in (step.ticket.source, *step.ticket.additional_images)
-            if ref.frame.dtype != "uint8" or ref.frame.color_space != "sRGB"
         ]
-        if conversions:
-            result["working_images"] = conversions
-            result["precision_conversion"] = (
-                "automatic request-local 8-bit sRGB working images; original artifacts retained"
-            )
+        result["precision_conversion"] = (
+            "automatic request-local 8-bit sRGB working images; original artifacts retained"
+        )
     return result
 
 

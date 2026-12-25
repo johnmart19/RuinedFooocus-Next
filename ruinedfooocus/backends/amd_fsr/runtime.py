@@ -11,6 +11,7 @@ AMD's licence requires its notice to accompany the signed binaries, so the SDK's
 licence file is placed with them.
 """
 
+from concurrent.futures import TimeoutError as FutureTimeout
 import os
 from pathlib import Path
 import shutil
@@ -155,7 +156,7 @@ def fetch_sdk(directory=None, *, check_cancelled=None, service=None):
             try:
                 subscription.result(timeout=0.2)
                 break
-            except TimeoutError:
+            except FutureTimeout:  # Not the built-in one before Python 3.11.
                 if subscription.done():
                     raise
     return directory

@@ -493,11 +493,5 @@ def apply(manager, models, *, family_of=None) -> dict:
         manager.refresh_upscalers()
         models.set_folders(manager)
         models.update_all_models()
-        try:
-            from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
-
-            invalidate_model_catalogue()
-        except Exception:
-            pass
         print(f"Sorted {result['moved']} model files into media folders", flush=True)
     return result

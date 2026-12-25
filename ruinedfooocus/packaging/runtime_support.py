@@ -44,16 +44,10 @@ class RuntimeArtifact:
 
 @dataclass(frozen=True)
 class RuntimeCandidate:
-    """A versioned route, not a vendor-level promise of support.
+    """One runtime to install, with what is known about it.
 
-    Route names distinguish native MIGraphX plugin, legacy integrated MIGraphX,
-    Windows ML AMDGPU, experimental HIP and WSL recipes. Their publisher/device
-    allowlists and driver checks belong to the recipe producer. Unknown evidence
-    stays ``None``; installed package names alone cannot make a route usable.
-    ``backend`` is the saved family/engine (cuda, rocm, Vulkan); ``platform``
-    identifies its executable/package route (cu126, cu132, rocm10.2), while
-    ``recipe_id`` retains the caller's versioned recipe identity. Historical
-    exact image backend values are normalized without dropping their route.
+    Unknown evidence stays ``None``; a package name alone proves nothing. ``backend`` is the
+    exact platform (cu132, rocm10.2, xpu, cpu), ``recipe_id`` the caller's name for it.
     """
 
     backend: str
@@ -68,18 +62,10 @@ class RuntimeCandidate:
     driver_supported: bool | None = None
     artifacts: tuple[RuntimeArtifact, ...] = ()
     required_packages: tuple[str, ...] = ()
-    artifact_sources: tuple[str, ...] = ()
     closure_complete: bool | None = None
     native_executable: bool = False
     native_payload: bool | None = None
     python_validated: bool | None = None
-    installed: bool = False
-    evidence_current: bool | None = None
-    device_visible: bool | None = None
-    workload_qualified: bool | None = None
-    active: bool = False
-    opt_in: bool = False
-    platform: str | None = None
     recipe_id: str | None = None
     # Nobody listed this GPU, system or driver: install, then check that it works.
     trial: bool = False
@@ -87,20 +73,6 @@ class RuntimeCandidate:
 
 def _machine_name(machine):
     return {"amd64": "x86_64", "aarch64": "arm64"}.get(machine.lower(), machine.lower())
-
-
-def _route_identity(candidate):
-    """Keep a saved backend family separate from the executable/package route."""
-    backend = candidate.backend
-    route = candidate.platform or backend
-    if candidate.operation == "image":
-        if re.fullmatch(r"cu\d+", backend):
-            backend = "cuda"
-        elif re.fullmatch(r"rocm\d+(?:\.\d+)*", backend):
-            backend = "rocm"
-        if route in ("cuda", "rocm"):
-            route = None
-    return backend, route
 
 
 def _marker_variables(marker):
@@ -173,11 +145,6 @@ def _artifact_reasons(target, candidate):
         name = canonicalize_name(artifact.name)
         if not artifact.source:
             unknown.append(f"Artifact source is unknown for {name}")
-        elif candidate.artifact_sources and not any(
-            artifact.source == source or artifact.source.startswith(source.rstrip("/") + "/")
-            for source in candidate.artifact_sources
-        ):
-            rejected.append(f"{name} is from the wrong artifact source")
         if artifact.available is False:
             rejected.append(f"No published artifact is available for {name}")
         elif artifact.available is not True:
@@ -242,28 +209,11 @@ def _artifact_reasons(target, candidate):
 
 
 def capability_decision(target, candidate, adapters=None):
-    """Pure installer/runtime/Settings admission contract; performs no discovery.
-
-    ``eligible`` means the exact route can be acquired, ``usable`` additionally
-    requires current installed/device evidence. Qualification is independent.
-    Auto selection requires qualification; explicit activation may verify an
-    eligible installed route without claiming prior workload qualification.
-    """
+    """Whether this exact runtime may be installed here (``eligible``), and why not.
+    Decides from what the caller found out; looks nothing up itself."""
     rejected, unknown, notes = [], [], []
-    backend, route = _route_identity(candidate)
-    if (
-        candidate.operation == "image"
-        and backend != candidate.backend
-        and candidate.platform
-        and candidate.platform != candidate.backend
-    ):
-        rejected.append("Exact backend route conflicts with the runtime platform")
-    if route is None:
+    if candidate.operation == "image" and candidate.backend in ("cuda", "rocm"):
         unknown.append("Exact runtime platform is unknown")
-    elif candidate.operation == "image" and backend in ("cuda", "rocm"):
-        prefix = r"cu\d+" if backend == "cuda" else r"rocm\d+(?:\.\d+)*"
-        if not re.fullmatch(prefix, route):
-            rejected.append("Runtime platform does not match the selected backend family")
     if target.system not in candidate.systems:
         rejected.append(f"Route requires {'/'.join(candidate.systems)}")
     if target.environment not in candidate.environments:
@@ -295,11 +245,12 @@ def capability_decision(target, candidate, adapters=None):
                 and target.environment != "wsl"
             ):
                 rejected.append("Windows host adapter does not belong to native Linux")
-            if adapter.get("location") == "host" and target.environment == "wsl":
-                if adapter.get("guest_available") is False:
-                    rejected.append("Host adapter is unavailable in the WSL guest")
-                elif candidate.installed and adapter.get("guest_available") is not True:
-                    unknown.append("Host presence does not establish WSL guest availability")
+            if (
+                adapter.get("location") == "host"
+                and target.environment == "wsl"
+                and adapter.get("guest_available") is False
+            ):
+                rejected.append("Host adapter is unavailable in the WSL guest")
         for label, value in (
             ("Device architecture", candidate.hardware_supported),
             ("Driver", candidate.driver_supported),
@@ -326,134 +277,15 @@ def capability_decision(target, candidate, adapters=None):
             if candidate.python_validated is False
             else "Publisher Python validation is unknown"
         )
-    eligible = not rejected and not unknown
-    usable = (
-        eligible
-        and candidate.installed
-        and candidate.evidence_current is True
-        and (candidate.device_kind == "cpu" or candidate.device_visible is True)
-    )
-    reasons = rejected + unknown + notes
-    if eligible and not candidate.installed:
-        reasons.append("Compatible runtime is not installed")
-    elif eligible and candidate.evidence_current is not True:
-        reasons.append("Installed runtime evidence is stale or unverified")
-    elif eligible and candidate.device_kind != "cpu" and candidate.device_visible is not True:
-        reasons.append(
-            "Runtime device visibility has not been verified"
-            if candidate.device_visible is None
-            else "Selected adapter is not visible to this runtime"
-        )
-    qualified = usable and candidate.workload_qualified is True
-    if usable and not qualified:
-        reasons.append("Selected workload has not been qualified")
-    if candidate.opt_in:
-        reasons.append("Route requires explicit opt-in")
-    state = (
-        "unavailable"
-        if rejected
-        else "unknown"
-        if unknown
-        else "installable"
-        if not candidate.installed
-        else "qualified"
-        if qualified
-        else "usable"
-        if usable
-        else "installed"
-    )
     return dict(
-        backend=backend,
-        platform=route,
+        backend=candidate.backend,
         recipe_id=candidate.recipe_id,
         operation=candidate.operation,
         adapter_id=candidate.adapter_id,
-        state=state,
-        eligible=eligible,
-        installed=candidate.installed,
-        usable=usable,
-        qualified=qualified,
-        active=usable and candidate.active,
-        auto_eligible=qualified and not candidate.opt_in,
-        opt_in=candidate.opt_in,
         device_kind=candidate.device_kind,
+        eligible=not rejected and not unknown,
         python_validated=candidate.python_validated,
-        reasons=tuple(dict.fromkeys(reasons)),
-    )
-
-
-def select_capability(
-    decisions,
-    operation,
-    *,
-    requested="auto",
-    requested_adapter_id=None,
-    cpu_scope="none",
-    preference=(),
-):
-    """Resolve one operation without rewriting saved requests or selecting unknowns.
-
-    Explicit GPU requests fail visibly. Auto tries all qualified GPU adapters
-    before CPU; image-only CPU never affects Chat or ONNX decisions.
-    """
-    if cpu_scope not in ("none", "image", "global"):
-        raise ValueError("CPU scope must be none, image or global")
-    forced = cpu_scope == "global" or (cpu_scope == "image" and operation == "image")
-    rows = [
-        row
-        for row in decisions
-        if row["operation"] == operation
-        and (forced or requested_adapter_id is None or row["adapter_id"] == requested_adapter_id)
-    ]
-    request = "cpu" if forced else requested
-    automatic = request.lower() == "auto"
-    if not automatic:
-        rows = [
-            row
-            for row in rows
-            if request.lower()
-            in {str(row.get(key) or "").lower() for key in ("backend", "platform", "recipe_id")}
-        ]
-    order = {name.lower(): index for index, name in enumerate(preference)}
-    rows.sort(
-        key=lambda row: (
-            row["device_kind"] == "cpu" if automatic else False,
-            min(
-                order.get(str(row.get(key) or "").lower(), len(order))
-                for key in ("backend", "platform", "recipe_id")
-            ),
-        )
-    )
-    selected = (
-        next((row for row in rows if row["auto_eligible"]), None)
-        if automatic
-        else next((row for row in rows if row["usable"]), None)
-    )
-    if selected:
-        reasons = selected["reasons"]
-        if automatic and selected["device_kind"] == "cpu":
-            reasons = tuple(
-                dict.fromkeys(
-                    reason
-                    for row in rows
-                    if row["device_kind"] != "cpu"
-                    for reason in row["reasons"]
-                )
-            ) or ("No qualified GPU runtime is available for this operation",)
-    else:
-        reasons = tuple(dict.fromkeys(reason for row in rows for reason in row["reasons"])) or (
-            "No compatible runtime is available for this operation",
-        )
-    return dict(
-        requested=requested,
-        resolved=selected["backend"] if selected else None,
-        platform=selected.get("platform") if selected else None,
-        recipe_id=selected.get("recipe_id") if selected else None,
-        adapter_id=selected["adapter_id"] if selected else None,
-        cpu_scope=cpu_scope,
-        automatic=automatic,
-        decision=selected,
-        reasons=reasons,
+        reasons=tuple(dict.fromkeys(rejected + unknown + notes)),
     )
 
 
@@ -740,56 +572,31 @@ def installed_rocm_platform(bundle):
     return f"rocm{match[1]}.{match[2]}"
 
 
-def _platform_for(torchruntime, gpus):
-    """Try every vendor group before a mixed list falls back to CPU.
+# What torchruntime names for GPUs that RF has no PyTorch for.
+_NO_PYTORCH = ("cpu", "directml", "rocm5.5", "mps")
 
-    This legacy discovery adapter is not an eligibility certificate; new callers
-    pass exact artifact/device decisions to ``select_torch_platform``.
-    """
-    try:
-        fallback = torchruntime.platform_detection.get_torch_platform(gpus)
-    except NotImplementedError:
-        fallback = "cpu"
-    if fallback not in ("cpu", "directml", "rocm5.5"):
-        return fallback
+
+def _platform_for(torchruntime, gpus):
+    """Try every vendor group before a mixed list falls back to CPU."""
     vendors = dict.fromkeys(str(getattr(gpu, "vendor_id", "")).lower() for gpu in gpus)
-    for vendor in vendors:
-        group = [gpu for gpu in gpus if str(getattr(gpu, "vendor_id", "")).lower() == vendor]
+    groups = [gpus]
+    groups += [
+        [gpu for gpu in gpus if str(getattr(gpu, "vendor_id", "")).lower() == vendor]
+        for vendor in vendors
+    ]
+    for group in groups:
         try:
             selected = torchruntime.platform_detection.get_torch_platform(group)
         except (NotImplementedError, RuntimeError):
             continue
-        if selected not in ("cpu", "directml", "rocm5.5"):
+        if selected not in _NO_PYTORCH:
             return selected
-    return "cpu" if fallback == "directml" else fallback
+    return "cpu"
 
 
-def wsl_device_infos(torchruntime, gpus):
-    """Retain guest evidence; Windows host PCI IDs cannot certify a guest route.
-
-    Host adapters remain visible in ``hardware_inventory``. Explicit guest
-    runtime verification can bind them through ``RuntimeCandidate.adapter_id``.
-    """
-    return gpus
-
-
-def select_torch_platform(
-    torchruntime,
-    os_platform,
-    installed_rocm=None,
-    installed_cuda=None,
-    *,
-    decisions=None,
-    requested="auto",
-    cpu_scope="none",
-):
-    if decisions is not None:
-        result = select_capability(decisions, "image", requested=requested, cpu_scope=cpu_scope)
-        if result["resolved"] is None:
-            raise RuntimeError("; ".join(result["reasons"]))
-        if result["platform"] is None:
-            raise RuntimeError("Exact runtime platform is unknown")
-        return result["platform"]
+def select_torch_platform(torchruntime, os_platform, installed_rocm=None, installed_cuda=None):
+    """The PyTorch platform for this start: TORCH_PLATFORM, the installed one, or one that
+    fits this PC's GPUs."""
     override = os.environ.get("TORCH_PLATFORM")
     if override:
         if override.strip().lower() == "directml":
@@ -797,43 +604,29 @@ def select_torch_platform(
                 "TORCH_PLATFORM=directml is no longer supported; PyTorch DirectML has been removed. "
                 "Unset TORCH_PLATFORM or choose a supported backend (CUDA, ROCm, XPU, or CPU)."
             )
-        selected = override
-    elif installed_rocm:
-        selected = installed_rocm_platform(installed_rocm)
-    elif installed_cuda:
-        selected = installed_cuda_platform(installed_cuda)
-    else:
-        from ruinedfooocus.packaging.hardware_inventory import scan_gpus
+        return "cpu" if override in _NO_PYTORCH else override
+    if installed_rocm:
+        return installed_rocm_platform(installed_rocm)
+    if installed_cuda:
+        return installed_cuda_platform(installed_cuda)
+    from ruinedfooocus.packaging.cuda_selection import nvidia_devices, select_cuda
+    from ruinedfooocus.packaging.hardware_inventory import scan_gpus
+    from ruinedfooocus.packaging.vendor_admission import xpu_device_family_supported
 
-        gpus = scan_gpus(torchruntime.device_db)
-        if os_platform == "Linux":
-            gpus = wsl_device_infos(torchruntime, gpus)
-        from ruinedfooocus.packaging.cuda_selection import select_cuda, nvidia_info
-        from ruinedfooocus.packaging.vendor_admission import xpu_device_family_supported
-
-        if os_platform in ("Windows", "Linux"):
-            gpus = [
-                gpu
-                for gpu in gpus
-                if gpu.vendor_id.lower() != "8086" or xpu_device_family_supported(gpu.device_name)
-            ]
-        nvidia = any(gpu.vendor_id.lower() == "10de" for gpu in gpus)
-        if not nvidia and os_platform in ("Windows", "Linux"):
-            # WSL and virtual machines may not expose NVIDIA in the PCI list.
-            capability, _ = nvidia_info()
-            # An installed driver's CUDA header alone does not prove that an
-            # NVIDIA GPU is present (for example after moving a disk to AMD).
-            nvidia = capability is not None
-        if nvidia:
-            try:
-                selected = select_cuda(gpus)
-            except RuntimeError as error:
-                alternatives = [gpu for gpu in gpus if str(gpu.vendor_id).lower() != "10de"]
-                selected = _platform_for(torchruntime, alternatives)
-                if selected == "cpu":
-                    print(f"NVIDIA CUDA unavailable: {error}")
-        else:
-            selected = _platform_for(torchruntime, gpus)
-    if selected in ("directml", "rocm5.5") or (selected == "mps" and os_platform != "Darwin"):
-        return "cpu"
-    return selected
+    gpus = [
+        gpu
+        for gpu in scan_gpus(torchruntime.device_db)
+        if gpu.vendor_id.lower() != "8086" or xpu_device_family_supported(gpu.device_name)
+    ]
+    # WSL and virtual machines may not show an NVIDIA card in the PCI list. A driver alone
+    # (left from a moved disk) names no card.
+    if not (any(gpu.vendor_id.lower() == "10de" for gpu in gpus) or nvidia_devices()[0]):
+        return _platform_for(torchruntime, gpus)
+    try:
+        return select_cuda()
+    except RuntimeError as error:
+        others = [gpu for gpu in gpus if gpu.vendor_id.lower() != "10de"]
+        selected = _platform_for(torchruntime, others)
+        if selected == "cpu":
+            print(f"NVIDIA CUDA unavailable: {error}")
+        return selected

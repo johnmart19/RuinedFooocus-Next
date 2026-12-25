@@ -30,6 +30,15 @@ class TemplateToolTests(unittest.TestCase):
         self.assertTrue(found["available"])
         self.assertTrue(found["binding"])
 
+    def test_a_template_that_leaves_a_loop_early_keeps_its_tools(self):
+        self.assertTrue(
+            _detect(TOOL_TEMPLATE + "{% for m in messages %}{% break %}{% endfor %}")["available"]
+        )
+
+    def test_values_for_the_template_do_not_replace_it(self):
+        given = {"llama_server_args": "--chat-template-kwargs '{\"a\": 1}'"}
+        self.assertTrue(_detect(TOOL_TEMPLATE, given)["available"])
+
     def test_a_model_under_the_size_floor_gets_no_tools(self):
         found = _detect(TOOL_TEMPLATE, parameters=1_010_000_000)
         self.assertFalse(found["available"])

@@ -164,18 +164,13 @@ class pipeline:
                 from ruinedfooocus.integrations.media_paths import upload_folder
                 import shutil
 
-                cache_dir = upload_folder(shared.path_manager)
-                try:
-                    shutil.rmtree(cache_dir, ignore_errors=True)
-                    print("Upload cache cleared.")
-                except (FileNotFoundError, PermissionError):
-                    pass
-                except Exception as e:
-                    print(f"ERROR: {e!s}")
+                shutil.rmtree(upload_folder(shared.path_manager), ignore_errors=True)
+                print("Upload cache cleared.")
 
             case "branch":
                 import pygit2
 
+                data = data.strip()
                 repo = pygit2.Repository(".")
                 try:
                     if repo.status(untracked_files="no"):

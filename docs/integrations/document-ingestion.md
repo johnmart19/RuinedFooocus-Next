@@ -39,9 +39,7 @@ embedded objects, headers, footnotes and page layout are never interpreted.
 
 A PDF's bytes stay in memory for the request that shows its pages; other originals leave scope after extraction. Text remains transient owner
 conversation/request data, outside model settings, saved chat history and activity
-summaries. `.rag` v1 exports inline extracted text with the original plain filename;
-it contains no binary payload or parser/page state. Import never reparses or fetches
-a document, and citations then refer to extracted text lines only.
+summaries.
 
 ## Tests
 

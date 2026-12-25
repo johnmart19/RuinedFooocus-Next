@@ -12,7 +12,7 @@ class SpeakableTests(unittest.TestCase):
         reply = (
             "<think>plan</think># Done\n"
             "Here is **your** fox:\n![Image](/api/v1/media/file?path=x.png)\n"
-            "- see [the docs](https://example.com)\n```python\nprint(1)\n```\n[[rf-job:12]]"
+            "- see [the docs](https://example.com)\n```python\nprint(1)\n```\n[[rf-job:-12]]"
         )
         self.assertEqual(voice.speakable(reply), "Done Here is your fox: see the docs")
         shown = "Here it is.\n*photo of a red fox, golden hour*\n\n![Image](/x.png)\nReview: ok."

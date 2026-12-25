@@ -18,7 +18,7 @@ import requests
 from ruinedfooocus.packaging.startup_options import skip_dependency_install
 from ruinedfooocus.backends.llama.runtime_policy import preferred_backend
 
-VERSION = "b13701"
+VERSION = "b13712"
 # Upstream has published no Linux ROCm archive since b13468 (18 Dec 2026), and
 # Muse Glimmer 1.5 vision needs a later build: Linux ROCm stays on b13468 until
 # a newer Linux ROCm archive exists; every other backend uses VERSION.
@@ -28,8 +28,10 @@ RELEASES = "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/"
 
 
 def canonical_backend(backend):
-    """Map saved labels of earlier CUDA 13 packages to the current one."""
-    return CUDA_BACKEND if backend in ("CUDA 13.0", "CUDA 13.2", "CUDA 13.4") else backend
+    """Map saved labels of earlier CUDA 13 packages, and of the build RF once compiled itself,
+    to the current one."""
+    earlier = ("CUDA 13.0", "CUDA 13.2", "CUDA 13.4", "CUDA (local build)")
+    return CUDA_BACKEND if backend in earlier else backend
 
 
 def pinned_version(system, backend):
@@ -133,10 +135,6 @@ def backend_choices(system=None, machine=None):
         if x64:
             # SYCL is the official Intel GPU build (oneAPI runtime bundled).
             choices += ["ROCm", "SYCL", "CUDA 12.8", CUDA_BACKEND]
-            from ruinedfooocus.backends.llama.llama_build import LABEL, built_server
-
-            if built_server():
-                choices.append(LABEL)
         elif machine in ("arm64", "aarch64"):
             choices += [CUDA_BACKEND]
     return choices
@@ -175,8 +173,6 @@ def package_name(system, machine, gpu, *, backend="Auto", version=VERSION):
         else:
             backend = "rocm-10.0-" if use_rocm else "vulkan-" if gpu else ""
         return f"llama-{version}-bin-ubuntu-{backend}{arch}.tar.gz"
-    if system == "Darwin":
-        return f"llama-{version}-bin-macos-{arch}.tar.gz"
     raise RuntimeError("Set LLAMA_SERVER to a llama-server binary for this OS.")
 
 
@@ -414,7 +410,7 @@ def runtime_environment(
 
 
 def windows_rocm_environment(
-    env, reinstall=False, install=True, *, query=None, progress_callback=None, check_cancelled=None
+    env, reinstall=False, install=True, *, progress_callback=None, check_cancelled=None
 ):
     _check(check_cancelled)
     callbacks = _callbacks(progress_callback, check_cancelled)
@@ -427,11 +423,6 @@ def windows_rocm_environment(
 
     def paths(python):
         _check(check_cancelled)
-        if query is not None:
-            try:
-                return json.loads(query([str(python), "-c", script]))
-            except RuntimeError:
-                return None
         result = _run_cancellable(
             [str(python), "-c", script],
             capture_output=True,
@@ -501,15 +492,6 @@ def server_path(
         return Path(executable).resolve()
     backend = canonical_backend(backend)
     backend = preferred_backend(platform.system(), backend, gpu=gpu)
-    from ruinedfooocus.backends.llama.llama_build import LABEL, built_server
-
-    if gpu and backend == LABEL:
-        executable = built_server()
-        if not executable:
-            raise RuntimeError(
-                "The local CUDA runtime is unavailable. Build it in Settings or select another backend."
-            )
-        return executable
     if gpu:
         validate_cuda_backend(backend)
     version, package, directory = runtime_package(
@@ -543,13 +525,23 @@ def server_path(
     return executable
 
 
+_hashes = {}  # {file signature: SHA-256}: every load checks the whole build.
+
+
 def _file_sha256(path, *, check_cancelled=None):
+    stat = path.stat()
+    signature = (str(path), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_ino)
+    if signature in _hashes:
+        return _hashes[signature]
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             _check(check_cancelled)
             digest.update(chunk)
-    return digest.hexdigest()
+    if len(_hashes) > 2000:
+        _hashes.clear()
+    _hashes[signature] = digest.hexdigest()
+    return _hashes[signature]
 
 
 def _runtime_manifest(directory, package, *, version=VERSION, check_cancelled=None):
@@ -563,6 +555,15 @@ def _runtime_manifest(directory, package, *, version=VERSION, check_cancelled=No
     return {"version": version, "package": package, "files": files}
 
 
+def _archive_names(package):
+    """The archive and, for CUDA, the one with NVIDIA's libraries."""
+    if "-win-cuda-" in package:
+        return [package, "cudart-llama-bin-win-" + package.split("-bin-win-", 1)[1]]
+    if "-ubuntu-cuda-" in package:
+        return [package, "cudart-" + package]
+    return [package]
+
+
 def _pinned_archives(package, version):
     manifest = Path(__file__).with_name("releases") / f"{version}.json"
     if not manifest.is_file():
@@ -570,18 +571,13 @@ def _pinned_archives(package, version):
     assets = {asset["name"]: asset for asset in json.loads(manifest.read_text())["assets"]}
     if package not in assets:
         return None
-    names = [package]
-    if "-win-cuda-" in package:
-        names.append("cudart-llama-bin-win-" + package.split("-bin-win-", 1)[1])
-    elif "-ubuntu-cuda-" in package:
-        names.append("cudart-" + package)
     return [
         {
             "name": name,
             "url": assets[name]["browser_download_url"],
             "sha256": assets[name]["digest"][7:],
         }
-        for name in names
+        for name in _archive_names(package)
     ]
 
 
@@ -610,6 +606,7 @@ def _install_server(
                 message="Verifying cached llama.cpp",
             )
             saved = json.loads((directory / "rf-runtime.json").read_text(encoding="utf-8"))
+            pinned = _pinned_archives(package, version)
             current = _runtime_manifest(
                 directory, package, version=version, check_cancelled=check_cancelled
             )
@@ -622,10 +619,7 @@ def _install_server(
                     for path in directory.rglob("*")
                 )
                 and isinstance(saved, dict)
-                and (
-                    _pinned_archives(package, version) is None
-                    or saved.get("archives") == _pinned_archives(package, version)
-                )
+                and (pinned is None or saved.get("archives") == pinned)
                 and all(saved.get(key) == value for key, value in current.items())
             ):
                 _check(check_cancelled)
@@ -675,34 +669,10 @@ def _install_server(
         extracted = temporary / "runtime"
         archives = [
             download_package(
-                package, assets, temporary, extracted, version=version, backend=backend, **callbacks
+                name, assets, temporary, extracted, version=version, backend=backend, **callbacks
             )
+            for name in _archive_names(package)
         ]
-        if "-win-cuda-" in package:
-            dependency = "cudart-llama-bin-win-" + package.split("-bin-win-", 1)[1]
-            archives.append(
-                download_package(
-                    dependency,
-                    assets,
-                    temporary,
-                    extracted,
-                    version=version,
-                    backend=backend,
-                    **callbacks,
-                )
-            )
-        elif "-ubuntu-cuda-" in package:
-            archives.append(
-                download_package(
-                    "cudart-" + package,
-                    assets,
-                    temporary,
-                    extracted,
-                    version=version,
-                    backend=backend,
-                    **callbacks,
-                )
-            )
         found = list(extracted.rglob(executable))
         if len(found) != 1 or not found[0].is_file() or found[0].is_symlink():
             raise RuntimeError("The downloaded package has no unique llama-server executable.")

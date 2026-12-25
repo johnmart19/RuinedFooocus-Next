@@ -48,7 +48,7 @@ def probe_runtime(
             "llama.cpp device verification failed; select another backend explicitly after checking its driver"
         ) from error
     names = re.findall(
-        r"^\s*(CUDA|ROCm|Vulkan|Metal|SYCL)\d*:",
+        r"^\s*(CUDA|ROCm|Vulkan|SYCL)\d*:",
         stdout.decode("utf-8", errors="replace"),
         re.MULTILINE,
     )

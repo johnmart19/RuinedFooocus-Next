@@ -109,6 +109,36 @@ class PictureEdgeTests(unittest.TestCase):
         )
         self.assertEqual(int((result[..., 0] == 255).sum()), 99 * 99)
 
+    def test_a_grown_mask_is_comfyui_s_own(self):
+        import torch
+        from comfy_extras.nodes_mask import GrowMask
+
+        from ruinedfooocus.features.image_processing.image_mask_tools import grow
+
+        random = np.random.default_rng(1).random((61, 97), np.float32) ** 20
+        mask = torch.from_numpy(random)[None]
+        for expand in (0, 1, -1, 40, -5):
+            for tapered in (True, False):
+                with self.subTest(expand=expand, tapered=tapered):
+                    native = GrowMask.execute(mask, expand, tapered).result[0]
+                    self.assertTrue(torch.equal(grow(mask, expand, tapered, lambda: None), native))
+
+    def test_noise_reduction_and_auto_contrast_read_the_right_values(self):
+        import torch
+
+        from ruinedfooocus.features.image_processing import image_effect_cpu as effects
+
+        pixels = torch.rand(1, 33, 41, 3, generator=torch.Generator().manual_seed(2))
+        median = effects.median3(pixels)
+        block = pixels[0, 9:12, 4:7].reshape(9, 3)
+        self.assertTrue(torch.equal(median[0, 10, 5], block.median(dim=0).values))
+        corner = pixels[0, [0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 0, 0, 0, 0, 0, 1, 1, 1]]
+        self.assertTrue(torch.equal(median[0, 0, 0], corner.median(dim=0).values))
+        red = pixels[..., 0].flatten().sort().values
+        low, high = effects.channel_ranges(pixels)
+        self.assertEqual(low[0], float(red[int(len(red) * 0.005)]))
+        self.assertEqual(high[0], float(red[int(len(red) * 0.995)]))
+
     def test_a_long_strip_is_cropped_to_its_middle(self):
         strip = Image.new("RGB", (3000, 1), (5, 6, 7))
         result = transform(strip, width=50, height=50, fit="center-crop")

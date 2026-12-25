@@ -180,7 +180,9 @@ def _download_in_child(repository, filename, revision, staging, progress_class, 
     try:
         while True:
             _check_cancelled(cancelled)
-            fresh, seen = lines[seen:], len(lines)
+            # Counted from the copy: a line that arrives meanwhile is read next time.
+            fresh = lines[seen:]
+            seen += len(fresh)
             for line in fresh:
                 kind, _, rest = line.rstrip("\n").partition(" ")
                 if kind == "P":

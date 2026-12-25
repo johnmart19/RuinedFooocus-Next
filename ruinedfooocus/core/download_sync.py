@@ -10,18 +10,6 @@ this coordinator so catalogues, Chat/Vision lists, native source receipts, and
 from collections.abc import Mapping
 from pathlib import Path
 import sys
-import threading
-
-_lock = threading.Lock()
-_sync_version = 0
-
-
-def bump_sync_version() -> int:
-    """Increment and return the global download-sync version."""
-    global _sync_version
-    with _lock:
-        _sync_version += 1
-        return _sync_version
 
 
 def _is_under_roots(path: Path, roots) -> bool:
@@ -36,7 +24,6 @@ def _is_under_roots(path: Path, roots) -> bool:
 
 def notify_artifact_published(destination, request=None, verified_signature=None):
     """Synchronize model inventories and caches after a verified publication."""
-    bump_sync_version()
     try:
         installed = Path(destination).resolve()
     except (OSError, ValueError):
@@ -66,26 +53,7 @@ def notify_artifact_published(destination, request=None, verified_signature=None
             # The file stays installed; preparation then treats it as unverified.
             print(f"Could not record the verified source of {installed.name}: {error}")
 
-    # 2. Invalidate the Chat / Vision GGUF catalogue whenever a GGUF file or
-    #    an artifact inside llm/vision folders is published.
-    chat_changed = installed.suffix.lower() == ".gguf"
-    if not chat_changed and manager is not None:
-        try:
-            chat_roots = [
-                root for kind in ("llm", "vision") for root in manager.get_model_folders(kind)
-            ]
-            chat_changed = _is_under_roots(installed, chat_roots)
-        except Exception:
-            chat_changed = False
-    if chat_changed:
-        try:
-            from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
-
-            invalidate_model_catalogue()
-        except Exception:
-            pass
-
-    # 3. Refresh shared.models when the published file landed in a model folder
+    # 2. Refresh shared.models when the published file landed in a model folder
     #    (skipping unrelated cache files such as Chat URL embeds).
     if models is not None and hasattr(models, "update_all_models"):
         try:

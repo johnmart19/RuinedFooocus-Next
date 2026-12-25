@@ -63,10 +63,6 @@ else
         fi
     done
     if ! command -v "$python_bin" >/dev/null 2>&1; then
-        if [[ -n "${PYTHON:-}" ]]; then
-            echo "The selected PYTHON was not found: $PYTHON" >&2
-            exit 1
-        fi
         install_system_prerequisites python3 python3-venv
     fi
     if ! "$python_bin" -c "$version_check"; then
@@ -75,10 +71,6 @@ else
     fi
     echo "Creating Python environment in ./venv..."
     if ! "$python_bin" -m venv ./venv; then
-        if [[ -n "${PYTHON:-}" ]]; then
-            echo "The selected PYTHON needs a working venv module: $PYTHON" >&2
-            exit 1
-        fi
         install_system_prerequisites python3 python3-venv
         "$python_bin" -m venv ./venv
     fi

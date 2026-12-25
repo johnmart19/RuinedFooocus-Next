@@ -154,12 +154,3 @@ def selected_control(manager, name, family, expected_signature=None):
                 raise ValueError("Choose a supported native control-model container.")
             return resolved, signature, info
     raise ValueError("The selected control model is no longer installed. Refresh the local list.")
-
-
-def replay_values(metadata):
-    controls = metadata.get("controlnet")
-    controls = controls if isinstance(controls, dict) else {}
-    return {
-        "cn_model": controls.get("model") or "",
-        "cn_model_signature": controls.get("model_signature"),
-    }

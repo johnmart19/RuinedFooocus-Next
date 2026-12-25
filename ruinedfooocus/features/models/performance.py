@@ -6,10 +6,6 @@ from ruinedfooocus.core.remembered import remembered
 MODEL_DEFAULT_SELECTIONS = ("Model Defaults", "Model settings", "Model defaults")
 
 
-class UnavailableModelRecipe(ValueError):
-    """The model can load, but Auto cannot select a supported sampling recipe."""
-
-
 @remembered("samplers")
 def _sampling_names():
     from comfy.samplers import KSampler
@@ -58,7 +54,6 @@ class PerformanceSettings:
     def load_performance(self):
         # Sampling defaults come from each model's ComfyUI workflow ("Model defaults");
         # this file only keeps the user's own saved presets.
-        default_data = {}
         data = self._load_data(self.PERFORMANCE_FILE)
 
         # Retain old recipes for saved selections, but keep them out of the menu.
@@ -68,27 +63,15 @@ class PerformanceSettings:
             if name in self.RETIRED_PRESETS
             or (value.get("video_models") and not value.get("image_models"))
         }
-        current = {name: value for name, value in data.items() if name not in self.legacy_options}
-        options = {
-            name: defaults | current.get(name, {}) for name, defaults in default_data.items()
-        }
-        for name, defaults in default_data.items():
-            options[name]["recommended_resolutions"] = defaults.get("recommended_resolutions", "")
-        options.update({name: value for name, value in current.items() if name not in options})
-        if data != (kept := self.legacy_options | options):
-            try_save_json(self.PERFORMANCE_FILE, kept)
-        return options
+        return {name: value for name, value in data.items() if name not in self.legacy_options}
 
     def _load_data(self, file_path):
         if not file_path.exists():
             try_save_json(file_path, {})
         return load_json(file_path, {})
 
-    def _save_data(self, file_path, data):
-        save_json(file_path, data)
-
     def save_performance(self, perf_options):
-        self._save_data(self.PERFORMANCE_FILE, self.legacy_options | perf_options)
+        save_json(self.PERFORMANCE_FILE, self.legacy_options | perf_options)
         self.performance_options = self.load_performance()
 
     def get_perf_options(self, name, checkpoint=None, family=None):
@@ -98,13 +81,6 @@ class PerformanceSettings:
         # Stale/deleted names must return usable settings, never a string.
         options = self.performance_options.get(name, self.legacy_options.get(name, {}))
         return self.default_settings | options
-
-    def control_options(self, name, checkpoint=None, family=None):
-        """Keep UI controls constructible; generation still uses strict get_perf_options."""
-        try:
-            return self.get_perf_options(name, checkpoint, family)
-        except UnavailableModelRecipe as error:
-            return self.default_settings | {"_recipe_unavailable": str(error)}
 
     @staticmethod
     def sampling_choices(*, required=False):

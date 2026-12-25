@@ -14,7 +14,7 @@ class WorkflowDefaultsTests(unittest.TestCase):
         settings = SimpleNamespace(
             MODEL_PERFORMANCE="Model Defaults",
             CUSTOM_PERFORMANCE="Own settings",
-            control_options=lambda *a: {
+            get_perf_options=lambda *a: {
                 "custom_steps": 20,
                 "cfg": 8.0,
                 "sampler_name": "dpmpp_2m_sde",

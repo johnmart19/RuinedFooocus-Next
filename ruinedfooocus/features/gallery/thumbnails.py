@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 import threading
 
+import numpy as np
 from PIL import Image, ImageOps
 
 from ruinedfooocus.core.cache_contract import (
@@ -65,7 +66,7 @@ def _prune(directory):
 def _thumbnail(path, directory):
     identity = file_identity(path)
     key = record_key(
-        "library-grid-thumbnail", identity | {"side": GRID_THUMBNAIL_SIDE, "transform_version": 1}
+        "library-grid-thumbnail", identity | {"side": GRID_THUMBNAIL_SIDE, "transform_version": 2}
     )
     target = directory / f"{key}.webp"
     with preparation_service.artifact_lease(target, write=True):
@@ -75,8 +76,11 @@ def _thumbnail(path, directory):
         with Image.open(path) as image:
             if max(image.size) <= GRID_THUMBNAIL_SIDE and identity["size"] <= 256 * 1024:
                 return path
+            profile = image.info.get("icc_profile")
             image.draft("RGB", (GRID_THUMBNAIL_SIDE, GRID_THUMBNAIL_SIDE))
             ImageOps.exif_transpose(image, in_place=True)
+            if image.mode.startswith("I;16"):  # Pillow would make all but the darkest white.
+                image = Image.fromarray((np.asarray(image) >> 8).astype(np.uint8))
             alpha = "A" in image.getbands() or "transparency" in image.info
             with image.convert("RGBA" if alpha else "RGB") as thumbnail:
                 thumbnail.thumbnail((GRID_THUMBNAIL_SIDE, GRID_THUMBNAIL_SIDE))
@@ -87,7 +91,7 @@ def _thumbnail(path, directory):
                         dir=directory, prefix=f"{key}.", suffix=".tmp", delete=False
                     ) as temporary:
                         partial = Path(temporary.name)
-                    thumbnail.save(partial, "WEBP", quality=82, method=0)
+                    thumbnail.save(partial, "WEBP", quality=82, method=0, icc_profile=profile)
                     if (
                         partial.stat().st_size > LIBRARY_THUMBNAIL_MAX_BYTES
                         or file_identity(path) != identity

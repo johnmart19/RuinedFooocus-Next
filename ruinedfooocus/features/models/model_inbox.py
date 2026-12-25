@@ -1,6 +1,5 @@
 """Sort stable, individually identifiable model files into configured roots."""
 
-from ruinedfooocus.core.model_folders import path_fits
 import errno
 import os
 from pathlib import Path
@@ -11,6 +10,9 @@ import struct
 from tempfile import TemporaryDirectory
 import time
 
+from ruinedfooocus.core.file_moves import publish
+from ruinedfooocus.core.media_files import flush_result
+from ruinedfooocus.core.model_folders import path_fits
 from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES, is_safetensors
 from ruinedfooocus.features.models.model_identity import cached_file_sha256, file_signature
 from ruinedfooocus.features.models.model_registry import RegistryError, load_registry
@@ -408,19 +410,11 @@ def _local_category(path):
         return "vae"
     if components.get("text_type") and components.get("text_contract_valid", True):
         return "text_encoders"
-    if "text_type" not in components:
-        # ComfyUI's runtime is not loaded yet while the app starts: its detector,
-        # read passively, still names every text encoder (Qwen3-VL 4B, Qwen3 0.6B).
-        from ruinedfooocus.features.models.native_text_identity import (
-            passive_native_text_type,
-        )
-
-        if passive_native_text_type(shapes, allowed_types=None):
-            return "text_encoders"
     return _upscaler_category(path)
 
 
 def _publish(source, target):
+    """Put a second name or a copy at ``target``; the source stays until all files are there."""
     try:
         os.link(source, target)
     except OSError as error:
@@ -437,10 +431,9 @@ def _publish(source, target):
         with TemporaryDirectory(prefix=".rf-inbox-", dir=target.parent) as directory:
             temporary = Path(directory) / "payload"
             shutil.copy2(source, temporary)
-            if os.name == "nt":
-                os.rename(temporary, target)
-            else:
-                os.link(temporary, target)
+            # The original is removed next: a power cut would leave neither.
+            flush_result(temporary)
+            publish(temporary, target)
 
 
 # Any split model file (GGUF or not): ``name-00002-of-00003.ext``.

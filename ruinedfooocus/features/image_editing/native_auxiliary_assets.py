@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 import copy
-import os
 import struct
 import zipfile
 
@@ -149,38 +148,20 @@ def artifact(asset):
 
 
 def local_choices(manager, role):
-    """Bounded, link-safe local discovery; browsing never deserializes Torch weights."""
-    choices, seen = [], set()
-    scanned = 0
-    for folder in manager.get_model_folders(CATEGORIES[role]):
-        root = Path(folder).resolve()
-        pending, visited = [root], set()
-        while pending:
-            current = pending.pop()
-            resolved = current.resolve()
-            if not resolved.is_relative_to(root) or resolved in visited:
-                continue
-            visited.add(resolved)
-            try:
-                with os.scandir(current) as entries:
-                    for entry in entries:
-                        scanned += 1
-                        if scanned > 16384:
-                            return sorted(choices, key=str.casefold)
-                        path = Path(entry.path)
-                        if entry.is_dir():
-                            pending.append(path)
-                        elif entry.is_file() and path.resolve().is_relative_to(root):
-                            name = path.relative_to(root).as_posix()
-                            if name in seen:
-                                continue
-                            seen.add(name)
-                            if (
-                                path.suffix.lower() in NATIVE_STATE_DICT_SUFFIXES
-                                and not (role == "hypernetwork" and is_safetensors(path))
-                                and 0 < entry.stat().st_size <= MAX_BYTES
-                            ):
-                                choices.append(name)
-            except OSError:
-                continue
-    return sorted(choices, key=str.casefold)
+    """Link-safe local discovery; browsing never deserializes Torch weights."""
+    from ruinedfooocus.features.image_processing.depth_utilities import installed_files
+
+    files = {}
+    for root, path in installed_files(manager.get_model_folders(CATEGORIES[role])):
+        if path.suffix.lower() in NATIVE_STATE_DICT_SUFFIXES:
+            files.setdefault(path.relative_to(root).as_posix(), path)
+
+    def usable(path):
+        try:
+            if role == "hypernetwork" and is_safetensors(path):
+                return False
+            return 0 < path.stat().st_size <= MAX_BYTES
+        except OSError:
+            return False
+
+    return sorted((name for name, path in files.items() if usable(path)), key=str.casefold)

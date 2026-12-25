@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 from safetensors import safe_open
+from ruinedfooocus.core.file_moves import publish
 from ruinedfooocus.core.model_formats import is_safetensors
 
 CHUNK_SIZE = 16 * 1024 * 1024
@@ -118,31 +119,52 @@ def check_weights(path, progress=lambda fraction, description: None):
     return dict(sha256=digest.hexdigest(), invalid=invalid, zero_tensors=zeros)
 
 
-def _publish(source, target):
-    """Publish a finished file without ever replacing an existing one."""
+def copy_places(path, suffix, cache_dir, preview):
+    """(copy, its metadata file, its preview file or None) of a converted copy beside the
+    source; refuses when the copy is there already."""
+    destination = path.with_name(path.stem + suffix)
+    cached = Path(cache_dir) / destination.name
+    preview_destination = cached.with_suffix(Path(preview).suffix) if preview else None
+    if destination.exists():
+        raise FileExistsError(f"Already exists: {destination.name}")
+    # Without the model file these belong to a copy that was deleted; they would
+    # describe the new copy wrongly and must not block creating it.
+    for stale in (cached.with_suffix(".json"), preview_destination):
+        if stale:
+            stale.unlink(missing_ok=True)
+    return destination, cached.with_suffix(".json"), preview_destination
+
+
+def publish_copy(temporary, places, staging, source, digests, model_info, preview):
+    """Give a finished copy, its metadata and its preview their names: all of them or none.
+    ``digests``: SHA-256 of the source and of the copy."""
+    destination, metadata_destination, preview_destination = places
+    # What was recorded about the source file itself: with its signature the record would be
+    # thrown away as one of a replaced file, and with its hash the copy taken for it.
+    own = ("_rf_file_signature", "_rf_verified_native_source", "_rf_source_verification")
+    info = {key: value for key, value in (model_info or {}).items() if key not in own}
+    info.update(
+        _rf_local_sha256=digests[1].upper(),
+        baseModel=info.get("baseModel") or "Unknown",
+        files=[{"name": destination.name, "hashes": {"SHA256": digests[1]}}],
+        rf_source={"name": source.name, "sha256": digests[0]},
+    )
+    metadata = Path(staging) / "metadata.tmp"
+    metadata.write_text(json.dumps(info, indent=2), encoding="utf-8")
+    pairs = [(metadata, metadata_destination)]
+    if preview:
+        staged_preview = Path(staging) / "preview.tmp"
+        shutil.copyfile(preview, staged_preview)
+        pairs.append((staged_preview, preview_destination))
+    pairs.append((temporary, destination))
+    created = []
     try:
-        # Atomic and no-overwrite on NTFS and Linux filesystems.
-        os.link(source, target)
-        return
-    except FileExistsError:
-        raise
+        for staged, target in pairs:
+            publish(staged, target)
+            created.append(target)
     except OSError:
-        # exFAT/FAT drives and some network shares have no hard links.
-        if os.name == "nt":
-            # Unlike POSIX rename, Windows rename refuses to replace a target.
-            os.rename(source, target)
-            return
-    # Without hard links, POSIX rename could overwrite a concurrently created
-    # target. Exclusive creation keeps the no-overwrite guarantee on these drives.
-    destination = target.open("xb")
-    try:
-        with destination, source.open("rb") as incoming:
-            shutil.copyfileobj(incoming, destination, CHUNK_SIZE)
-            destination.flush()
-            os.fsync(destination.fileno())
-        source.unlink()
-    except BaseException:
-        target.unlink(missing_ok=True)
+        for target in reversed(created):
+            target.unlink()
         raise
 
 
@@ -162,19 +184,9 @@ def _create_reduced_copy(
         return dict(path=None, message="No FP32 tensors to reduce. No copy created.")
     if report["saving_bytes"] < sum(report["dtypes"].values()) * 0.01:
         return dict(path=None, message=f"{label} would save less than 1%. No copy created.")
-    destination = path.with_name(path.stem + suffix)
     cache_dir = Path(cache_dir)
-    cached = cache_dir / destination.name
-    metadata_destination = cached.with_suffix(".json")
-    preview = Path(preview) if preview else None
-    preview_destination = cached.with_suffix(preview.suffix) if preview else None
-    if destination.exists():
-        raise FileExistsError(f"Already exists: {destination.name}")
-    # Without the model file these belong to a copy that was deleted; they would
-    # describe the new copy wrongly and must not block creating it.
-    for stale in (metadata_destination, preview_destination):
-        if stale and stale.exists():
-            stale.unlink()
+    places = copy_places(path, suffix, cache_dir, preview)
+    destination, _, preview_destination = places
     needed = report["bytes"] - report["saving_bytes"] + CHUNK_SIZE
     if shutil.disk_usage(path.parent).free < needed:
         raise ValueError(f"Not enough free disk space for the {label} copy.")
@@ -253,29 +265,15 @@ def _create_reduced_copy(
             output_hash = verified.hexdigest()
         if output_hash != digest.hexdigest() or _stamp(path) != before:
             raise ValueError("File verification failed. Conversion stopped.")
-        info = dict(model_info or {})
-        info.update(
-            baseModel=info.get("baseModel") or "Unknown",
-            files=[{"name": destination.name, "hashes": {"SHA256": output_hash}}],
-            rf_source={"name": path.name, "sha256": checked["sha256"]},
+        publish_copy(
+            temporary,
+            places,
+            cache_temporary,
+            path,
+            (checked["sha256"], output_hash),
+            model_info,
+            preview,
         )
-        metadata = Path(cache_temporary) / "metadata.tmp"
-        metadata.write_text(json.dumps(info, indent=2), encoding="utf-8")
-        publish = [(metadata, metadata_destination)]
-        if preview:
-            staged_preview = Path(cache_temporary) / "preview.tmp"
-            shutil.copyfile(preview, staged_preview)
-            publish.append((staged_preview, preview_destination))
-        publish.append((temporary, destination))
-        created = []
-        try:
-            for source, target in publish:
-                _publish(source, target)
-                created.append(target)
-        except OSError:
-            for target in reversed(created):
-                target.unlink()
-            raise
     return dict(
         path=destination,
         preview=preview_destination,
@@ -305,7 +303,7 @@ def format_size(size):
         size /= 1024
 
 
-def format_report(report, family="Unknown", checked=None, *, quant_summary=None, paired_copy=None):
+def format_report(report, family="Unknown", checked=None):
     dtypes = ", ".join(f"{name}: {format_size(size)}" for name, size in report["dtypes"].items())
     payload = sum(report["dtypes"].values())
     fp16_useful = bool(payload and report["saving_bytes"] >= payload * 0.01)
@@ -324,22 +322,6 @@ def format_report(report, family="Unknown", checked=None, *, quant_summary=None,
         lines.append(
             "• FP16 / BF16 copy: Not needed (already reduced precision; no significant FP32 weights)."
         )
-    if quant_summary is not None:
-        if quant_summary.get("eligible"):
-            saved = max(0, quant_summary["bytes_before"] - quant_summary["bytes_after"])
-            lines.append(
-                f"• FP8 / INT8 copy: Available — {quant_summary['layers']} transformer layers, "
-                f"{format_size(quant_summary['bytes_before'])} → ~{format_size(quant_summary['bytes_after'])} "
-                f"(saves ~{format_size(saved)})."
-            )
-        else:
-            lines.append(
-                f"• FP8 / INT8 copy: Not applicable ({quant_summary.get('reason', 'not eligible')})."
-            )
-    if paired_copy:
-        lines.append(f"• Benchmark pair: Ready to compare against {Path(paired_copy).name}.")
-    else:
-        lines.append("• Benchmark pair: Create an optimized copy first to compare speed and VRAM.")
     if report["previous_repair"]:
         lines.append(
             "Note: Previous optimizer reports donor-replaced weights; this cannot verify their origin."

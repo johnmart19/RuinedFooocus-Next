@@ -81,11 +81,18 @@ class CacheFolderTests(unittest.TestCase):
 
     def test_temporary_files_are_listed_and_cleared(self):
         row, result, left, _cache = self.run_tree(
-            "temporary-files", ["tmp", "conversions", "comfy-output"]
+            "temporary-files", ["tmp", "conversions", "comfy-output", "video-posters"]
         )
-        self.assertEqual((row["files"], row["protected"]), (3, False))
-        self.assertEqual((result["removed"], result["bytes"]), (3, 15))
-        self.assertEqual(left, [False, False, False])
+        self.assertEqual((row["files"], row["protected"]), (4, False))
+        self.assertEqual((result["removed"], result["bytes"]), (4, 20))
+        self.assertEqual(left, [False] * 4)
+
+    def test_the_file_limit_counts_each_file_once(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for number in range(6):
+                (Path(temp) / str(number)).write_bytes(b"1")
+            self.assertEqual(len(list(cache_maintenance._files((Path(temp),), limit=6))), 6)
+            self.assertLessEqual(len(list(cache_maintenance._files((Path(temp),), limit=4))), 4)
 
     def test_temp_files_of_running_programs_are_kept_quietly(self):
         # Just written: may belong to a pip install or a model server still running.

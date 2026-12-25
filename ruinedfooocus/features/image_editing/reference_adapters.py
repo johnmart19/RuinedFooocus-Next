@@ -73,46 +73,29 @@ def compatible_file(mode, role, path):
     )
 
 
+def _category(mode, role):
+    if role == "vision":
+        return "clip_vision"
+    return "photomaker" if mode == "photomaker" else "style_models"
+
+
 def local_choices(manager, mode, role):
+    from ruinedfooocus.features.image_processing.depth_utilities import installed_files
+
     if (
         mode not in KINDS[1:]
         or role not in ("model", "vision")
         or (mode == "photomaker" and role == "vision")
     ):
         return []
-    category = (
-        "clip_vision"
-        if role == "vision"
-        else "photomaker"
-        if mode == "photomaker"
-        else "style_models"
+    files = {}
+    for root, path in installed_files(manager.get_model_folders(_category(mode, role))):
+        # Root priority applies even when a later same-name file is compatible.
+        files.setdefault(path.relative_to(root).as_posix(), path)
+    return sorted(
+        (name for name, path in files.items() if compatible_file(mode, role, path)),
+        key=str.casefold,
     )
-    result, names = [], set()
-    for root in manager.get_model_folders(category):
-        root = Path(root).resolve()
-        pending, visited = [root], set()
-        while pending:
-            folder = pending.pop()
-            resolved = folder.resolve()
-            if not resolved.is_relative_to(root) or resolved in visited:
-                continue
-            visited.add(resolved)
-            try:
-                children = sorted(folder.iterdir())
-            except OSError:
-                continue
-            for path in children:
-                if path.is_dir():
-                    pending.append(path)
-                elif path.is_file() and path.resolve().is_relative_to(root):
-                    name = path.relative_to(root).as_posix()
-                    # Root priority applies even when a later same-name file is compatible.
-                    if name in names:
-                        continue
-                    names.add(name)
-                    if compatible_file(mode, role, path):
-                        result.append(name)
-    return sorted(result, key=str.casefold)
 
 
 @dataclass(frozen=True)
@@ -126,13 +109,7 @@ class CapturedAdapter:
 def _local_artifact(manager, mode, role, name):
     from ruinedfooocus.features.generation.image_preparation import _artifact
 
-    category = (
-        "clip_vision"
-        if role == "vision"
-        else "photomaker"
-        if mode == "photomaker"
-        else "style_models"
-    )
+    category = _category(mode, role)
     roots = tuple(Path(root).resolve() for root in manager.get_model_folders(category))
     if not isinstance(name, str) or name not in local_choices(manager, mode, role):
         raise ValueError("Select an installed compatible reference adapter and vision encoder.")

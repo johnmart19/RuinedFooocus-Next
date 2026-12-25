@@ -301,29 +301,6 @@ second, a graphics card with free memory far more. After 20 seconds Chat answers
 with your question's words first, says how much that was, and reads on at your next question. A short document (up to
 about 6 KB of text) goes to the model whole. Uploaded documents stay on this PC.
 
-### `.rag` files
-
-A `.rag` file is a list of text sources in one JSON file, read by `features/chat/attachments.py`. Chat has no button for it.
-
-A version 1 manifest is UTF-8 JSON with this structure:
-
-```json
-{
-  "version": 1,
-  "sources": [
-    { "name": "notes.txt", "text": "A local note." },
-    { "name": "reference.md", "text": "# Reference\nA second source." }
-  ]
-}
-```
-
-Use one to four sources with plain supported attachment filenames and
-inline text. Each source can use up to 256 KiB of UTF-8 text, with a combined limit of 1 MiB.
-The serialized manifest can use up to 2 MiB plus 4 KiB to accommodate JSON
-escaping. Unknown or duplicate fields, unsupported versions, nested manifests
-and path or URL references are rejected. Text that mentions a path or URL is
-handled as ordinary document text.
-
 ### Chat API attachments
 
 Clients of `POST /v1/chat/completions` can send an optional `rf_attachments`
@@ -344,7 +321,7 @@ last message must be a user message containing text. It can also carry the
 usual inline `image_url` parts for a vision-capable model. A vision model
 installed for chat answers to both its `chat/` ID and the `vision/` ID that
 `/v1/models` also lists for it. Send the files with
-each request that needs them. `.rag` files, remote URLs and filesystem references
+each request that needs them. Remote URLs and filesystem references
 are unsupported in this field. The endpoint uses the configured API bearer key.
 
 A successful JSON completion includes a top-level `rf_attachment_sources`
@@ -415,7 +392,7 @@ successful concurrent result; other models' caches remain independent. These fix
 are never loaded as language models.
 
 `app/async_worker.py::add_task` captures Chat dependencies before appending to
-the worker buffer. Missing model, selected reviewer/projector and URL context
+the worker buffer. Missing model and selected reviewer/projector
 files are prepared through `core/preparation.py`. The bounded continuation pool
 in `app/preparation_admission.py` defaults to two I/O waiters and eight bounded
 preparation jobs. Ready local requests bypass this pool, so blocked transfers do not occupy
@@ -501,8 +478,7 @@ inline sources before submission. Attachment requests use the I/O preparation
 lane before pipeline selection. Retrieval runs under the Chat compute owner and
 appends excerpts to a private copy of the final user turn. API cancellation
 detaches the job's preparation subscriptions and clears its corpus and passages
-when the job releases its slot. Assistant URL context indexing reads
-the captured prepared destination.
+when the job releases its slot.
 
 `llama_pipeline.py` loads captured paths/settings and retains process-local read
 leases while those files belong to its loaded runtime. Import and deletion in
@@ -527,7 +503,7 @@ preparation, check immutable paths/settings and exercise known/unknown progress.
 They establish source/CPU behavior, not real-model, browser or GPU qualification.
 
 This integration covers Chat weights, explicit/automatic projectors, selected
-reviewers, URL context files and the document search model. The scoped
+reviewers and the document search model. The scoped
 worker lifecycle is implemented separately in `app/resource_lifecycle.py`; this
 does not qualify every implicit first-use acquisition in caption, ControlNet,
 geometry or upscale features. Their topic guides and acceptance evidence retain

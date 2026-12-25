@@ -136,7 +136,7 @@ def process(owner, data, manager, check_cancelled):
     data["image_utility_source"] = {
         "operation": request.kind,
         "native_node": NODES[request.kind],
-        "native_revision": image_histogram.NATIVE_REVISION,
+        "native_revision": image_histogram.native_revision(),
         "width": width,
         "height": height,
         "source_sha256": source.source_sha256,
@@ -167,24 +167,4 @@ def output_metadata(data):
         "height": request.source.size[1],
         "image_utility_source": deepcopy(data["image_utility_source"]),
         **dict(request.parameters),
-    }
-
-
-def replay_values(metadata):
-    from ruinedfooocus.features.image_processing.depth_utilities import kind_from
-
-    kind = kind_from(metadata)
-    return {
-        **DEFAULTS,
-        **parameters(kind, metadata),
-        "input_image": None,
-        "image_source": None,
-        "inpaint_toggle": False,
-        "cn_selection": LABELS[kind],
-        "prompt": "",
-        "negative": "",
-        "automatic_upscale": "Off",
-        "automatic_upscale_target": "Generated image",
-        "model_recipe_path": "",
-        "reference_adapter": "none",
     }

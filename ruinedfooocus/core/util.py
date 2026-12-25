@@ -41,27 +41,17 @@ def generate_temp_filename(folder="./outputs/", extension="png"):
     return result.absolute()
 
 
-def _get_model_hashes(cache_path, not_found=None):
-    hashes = {"AutoV1": "", "AutoV2": "", "SHA256": "", "CRC32": "", "BLAKE3": "", "AutoV3": ""}
-    filename = cache_path.with_suffix(".json")
-    if Path(filename).is_file():
-        try:
-            with open(filename) as f:
-                data = json.load(f)
-        except (OSError, ValueError):
-            print(f"ERROR: model {cache_path} is missing json-file")
-            data = {}
-        if "files" not in data:
-            data = {"files": [{"hashes": {}}]}
-        from ruinedfooocus.features.models.model_identity import checkpoint_hashes
+def _get_model_hashes(cache_path):
+    from ruinedfooocus.features.models.model_identity import checkpoint_hashes
 
-        hashes.update(checkpoint_hashes(data))
+    hashes = {"AutoV1": "", "AutoV2": "", "SHA256": "", "CRC32": "", "BLAKE3": "", "AutoV3": ""}
+    try:
+        data = json.loads(cache_path.with_suffix(".json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):  # Not looked up yet, or cut off.
         return hashes
-    else:
-        if not_found:
-            return not_found
-        else:
-            return hashes
+    if isinstance(data, dict):
+        hashes.update(checkpoint_hashes(data))
+    return hashes
 
 
 def get_checkpoint_hashes(model):

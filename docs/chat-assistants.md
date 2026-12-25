@@ -25,6 +25,10 @@ Your assistants are `assistants/<stable_id>/info.json` in the data folder; the I
 ones are under `ruinedfooocus/resources/assistants`. SillyTavern character cards and folders in `chatbots` are listed
 too; a damaged card is skipped. Do not edit these files in another program while RF saves them.
 
+A bundled assistant or a character card can bring notes (`embed` in `info.json`: `["text", "..."]` or
+`["file", "path"]` inside the application or data folder). They go to the model whole with the instructions, up to
+8,000 characters together; a longer note is left out. For your own assistants write everything in the instructions.
+
 If an assistant changed on disk after you opened **Edit assistant**, saving asks you to open it again.
 
 ## Attachments and media

@@ -62,22 +62,12 @@ class SkeletonSpec:
 
 
 def _read_accessor_positions(doc: dict, binary: bytes, acc_idx: int) -> np.ndarray:
+    """Points as ``bake_transforms`` leaves them: floats, one after the other."""
     acc = doc["accessors"][acc_idx]
     bv = doc["bufferViews"][acc["bufferView"]]
     offset = int(bv.get("byteOffset", 0)) + int(acc.get("byteOffset", 0))
     count = int(acc["count"])
-    stride = int(bv.get("byteStride") or 12)
-    if stride == 12:
-        return (
-            np.frombuffer(binary, dtype="<f4", count=count * 3, offset=offset)
-            .reshape(count, 3)
-            .copy()
-        )
-    out = np.empty((count, 3), dtype=np.float32)
-    for i in range(count):
-        base = offset + i * stride
-        out[i] = np.frombuffer(binary, dtype="<f4", count=3, offset=base)
-    return out
+    return np.frombuffer(binary, dtype="<f4", count=count * 3, offset=offset).reshape(count, 3)
 
 
 def _read_accessor_indices(doc: dict, binary: bytes, acc_idx: int) -> np.ndarray:

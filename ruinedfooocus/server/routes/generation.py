@@ -420,7 +420,7 @@ def _model_config_payload(
     layered = False
     if ckpt_path and family == "QwenImage":
         try:
-            layered = bool(is_layered_recipe(ckpt_path, shared.path_manager))
+            layered = bool(is_layered_recipe(ckpt_path))
         except Exception:
             layered = False
 
@@ -444,13 +444,8 @@ def _model_config_payload(
         "supports_yaml_recipe": family in yaml_recipes.FAMILIES,
         "family_flags": {
             "is_sdxl": is_sdxl,
-            "is_krea": family == "Krea2",
-            "is_moss": bool(guidance_caps.get("moss_edit")),
-            "is_hidream_o1": bool(guidance_caps.get("hidream_o1")),
-            "is_qwen21": bool(guidance_caps.get("qwen_image21")),
             "supports_gligen_hypernetwork": family in gligen_layout.FAMILIES,
             "cfg_guidance_modes": list(image_guidance.CFG_GUIDANCE_MODES),
-            "moss_edit_formats": list(image_guidance.MOSS_EDIT_FORMATS),
         },
         "templates": templates,
         "resolutions": resolutions,
@@ -642,7 +637,7 @@ def update_model_overrides(payload: ModelOverrideRequest):
         current_values = {**current_values, **defaults}
 
     if payload.action == "reset_all":
-        model_opts = shared.performance_settings.control_options(
+        model_opts = shared.performance_settings.get_perf_options(
             shared.performance_settings.MODEL_PERFORMANCE, payload.checkpoint, family
         )
         model_opts = {**model_opts, **defaults}
@@ -800,9 +795,12 @@ def _load_pil(path_str: str):
 
     # Only app media (outputs, uploads, model previews) can be read.
     p = _resolve_allowed_file(path_str)
-    with Image.open(p) as img:
-        img.load()
-        return img.copy()
+    try:
+        with Image.open(p) as img:
+            img.load()
+            return img.copy()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as error:
+        raise HTTPException(400, f"{p.name} is not a picture RF can read.") from error
 
 
 def _check_audiocpp_job(model_ref, gen_data):
@@ -1180,6 +1178,9 @@ def job_settings(payload: GenerationJobRequest):
         "face_detail": payload.face_detail,
         comfy_templates.SEAMLESS_KEY: None if payload.hires_enabled else payload.seamless,
     }
+    from ruinedfooocus.server.security_policy import CURRENT_GUEST
+
+    guest, own_fields = CURRENT_GUEST.get() is not None, frozenset(gen_data)
     if payload.hires_enabled:
         if payload.hires_scale is not None:
             gen_data["hires_scale"] = payload.hires_scale
@@ -1259,15 +1260,8 @@ def job_settings(payload: GenerationJobRequest):
     if payload.qwen_layer_count is not None:
         gen_data["qwen_layer_count"] = payload.qwen_layer_count
     if payload.qwen_layer_source:
-        from PIL import Image
-
-        from ruinedfooocus.server.routes.media import _resolve_allowed_file
-
         # Layers keep transparency, so the source keeps its alpha.
-        with Image.open(_resolve_allowed_file(payload.qwen_layer_source)) as image:
-            gen_data["qwen_layer_source"] = image.convert("RGBA")
-    if payload.scheduled_lora:
-        gen_data.update(payload.scheduled_lora)
+        gen_data["qwen_layer_source"] = _load_pil(payload.qwen_layer_source).convert("RGBA")
 
     if payload.reference_images:
         gen_data["reference_images"] = [_load_pil(p) for p in payload.reference_images]
@@ -1313,6 +1307,7 @@ def job_settings(payload: GenerationJobRequest):
         gen_data["control_recipe"] = payload.control_recipe
 
     for block in (
+        payload.scheduled_lora,
         payload.controlnet,
         payload.guidance,
         payload.reference_adapter,
@@ -1320,13 +1315,16 @@ def job_settings(payload: GenerationJobRequest):
         payload.gligen,
         payload.hypernetwork,
     ):
-        if isinstance(block, dict):
-            for k, v in block.items():
-                # Images and masks arrive as app media paths.
-                if k.endswith(("_image", "_mask")) and isinstance(v, str) and v:
-                    gen_data[k] = _load_pil(v)
-                elif not k.startswith("_"):
-                    gen_data[k] = v
+        for k, v in (block or {}).items():
+            if guest and (k in own_fields or k.endswith("_path")):
+                # The job's model, workflow and files have fields of their own, which are
+                # checked: a guest must not reach the owner's files through a block.
+                raise HTTPException(403, f"Guests can't send '{k}'.")
+            # Images and masks arrive as app media paths.
+            if k.endswith(("_image", "_mask")) and isinstance(v, str) and v:
+                gen_data[k] = _load_pil(v)
+            elif not k.startswith("_"):
+                gen_data[k] = v
 
     if payload.extra:
         for k, v in payload.extra.items():
@@ -1476,9 +1474,15 @@ def _refuse_guest_job(payload: GenerationJobRequest) -> None:
     ):
         raise HTTPException(403, "Guests can make images only.")
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.generation import audiocpp_pipeline
+    from ruinedfooocus.features.generation import audiocpp_pipeline, comfy_templates
     from ruinedfooocus.features.models.model_media import file_media
 
+    if payload.comfy_template and comfy_templates.safe_template_kind(payload.comfy_template) in (
+        "video",
+        "audio",
+        "3d",
+    ):
+        raise HTTPException(403, "Guests can make images only.")
     name = payload.checkpoint or ""
     if audiocpp_pipeline.model_id(name) is not None:
         raise HTTPException(403, "Guests can make images only.")
@@ -1533,26 +1537,16 @@ def submit_job(payload: GenerationJobRequest, owner) -> dict:
 
     from ruinedfooocus.app.resource_lifecycle import _REQUEST_OWNER
 
-    record = {
-        "job_id": None,
-        "status": "queued",
-        "prompt": payload.prompt,
-        "checkpoint": checkpoint,
-        "origin": payload.origin or "api",
-        "width": width,
-        "height": height,
-        "image_number": payload.image_number,
-        "progress": 0.0,
-        "status_text": "Queued",
-        "preview_url": None,
-        "images": [],
-        "text": None,
-        "details": None,
-        "error": None,
-        "created_at": time.time(),
-        "finished_at": None,
-        "owner": owner,
-    }
+    record = _new_record(
+        None,
+        owner,
+        prompt=payload.prompt,
+        checkpoint=checkpoint,
+        origin=payload.origin or "api",
+        width=width,
+        height=height,
+        image_number=payload.image_number,
+    )
     token = _REQUEST_OWNER.set(owner)
     # The record exists, and job.queued is sent, before any event of the job can
     # arrive: a job that fails at once (offline, a missing file) still ends failed,
@@ -1564,18 +1558,7 @@ def submit_job(payload: GenerationJobRequest, owner) -> dict:
             record["job_id"] = task_id
             _JOBS[task_id] = record
             _prune_job_records()
-            ws_manager.broadcast_sync(
-                "job.queued",
-                {
-                    "job_id": task_id,
-                    "checkpoint": checkpoint,
-                    "prompt": payload.prompt,
-                    "origin": payload.origin or "api",
-                    "width": record.get("width"),
-                    "height": record.get("height"),
-                },
-                owner=owner,
-            )
+            _announce_queued(record)
             early = _EARLY.pop(task_id, ())
             reply = {k: v for k, v in record.items() if k != "owner"}
     except ValueError as error:
@@ -1592,6 +1575,32 @@ def submit_job(payload: GenerationJobRequest, owner) -> dict:
     return reply
 
 
+def _new_record(job_id, owner, **facts):
+    """What the Queue and GET /jobs show of a job, before it runs."""
+    return {
+        "job_id": job_id,
+        "status": "queued",
+        **facts,
+        "progress": 0.0,
+        "status_text": "Queued",
+        "preview_url": None,
+        "images": [],
+        "text": None,
+        "details": None,
+        "error": None,
+        "created_at": time.time(),
+        "finished_at": None,
+        "owner": owner,
+    }
+
+
+def _announce_queued(record):
+    told = ("job_id", "checkpoint", "prompt", "origin", "width", "height")
+    ws_manager.broadcast_sync(
+        "job.queued", {key: record[key] for key in told}, owner=record["owner"]
+    )
+
+
 @contextmanager
 def listed_job(job, *, origin, prompt="", checkpoint="", width=0, height=0):
     """Show an internal job (an Editor run) in the Queue while the block waits for it, with
@@ -1603,33 +1612,21 @@ def listed_job(job, *, origin, prompt="", checkpoint="", width=0, height=0):
         return
     _ensure_ws_listener()
     owner = job.owner
+    record = _new_record(
+        task_id,
+        owner,
+        prompt=prompt,
+        checkpoint=checkpoint,
+        origin=origin,
+        width=width,
+        height=height,
+        image_number=1,
+    )
     with _JOBS_LOCK:
-        _JOBS[task_id] = {
-            "job_id": task_id,
-            "status": "queued",
-            "prompt": prompt,
-            "checkpoint": checkpoint,
-            "origin": origin,
-            "width": width,
-            "height": height,
-            "image_number": 1,
-            "progress": 0.0,
-            "status_text": "Queued",
-            "preview_url": None,
-            "images": [],
-            "text": None,
-            "details": None,
-            "error": None,
-            "created_at": time.time(),
-            "finished_at": None,
-            "owner": owner,
-        }
+        _JOBS[task_id] = record
         _EARLY.pop(task_id, None)
         _prune_job_records()
-    queued = {"job_id": task_id, "checkpoint": checkpoint, "prompt": prompt, "origin": origin}
-    ws_manager.broadcast_sync(
-        "job.queued", {**queued, "width": width, "height": height}, owner=owner
-    )
+    _announce_queued(record)
     job.listed = True
     try:
         yield files
@@ -1687,7 +1684,9 @@ def _set_paused(job_id, request, paused):
         raise HTTPException(404, "Job is not active or belongs to another session.")
     with _JOBS_LOCK:
         if job_id in _JOBS and _JOBS[job_id]["status"] in ("queued", "running", "paused"):
-            _JOBS[job_id]["status"] = "paused" if paused else "running"
+            # A job paused in the queue goes back to waiting.
+            waiting = _JOBS[job_id]["status_text"] == "Queued"
+            _JOBS[job_id]["status"] = "paused" if paused else "queued" if waiting else "running"
     event = "job.paused" if paused else "job.resumed"
     ws_manager.broadcast_sync(event, {"job_id": job_id}, owner=owner)
     return {"paused": paused, "job_id": job_id}

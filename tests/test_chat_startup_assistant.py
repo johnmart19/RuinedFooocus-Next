@@ -19,6 +19,19 @@ class StartupAssistantTests(unittest.TestCase):
         app.dependency_overrides[require_owner_mode] = lambda: "owner"
         self.client = TestClient(app)
 
+    def test_the_notes_of_a_bundled_assistant_reach_the_model(self):
+        from ruinedfooocus.core.paths import data_path
+        from ruinedfooocus.features.chat import assistants
+
+        bundled = next(i for _, i in assistants.assistant_choices() if i.endswith("support_troll"))
+        self.assertIn("RuinedFooocus support notes", assistants.assistant_info(bundled)["system"])
+        # The user's own instructions are what Edit shows and saves: nothing is added.
+        identity, revision = assistants.save_assistant("Mine", "Be kind.")
+        self.addCleanup(lambda: assistants.delete_assistant(identity, revision))
+        path = data_path("assistants", identity.removeprefix("user:"), "info.json")
+        self.assertTrue(path.is_file())
+        self.assertEqual(assistants.assistant_info(identity)["system"], "Be kind.")
+
     def test_only_the_picture_of_a_saved_assistant_is_served(self):
         from ruinedfooocus.core.paths import data_path
         from ruinedfooocus.features.chat.assistants import is_own_picture

@@ -55,7 +55,6 @@ def linux_amd_adapters(sysfs=Path("/sys")):
                     # KFD lists an APU's GPU as a node that also has CPU cores.
                     integrated=int(fields.get("cpu_cores_count", "0")) > 0,
                     driver_identity=platform.release() + ":" + module,
-                    rocm10_1_driver_supported=None,
                 )
             )
         except (OSError, ValueError, KeyError):
@@ -514,11 +513,8 @@ def linux_recipe_evidence(
                     )
                 elif distro in ("sles", "sled") and release == "15.7" and instinct:
                     os_ok = inventory.get("kernel", "").startswith("6.4.0-150700.51")
-                elif distro in ("rhel", "ol", "sles", "debian", "rocky"):
-                    # Remaining rows require per-device kernel/firmware evidence;
-                    # a neighboring released branch is not a compatible default.
-                    os_ok = None
                 else:
+                    # The remaining rows need kernel and firmware facts of each device.
                     os_ok = None
                 os_ok = os_ok or None
                 module = modules.get("amdgpu", {})

@@ -21,6 +21,8 @@ import struct
 import subprocess
 from uuid import uuid4
 
+from ruinedfooocus.features.image_processing.amd_fsr1 import pass_sizes
+
 HELPER = "fsr_still.exe"
 RUNTIME_FILES = (HELPER, "amd_fidelityfx_loader_dx12.dll", "amd_fidelityfx_upscaler_dx12.dll")
 # Version prefixes the AMD FSR API reports for its upscaler providers.
@@ -32,8 +34,6 @@ def source(version):
     return LABELS[version] + " upscaler (AMD FSR API, DirectX 12) on a static jittered sequence"
 
 
-# FSR's presets go up to 3x; two keeps quality, and larger targets take several passes.
-MAX_PASS_SCALE = 2.0
 DEFAULT_SHARPNESS = 1.0
 # Sharpening limit for every pass after the first. Sharpening an already sharpened
 # FSR 2 or 3 result at full strength turns their jitter residue into a checkerboard
@@ -69,29 +69,6 @@ def unavailable_reason(directory=None):
             "Build Tools 2026 C++ build tools installed. Missing: " + ", ".join(missing) + "."
         )
     return None
-
-
-def pass_sizes(source, target):
-    """Intermediate (width, height) steps of at most 2x per axis, ending at target."""
-    import math
-
-    (width, height), (target_width, target_height) = source, target
-    if target_width < width or target_height < height:
-        raise ValueError(
-            "AMD FSR only enlarges. Choose a target at least as large as the source in "
-            "both dimensions, or another interpolation."
-        )
-    passes = max(
-        1,
-        math.ceil(math.log(max(target_width / width, target_height / height), MAX_PASS_SCALE)),
-    )
-    return [
-        (
-            round(width * (target_width / width) ** (step / passes)),
-            round(height * (target_height / height) ** (step / passes)),
-        )
-        for step in range(1, passes)
-    ] + [(target_width, target_height)]
 
 
 def write_raw(path, rgba, width, height):
@@ -206,7 +183,7 @@ def upscale(
     rgba = np.concatenate((array, np.full((*array.shape[:2], 1), 255, np.uint8)), axis=-1)
     data = rgba.tobytes()
     first = True
-    for step in pass_sizes(size, (width, height)):
+    for step in pass_sizes(size, (width, height), "AMD FSR"):
         if check_cancelled is not None:
             check_cancelled()
         if step != size:

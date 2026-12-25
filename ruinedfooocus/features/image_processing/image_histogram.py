@@ -7,7 +7,16 @@ import hashlib
 MAX_PIXELS = 16777216
 CHANNELS = ("rgb", "luminance", "red", "green", "blue")
 NATIVE_NODE = "comfy_extras.nodes_curve.ImageHistogram"
-NATIVE_REVISION = "fca60fe70e5b84c5c6b058263653d15cb3401e44"
+
+
+def native_revision():
+    """The ComfyUI commit whose nodes this process runs, for a result's metadata."""
+    from ruinedfooocus.packaging.native_sources import active_revision
+
+    try:
+        return active_revision("ComfyUI", ())
+    except StopIteration:  # A script or test that did not start the app.
+        return "0" * 40
 
 
 @dataclass(frozen=True)
@@ -30,7 +39,7 @@ class HistogramResult:
         return {
             "object": "image.histogram",
             "native_node": NATIVE_NODE,
-            "native_revision": NATIVE_REVISION,
+            "native_revision": native_revision(),
             "source": {
                 "width": request.size[0],
                 "height": request.size[1],

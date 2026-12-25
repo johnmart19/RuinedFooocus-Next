@@ -59,11 +59,6 @@ class Models:
         except Exception as error:
             print(f"Model update failed for {model_type}: {error}")
         finally:
-            from ruinedfooocus.app.state import shared_cache
-
-            for key in list(shared_cache):
-                if isinstance(key, Path) and key.is_relative_to(self.cache_paths[model_type]):
-                    shared_cache.pop(key, None)
             self.ready[model_type] = True
             with self._metadata_lock:
                 self.civit_workers.remove(str(model_type))
@@ -89,18 +84,8 @@ class Models:
         except Exception as error:  # The family's workflow values stay in use.
             print(f"Could not read the recommended settings for {name}: {error}")
 
-    def _notify_preview_updated(self, model_type, cache_file=None):
-        from ruinedfooocus.app.state import shared_cache
-
-        if cache_file is not None:
-            stem = cache_file.with_suffix("")
-            for key in list(shared_cache):
-                if isinstance(key, Path) and key.with_suffix("") == stem:
-                    shared_cache.pop(key, None)
-        else:
-            for key in list(shared_cache):
-                if isinstance(key, Path) and key.is_relative_to(self.cache_paths[model_type]):
-                    shared_cache.pop(key, None)
+    def _notify_preview_updated(self):
+        """A new picture: the pages list the models again."""
         with self._metadata_lock:
             self.revision += 1
 
@@ -139,11 +124,6 @@ class Models:
 
         suffixes = list(SUFFIXES)
 
-        def notify_preview(cache_file):
-            notify = getattr(self, "_notify_preview_updated", None)
-            if callable(notify):
-                notify(model_type, cache_file)
-
         def process_one(item):
             from ruinedfooocus.core.model_cache import model_cache_file
 
@@ -170,7 +150,7 @@ class Models:
             if local:
                 if not has_preview:
                     write_preview(Path(local).read_bytes(), cache_file)
-                    notify_preview(cache_file)
+                    self._notify_preview_updated()
                     changed += 1
                 has_preview = True
             # A display hit must also prevent unnecessary remote artwork
@@ -211,13 +191,13 @@ class Models:
                         or getattr(image, "n_frames", 1) > 1
                     )
                 if legacy and self.get_image(model_data, cache_file):
-                    notify_preview(cache_file)
+                    self._notify_preview_updated()
                     changed += 1
 
             if not has_preview:
                 if self.copy_embedded_preview(path, cache_file):
                     has_preview = True
-                    notify_preview(cache_file)
+                    self._notify_preview_updated()
                     changed += 1
 
             if not has_preview and not self.offline:
@@ -257,7 +237,7 @@ class Models:
                                 model_data | {"images": fresh_images}, cache_file
                             )
                 if fetched:
-                    notify_preview(cache_file)
+                    self._notify_preview_updated()
                 changed += 1
 
             txtcheck = cache_file.with_suffix(".txt")
@@ -291,12 +271,8 @@ class Models:
 
                 digest = checkpoint_hashes(model_data).get("SHA256")
                 if digest:
-                    lock = getattr(self, "_metadata_lock", None)
-                    if lock is not None:
-                        with lock:
-                            self.model_hash[model_type][digest] = str(path)
-                    else:
-                        self.model_hash[model_type][digest] = str(path)
+                    with self._metadata_lock:
+                        self.model_hash[model_type][digest.upper()] = str(path)
             except (AttributeError, TypeError):
                 pass
             if model_type == "checkpoints":
@@ -348,9 +324,7 @@ class Models:
                     cache_file = model_cache_file(self, "embeddings", path)
                     cache_file.parent.mkdir(parents=True, exist_ok=True)
                     if self.get_image(data | {"images": safe_images}, cache_file):
-                        notify = getattr(self, "_notify_preview_updated", None)
-                        if callable(notify):
-                            notify("embeddings", cache_file)
+                        self._notify_preview_updated()
 
         if len(entries) <= 1:
             for entry in entries:
@@ -521,8 +495,6 @@ class Models:
         }
         self.set_folders(path_manager)
 
-        self.base_url = "https://civitai.com/api/v1/"
-        self.headers = {"Content-Type": "application/json"}
         self.session = requests.Session()
         self.EXTENSIONS = [*NATIVE_TORCH_SUFFIXES, *SAFETENSORS_SUFFIXES, ".gguf"]
 
@@ -555,7 +527,7 @@ class Models:
         return model_cache_file(self, model_type, path, source=source)
 
     def get_file_from_hash(self, model_type, hash):
-        return self.model_hash.get(model_type, {}).get(hash, None)
+        return self.model_hash.get(model_type, {}).get(str(hash).upper())
 
     def model_sha256(self, filename):
         from ruinedfooocus.features.models.model_identity import cached_file_sha256

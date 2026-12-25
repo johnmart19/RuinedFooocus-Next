@@ -12,6 +12,7 @@ ROCm 10.2 (2026-11-20): Anima 3988 MB to 2216 MB and about 7% faster; JANIMA
 5572 MB to 3081 MB, about 6% faster and 2.4 GB less GPU memory in use.
 """
 
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -24,16 +25,16 @@ import time
 from ruinedfooocus.features.models.checkpoint_tools import (
     CHUNK_SIZE,
     _header,
-    _publish,
     _stamp,
     _tensors,
     check_weights,
+    copy_places,
     format_size,
+    publish_copy,
 )
 
 SUFFIX = ".int8.safetensors"
 FP8_SUFFIX = ".fp8.safetensors"
-PAIR_SUFFIXES = (SUFFIX, FP8_SUFFIX, ".bf16.safetensors", ".fp16.safetensors")
 GROUP_SIZE = 256
 MIN_FEATURES = 1024
 RECORD = {"format": "int8_tensorwise", "convrot": True, "convrot_groupsize": GROUP_SIZE}
@@ -90,7 +91,7 @@ def plan(path):
     return dict(layers=layers, bytes_before=before, bytes_after=after)
 
 
-def _quantize(raw, tensor):
+def _quantize_int8(raw, tensor):
     import torch
 
     from comfy_kitchen.tensor.int8 import TensorWiseINT8Layout
@@ -107,139 +108,6 @@ def _quantize(raw, tensor):
     if not bool(torch.isfinite(scale).all()):
         raise ValueError("A layer has no finite INT8 scale. Conversion stopped.")
     return data.contiguous().numpy().tobytes(), scale.contiguous().numpy().tobytes()
-
-
-def create_int8_copy(
-    path, cache_dir, model_info=None, preview=None, progress=lambda fraction, description: None
-):
-    """Write `<name>.int8.safetensors` beside the source; never replaces a file."""
-    path = Path(path)
-    planned = plan(path)
-    destination = path.with_name(path.stem + SUFFIX)
-    cache_dir = Path(cache_dir)
-    cached = cache_dir / destination.name
-    metadata_destination = cached.with_suffix(".json")
-    preview = Path(preview) if preview else None
-    preview_destination = cached.with_suffix(preview.suffix) if preview else None
-    if destination.exists():
-        raise FileExistsError(f"Already exists: {destination.name}")
-    # Without the model file these belong to a copy that was deleted; they would
-    # describe the new copy wrongly and must not block creating it.
-    for stale in (metadata_destination, preview_destination):
-        if stale and stale.exists():
-            stale.unlink()
-    if shutil.disk_usage(path.parent).free < planned["bytes_after"] + CHUNK_SIZE:
-        raise ValueError("Not enough free disk space for the INT8 copy.")
-    before = _stamp(path)
-    checked = check_weights(path, progress)
-    if checked["invalid"]:
-        raise ValueError("Checkpoint contains NaN/Inf weights. Conversion stopped.")
-    header, source_offset = _header(path)
-    chosen = set(planned["layers"])
-    record = json.dumps(RECORD).encode("utf-8")
-    converted, position = {}, 0
-
-    def place(name, dtype, shape, size):
-        nonlocal position
-        converted[name] = dict(dtype=dtype, shape=shape, data_offsets=[position, position + size])
-        position += size
-
-    for name, tensor in _tensors(header):
-        if name in chosen:
-            rows, columns = tensor["shape"]
-            prefix = name[: -len("weight")]
-            place(name, "I8", [rows, columns], rows * columns)
-            place(prefix + "weight_scale", "F32", [rows, 1], rows * 4)
-            place(prefix + "comfy_quant", "U8", [len(record)], len(record))
-        else:
-            start, end = tensor["data_offsets"]
-            place(name, tensor["dtype"], tensor["shape"], end - start)
-    converted["__metadata__"] = (header.get("__metadata__") or {}) | {
-        "rf.source_sha256": checked["sha256"],
-        "rf.source_name": path.name,
-        "rf.conversion": f"INT8 ConvRot with per-row scale for {len(chosen)} linear layers; "
-        "other tensors preserved",
-    }
-    encoded = json.dumps(converted, separators=(",", ":")).encode()
-    encoded += b" " * (-len(encoded) % 8)
-    started = time.monotonic()
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    with (
-        TemporaryDirectory(prefix=".checkpoint-", dir=path.parent) as directory,
-        TemporaryDirectory(prefix=".checkpoint-", dir=cache_dir) as cache_temporary,
-    ):
-        temporary = Path(directory) / "weights.tmp"
-        digest = hashlib.sha256()
-        with path.open("rb") as source, temporary.open("wb") as output:
-
-            def write(raw):
-                output.write(raw)
-                digest.update(raw)
-
-            write(len(encoded).to_bytes(8, "little") + encoded)
-            for name, tensor in _tensors(header):
-                start, end = tensor["data_offsets"]
-                source.seek(source_offset + start)
-                if name in chosen:
-                    raw = source.read(end - start)
-                    if len(raw) != end - start:
-                        raise ValueError("Checkpoint was truncated during conversion.")
-                    data, scale = _quantize(raw, tensor)
-                    write(data)
-                    write(scale)
-                    write(record)
-                else:
-                    remaining = end - start
-                    while remaining:
-                        raw = source.read(min(CHUNK_SIZE, remaining))
-                        if not raw:
-                            raise ValueError("Checkpoint was truncated during conversion.")
-                        remaining -= len(raw)
-                        write(raw)
-                progress(source.tell() / before[0], "Writing INT8 copy")
-            output.flush()
-            os.fsync(output.fileno())
-        if temporary.stat().st_size != 8 + len(encoded) + position:
-            raise ValueError("File verification failed. Conversion stopped.")
-        from safetensors import safe_open
-
-        with safe_open(temporary, framework="pt", device="cpu"):
-            pass
-        if _stamp(path) != before:
-            raise ValueError("Checkpoint changed during conversion; try again.")
-        info = dict(model_info or {})
-        info.update(
-            baseModel=info.get("baseModel") or "Unknown",
-            files=[{"name": destination.name, "hashes": {"SHA256": digest.hexdigest()}}],
-            rf_source={"name": path.name, "sha256": checked["sha256"]},
-        )
-        metadata = Path(cache_temporary) / "metadata.tmp"
-        metadata.write_text(json.dumps(info, indent=2), encoding="utf-8")
-        publish = [(metadata, metadata_destination)]
-        if preview:
-            staged_preview = Path(cache_temporary) / "preview.tmp"
-            shutil.copyfile(preview, staged_preview)
-            publish.append((staged_preview, preview_destination))
-        publish.append((temporary, destination))
-        created = []
-        try:
-            for source, target in publish:
-                _publish(source, target)
-                created.append(target)
-        except OSError:
-            for target in reversed(created):
-                target.unlink()
-            raise
-    saved = planned["bytes_before"] - planned["bytes_after"]
-    return dict(
-        path=destination,
-        preview=preview_destination,
-        layers=len(chosen),
-        message=f"Created {destination.name} in {time.monotonic() - started:.0f} s. "
-        f"{len(chosen)} linear layers stored as INT8, saving {format_size(saved)}. "
-        "Original retained. The same seed gives a different image with this copy; "
-        "use Benchmark pair to compare speed on this GPU.",
-    )
 
 
 def _quantize_fp8(raw, tensor):
@@ -266,34 +134,57 @@ def _quantize_fp8(raw, tensor):
     ).contiguous().numpy().tobytes(), scale.contiguous().numpy().tobytes()
 
 
+@dataclass(frozen=True)
+class _Format:
+    suffix: str
+    label: str
+    dtype: str
+    record: dict
+    quantize: object
+    scale_per_row: bool
+    note: str = ""
+
+
+_INT8 = _Format(
+    SUFFIX,
+    "INT8",
+    "I8",
+    RECORD,
+    _quantize_int8,
+    True,
+    " The same seed gives a different image with this copy.",
+)
+_FP8 = _Format(FP8_SUFFIX, "FP8 E4M3FN", "F8_E4M3", FP8_RECORD, _quantize_fp8, False)
+
+
+def create_int8_copy(
+    path, cache_dir, model_info=None, preview=None, progress=lambda fraction, description: None
+):
+    """Write `<name>.int8.safetensors` beside the source; never replaces a file."""
+    return _create_copy(_INT8, path, cache_dir, model_info, preview, progress)
+
+
 def create_fp8_copy(
     path, cache_dir, model_info=None, preview=None, progress=lambda fraction, description: None
 ):
     """Write `<name>.fp8.safetensors` beside the source using ComfyUI float8_e4m3fn layout."""
-    path = Path(path)
+    return _create_copy(_FP8, path, cache_dir, model_info, preview, progress)
+
+
+def _create_copy(form, path, cache_dir, model_info, preview, progress):
+    path, cache_dir = Path(path), Path(cache_dir)
     planned = plan(path)
-    destination = path.with_name(path.stem + FP8_SUFFIX)
-    cache_dir = Path(cache_dir)
-    cached = cache_dir / destination.name
-    metadata_destination = cached.with_suffix(".json")
-    preview = Path(preview) if preview else None
-    preview_destination = cached.with_suffix(preview.suffix) if preview else None
-    if destination.exists():
-        raise FileExistsError(f"Already exists: {destination.name}")
-    # Without the model file these belong to a copy that was deleted; they would
-    # describe the new copy wrongly and must not block creating it.
-    for stale in (metadata_destination, preview_destination):
-        if stale and stale.exists():
-            stale.unlink()
+    places = copy_places(path, form.suffix, cache_dir, preview)
+    destination, _, preview_destination = places
     if shutil.disk_usage(path.parent).free < planned["bytes_after"] + CHUNK_SIZE:
-        raise ValueError("Not enough free disk space for the FP8 copy.")
+        raise ValueError(f"Not enough free disk space for the {form.label.split()[0]} copy.")
     before = _stamp(path)
     checked = check_weights(path, progress)
     if checked["invalid"]:
         raise ValueError("Checkpoint contains NaN/Inf weights. Conversion stopped.")
     header, source_offset = _header(path)
     chosen = set(planned["layers"])
-    record = json.dumps(FP8_RECORD).encode("utf-8")
+    record = json.dumps(form.record).encode("utf-8")
     converted, position = {}, 0
 
     def place(name, dtype, shape, size):
@@ -305,20 +196,22 @@ def create_fp8_copy(
         if name in chosen:
             rows, columns = tensor["shape"]
             prefix = name[: -len("weight")]
-            place(name, "F8_E4M3", [rows, columns], rows * columns)
-            place(prefix + "weight_scale", "F32", [], 4)
+            scales = [rows, 1] if form.scale_per_row else []
+            place(name, form.dtype, [rows, columns], rows * columns)
+            place(prefix + "weight_scale", "F32", scales, 4 * (rows if scales else 1))
             place(prefix + "comfy_quant", "U8", [len(record)], len(record))
         else:
             start, end = tensor["data_offsets"]
             place(name, tensor["dtype"], tensor["shape"], end - start)
+    layout = "INT8 ConvRot with per-row" if form.scale_per_row else "FP8 E4M3FN with per-tensor"
     converted["__metadata__"] = (header.get("__metadata__") or {}) | {
         "rf.source_sha256": checked["sha256"],
         "rf.source_name": path.name,
-        "rf.conversion": f"FP8 E4M3FN with per-tensor scale for {len(chosen)} linear layers; "
-        "other tensors preserved",
+        "rf.conversion": f"{layout} scale for {len(chosen)} linear layers; other tensors preserved",
     }
     encoded = json.dumps(converted, separators=(",", ":")).encode()
     encoded += b" " * (-len(encoded) % 8)
+    written = 8 + len(encoded) + position
     started = time.monotonic()
     cache_dir.mkdir(parents=True, exist_ok=True)
     with (
@@ -341,7 +234,7 @@ def create_fp8_copy(
                     raw = source.read(end - start)
                     if len(raw) != end - start:
                         raise ValueError("Checkpoint was truncated during conversion.")
-                    data, scale = _quantize_fp8(raw, tensor)
+                    data, scale = form.quantize(raw, tensor)
                     write(data)
                     write(scale)
                     write(record)
@@ -353,10 +246,10 @@ def create_fp8_copy(
                             raise ValueError("Checkpoint was truncated during conversion.")
                         remaining -= len(raw)
                         write(raw)
-                progress(source.tell() / before[0], "Writing FP8 copy")
+                progress(source.tell() / before[0], f"Writing {form.label.split()[0]} copy")
             output.flush()
             os.fsync(output.fileno())
-        if temporary.stat().st_size != 8 + len(encoded) + position:
+        if temporary.stat().st_size != written:
             raise ValueError("File verification failed. Conversion stopped.")
         from safetensors import safe_open
 
@@ -364,57 +257,21 @@ def create_fp8_copy(
             pass
         if _stamp(path) != before:
             raise ValueError("Checkpoint changed during conversion; try again.")
-        info = dict(model_info or {})
-        info.update(
-            baseModel=info.get("baseModel") or "Unknown",
-            files=[{"name": destination.name, "hashes": {"SHA256": digest.hexdigest()}}],
-            rf_source={"name": path.name, "sha256": checked["sha256"]},
+        publish_copy(
+            temporary,
+            places,
+            cache_temporary,
+            path,
+            (checked["sha256"], digest.hexdigest()),
+            model_info,
+            preview,
         )
-        metadata = Path(cache_temporary) / "metadata.tmp"
-        metadata.write_text(json.dumps(info, indent=2), encoding="utf-8")
-        publish = [(metadata, metadata_destination)]
-        if preview:
-            staged_preview = Path(cache_temporary) / "preview.tmp"
-            shutil.copyfile(preview, staged_preview)
-            publish.append((staged_preview, preview_destination))
-        publish.append((temporary, destination))
-        created = []
-        try:
-            for source, target in publish:
-                _publish(source, target)
-                created.append(target)
-        except OSError:
-            for target in reversed(created):
-                target.unlink()
-            raise
-    saved = planned["bytes_before"] - (8 + len(encoded) + position)
+    saved = max(0, planned["bytes_before"] - written)
     return dict(
         path=destination,
         preview=preview_destination,
         layers=len(chosen),
         message=f"Created {destination.name} in {time.monotonic() - started:.0f} s. "
-        f"{len(chosen)} linear layers stored as FP8 E4M3FN, saving {format_size(max(0, saved))}. "
-        "Original retained. Use Benchmark pair to compare speed on this GPU.",
+        f"{len(chosen)} linear layers stored as {form.label}, saving {format_size(saved)}. "
+        f"Original retained.{form.note}",
     )
-
-
-def pair(name, names):
-    """(original, optimized copy) for a selected checkpoint when both are installed."""
-    current = Path(name)
-    for suffix in PAIR_SUFFIXES:
-        if current.name.endswith(suffix):
-            stem = current.name[: -len(suffix)]
-            originals = [
-                other
-                for other in names
-                if Path(other).parent == current.parent
-                and Path(other).stem == stem
-                and not any(Path(other).name.endswith(s) for s in PAIR_SUFFIXES)
-            ]
-            return (originals[0], name) if originals else None
-    for suffix in PAIR_SUFFIXES:
-        copy = str(current.with_name(current.stem + suffix)).replace("\\", "/")
-        matches = [other for other in names if other.replace("\\", "/") == copy]
-        if matches:
-            return (name, matches[0])
-    return None

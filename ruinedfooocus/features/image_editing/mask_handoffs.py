@@ -11,9 +11,6 @@ class ResultMaskHandoff:
     mask_id: str
     source_frame_id: str
     mask_frame_id: str
-    choice: str
-    instance_index: int | None
-    instance_count: int
     inverted: bool
 
     def metadata(self):
@@ -54,24 +51,8 @@ def capture_mask_handoff(
     mask_id,
     *,
     owner,
-    choice,
-    instance_count=1,
-    instance_index=None,
-    invert=False,
 ):
     """No resize, alpha extraction, preparation or compute occurs at this boundary."""
-    if choice not in ("union", "instance"):
-        raise ValueError("Choose the union mask or one explicit instance mask.")
-    if type(instance_count) is not int or not 1 <= instance_count <= 64:
-        raise ValueError("The mask result count must be from one through 64.")
-    if choice == "union" and instance_index is not None:
-        raise ValueError("A union mask has no instance index.")
-    if choice == "instance" and (
-        type(instance_index) is not int or not 0 <= instance_index < instance_count
-    ):
-        raise ValueError("Select one instance index from the captured mask results.")
-    if type(invert) is not bool:
-        raise ValueError("Mask inversion must be true or false.")
     source, mask = _refs(store, session_id, revision, source_id, mask_id, owner)
     if type(mask.inverted) is not bool:
         raise ValueError("The stored selection mask has no valid inversion convention.")
@@ -82,10 +63,7 @@ def capture_mask_handoff(
         mask_id,
         source.frame_id,
         mask.frame_id,
-        choice,
-        instance_index,
-        instance_count,
-        mask.inverted ^ invert,
+        mask.inverted,
     )
 
 

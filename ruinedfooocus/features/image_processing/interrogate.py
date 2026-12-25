@@ -38,16 +38,9 @@ def caption_model(kind):
             dtype=torch.float32,
             **options,
         )
-    elif kind == "florence-large":
-        checkpoint = "florence-community/Florence-2-large"
-        processor = AutoProcessor.from_pretrained(
-            checkpoint, revision=REVISIONS[checkpoint], **options
-        )
-        model = Florence2ForConditionalGeneration.from_pretrained(
-            checkpoint, revision=REVISIONS[checkpoint], dtype=torch.float32, **options
-        )
     else:
-        checkpoint = "florence-community/Florence-2-base"
+        size = "large" if kind == "florence-large" else "base"
+        checkpoint = f"florence-community/Florence-2-{size}"
         processor = AutoProcessor.from_pretrained(
             checkpoint, revision=REVISIONS[checkpoint], **options
         )

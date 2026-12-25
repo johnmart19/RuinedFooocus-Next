@@ -18,6 +18,8 @@ def move(source, target):
     ``shutil.move`` also copies when a rename fails because the file is in use: Windows
     then refuses to delete the original, and a 19.5 GB model stayed in two places. Here
     a file in use raises and stays where it was."""
+    from ruinedfooocus.core.media_files import flush_result
+
     source, target = Path(source), Path(target)
     try:
         os.replace(source, target)
@@ -31,8 +33,40 @@ def move(source, target):
     part = target.with_name(target.name + ".moving")
     try:
         shutil.copy2(source, part)
+        # On the disk before the original goes: a power cut would leave neither.
+        flush_result(part)
         source.unlink()
     except BaseException:
         part.unlink(missing_ok=True)
         raise
     os.replace(part, target)
+
+
+# What a drive without hard links answers (exFAT, FAT, some network shares).
+_NO_LINKS = {
+    code
+    for name in ("EPERM", "EACCES", "ENOSYS", "ENOTSUP", "EOPNOTSUPP", "EINVAL", "EMLINK")
+    if (code := getattr(errno, name, None)) is not None
+}
+
+
+def publish(source, target):
+    """Give a finished file its final name, never in place of another file. Both are on
+    one drive; elsewhere this raises, as a rename does."""
+    if os.name == "nt":
+        os.rename(source, target)  # Windows refuses when the target exists.
+        return
+    try:
+        os.link(source, target)
+    except OSError as error:
+        if error.errno not in _NO_LINKS:
+            raise
+        # A POSIX rename replaces its target: take the name first, then rename over it.
+        os.close(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644))
+        try:
+            os.replace(source, target)
+        except BaseException:
+            os.unlink(target)
+            raise
+    else:
+        os.unlink(source)

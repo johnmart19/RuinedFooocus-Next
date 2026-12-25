@@ -57,7 +57,7 @@ def effective_backends(values):
     }
 
 
-def cli_overrides(args, environment=None):
+def cli_overrides(args):
     """Names of explicit startup choices that win over a saved image backend."""
     names = [
         name
@@ -66,12 +66,7 @@ def cli_overrides(args, environment=None):
     ]
     if "--cpu" in getattr(args, "_compute_status", {}).get("cli", ()):
         names.insert(0, "--cpu")
-    torch_platform = (
-        getattr(args, "_user_torch_platform", os.environ.get("TORCH_PLATFORM"))
-        if environment is None
-        else environment.get("TORCH_PLATFORM")
-    )
-    if torch_platform:
+    if getattr(args, "_user_torch_platform", os.environ.get("TORCH_PLATFORM")):
         names.append("TORCH_PLATFORM")
     return names
 
@@ -147,11 +142,10 @@ def apply_saved_image_backend(args, os_platform, *, reinstall):
         print("Saved image backend xpu: using torch platform xpu.")
         return decision
     if backend == "cuda":
-        import torchruntime
         from ruinedfooocus.packaging.cuda_selection import select_cuda
 
         try:
-            platform_name = select_cuda(torchruntime.device_db.get_gpus())
+            platform_name = select_cuda()
         except RuntimeError as error:
             print(f"Saved CUDA image backend is unavailable: {error} Using automatic selection.")
             return decision
@@ -195,14 +189,12 @@ def force_cpu_for_auxiliary(args):
     return not (backend.get("saved_image_backend") == "cpu" and backend.get("cpu_applied"))
 
 
-def cpu_selection_scope(*, cli_cpu=False, environment=None, values=None, automatic_image_cpu=False):
+def cpu_selection_scope(*, cli_cpu, environment, values):
     """Resolve CPU origin/scope before mutating bootstrap arguments.
 
-    CLI wins over TORCH_PLATFORM, which wins over saved preferences. Automatic
-    image fallback is image-only even when bootstrap also sets ``args.cpu``.
+    CLI wins over TORCH_PLATFORM, which wins over saved preferences. An automatic
+    fallback, found out later, is added by ``finalize_compute``.
     """
-    environment = {} if environment is None else environment
-    values = {} if values is None else values
     if cli_cpu:
         return {"cpu_scope": "global", "cpu_origin": "cli"}
     if environment.get("TORCH_PLATFORM"):
@@ -214,17 +206,16 @@ def cpu_selection_scope(*, cli_cpu=False, environment=None, values=None, automat
         return {"cpu_scope": "global", "cpu_origin": "saved"}
     if saved_image_backend(values) == "cpu":
         return {"cpu_scope": "image", "cpu_origin": "saved"}
-    return {"cpu_scope": "image" if automatic_image_cpu else "none", "cpu_origin": "automatic"}
+    return {"cpu_scope": "none", "cpu_origin": "automatic"}
 
 
-def cpu_requested(values, launch_args=None):
+def cpu_requested(values):
     """Explicit image CPU (saved or launched with --cpu) runs image work on the CPU."""
     import sys
 
     if saved_cpu_requested(values):
         return True
-    if launch_args is None:
-        launch_args = getattr(sys.modules.get("ruinedfooocus.app.arguments"), "args", None)
+    launch_args = getattr(sys.modules.get("ruinedfooocus.app.arguments"), "args", None)
     status = getattr(launch_args, "_compute_status", {})
     backend = status.get("backend", {})
     if "--cpu" in status.get("cli", ()) or backend.get("cpu_everywhere"):

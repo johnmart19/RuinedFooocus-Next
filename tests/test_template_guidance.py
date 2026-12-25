@@ -106,7 +106,7 @@ class GuidanceGraphTests(unittest.TestCase):
     def test_lcm_noise_turns_ksampler_into_sampler_custom(self):
         prompt = copy.deepcopy(GRAPH)
         with patch.object(ct, "_family", return_value="SDXL"):
-            ct._use_lcm_noise(prompt, {}, {"lcm_noise": 0.5})
+            ct._use_lcm_noise(prompt, {"lcm_noise": 0.5})
         self.assertEqual(prompt["3"]["class_type"], "SamplerCustom")
         self.assertEqual(prompt["3:sampler"]["class_type"], "SamplerLCM")
         self.assertEqual(prompt["3:sampler"]["inputs"]["s_noise"], 0.5)
@@ -116,7 +116,7 @@ class GuidanceGraphTests(unittest.TestCase):
     def test_default_lcm_noise_keeps_the_template(self):
         prompt = copy.deepcopy(GRAPH)
         with patch.object(ct, "_family", return_value="SDXL"):
-            ct._use_lcm_noise(prompt, {}, {})
+            ct._use_lcm_noise(prompt, {})
         self.assertEqual(prompt, GRAPH)
 
     def test_tiled_decode(self):

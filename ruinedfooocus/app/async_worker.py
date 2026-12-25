@@ -138,11 +138,6 @@ def interrupt_processing(task_id=None, *, owner=None):
     return True
 
 
-def cancel_owner(owner_prefix):
-    """Called with server-authenticated login identity during logout."""
-    return registry.cancel_owner(owner_prefix)
-
-
 def check_interrupt(gen_data):
     job = gen_data.get("_api_job")
     item = gen_data.get("_job") or current_job()
@@ -398,15 +393,6 @@ def publish_image_tool_error(item, continuation, error):
         item.state["image_tool_terminal"] = True
 
 
-def editor_result(task_id):
-    """Owner-protected bounded status for the existing UI terminal callback."""
-    from copy import deepcopy
-
-    item = registry.get(task_id)
-    with registry.condition:
-        return deepcopy(item.state.get("editor_result"))
-
-
 def image_stage(function):
     @wraps(function)
     def run(gen_data):
@@ -441,9 +427,8 @@ def image_stage(function):
             with registry.condition:
                 if item.cancelled.is_set():
                     raise model_management.InterruptProcessingException()
-                if group != "rembg":
-                    model_management.interrupt_current_processing(False)
-                item.state["native_active"] = group != "rembg"
+                model_management.interrupt_current_processing(False)
+                item.state["native_active"] = True
             try:
                 result = function(gen_data)
                 if gen_data.get("_generation_failed"):
@@ -760,7 +745,7 @@ def _process(gen_data):
 
         pipeline.load_base_model(
             effective_plan.checkpoint_path
-            if effective_plan is not None and "sdcpp" not in pipeline.pipeline_type
+            if effective_plan is not None
             else gen_data["base_model_name"],
             hash=gen_data.get("base_model_hash", None),
             **(
@@ -768,11 +753,7 @@ def _process(gen_data):
                 if "image_component_overrides" in gen_data and "sdxl" in pipeline.pipeline_type
                 else {}
             ),
-            **(
-                {"prepared_data": gen_data}
-                if "sdxl" in pipeline.pipeline_type and "sdcpp" not in pipeline.pipeline_type
-                else {}
-            ),
+            **({"prepared_data": gen_data} if "sdxl" in pipeline.pipeline_type else {}),
         )
 
         if "silent" not in gen_data and loras:
@@ -1040,8 +1021,6 @@ def _process(gen_data):
             gen_data[SIZE_PLAN_KEY] = size_plan
         if "_native_tensor_plan" in gen_data:
             gen_data["_native_tensor_generation_index"] = i
-        start_step = 0
-        denoise = None
         with TimeIt("Pipeline process"):
             try:
                 check_interrupt(gen_data)
@@ -1068,11 +1047,7 @@ def _process(gen_data):
                         if parsed_loras
                         else [],
                     )
-                    if (
-                        effective_plan is not None
-                        and "sdxl" in pipeline.pipeline_type
-                        and "sdcpp" not in pipeline.pipeline_type
-                    ):
+                    if effective_plan is not None and "sdxl" in pipeline.pipeline_type:
                         pipeline.load_loras(used_loras, captured_loras=captured_loras)
                     else:
                         pipeline.load_loras(used_loras)
@@ -1195,8 +1170,8 @@ def _process(gen_data):
                         ]
                         for lora in used_loras
                     ],
-                    "start_step": start_step,
-                    "denoise": gen_data.get("sampling_denoise", denoise),
+                    "start_step": 0,
+                    "denoise": gen_data.get("sampling_denoise"),
                     "clip_skip": gen_data["clip_skip"],
                     "comment": gen_data.get(
                         "_image_capture_settings", settings.default_settings
@@ -1252,9 +1227,6 @@ def _process(gen_data):
                     prompt[key] = Path(prompt[key]).name
             if gen_data.get("native_tensor_source"):
                 prompt["native_tensor_source"] = dict(gen_data["native_tensor_source"])
-                for key in ():
-                    if key in gen_data:
-                        prompt[key] = gen_data[key]
             from copy import deepcopy
 
             for key in (
@@ -1603,27 +1575,19 @@ def _process(gen_data):
                     )
                     reused_pictures.remember(x, json.dumps(prompt), local_temp_filename)
 
-            try:
-                if reused or not Path(local_temp_filename).is_relative_to(folder):
-                    raise _AlreadyInLibrary()
-                metadata = {
-                    "parameters": json.dumps(prompt),
-                    "file_path": str(Path(local_temp_filename).relative_to(folder)),
-                }
+            browser = shared.shared_cache.get("browser")
+            saved = Path(local_temp_filename)
+            # A reused picture is listed already.
+            if browser is not None and not reused and saved.is_relative_to(folder):
+                relative = saved.relative_to(folder)
+                metadata = {"parameters": json.dumps(prompt), "file_path": str(relative)}
                 if media is not None:
                     # As a Library scan records a video: size, length and kind.
                     metadata.update(media.info, media=media.kind)
-                if "browser" in shared.shared_cache:
-                    shared.shared_cache["browser"].add_image(
-                        local_temp_filename,
-                        Path(local_temp_filename).relative_to(folder),
-                        metadata,
-                        commit=True,
-                    )
-            except _AlreadyInLibrary:
-                pass
-            except Exception as error:
-                print(f"Could not add {Path(local_temp_filename).name} to the Library: {error}")
+                try:
+                    browser.add_image(local_temp_filename, relative, metadata, commit=True)
+                except Exception as error:
+                    print(f"Could not add {saved.name} to the Library: {error}")
 
             res.append(local_temp_filename)
             shared.state["last_image"] = local_temp_filename
@@ -1978,7 +1942,7 @@ def capture_image_data(data):
         capture_effective_image_plan,
         get_effective_image_plan,
     )
-    from copy import copy, deepcopy
+    from copy import deepcopy
 
     data = dict(data)
     if data.get("mesh_tool"):
@@ -2036,37 +2000,21 @@ def capture_image_data(data):
 
             result = capture_request(result, result["editor_context"], controls["type"])
         return result
-    values = deepcopy(data.get("_image_capture_settings", settings.default_settings))
-    performance = data.get("_image_capture_performance")
-    if performance is None:
-        performance = copy(getattr(shared, "performance_settings", None))
-        for key in ("performance_options", "legacy_options"):
-            if hasattr(performance, key):
-                setattr(performance, key, deepcopy(getattr(performance, key)))
-    resolutions = data.get("_image_capture_resolutions")
-    if resolutions is None:
-        resolutions = copy(getattr(shared, "resolution_settings", None))
-        if hasattr(resolutions, "aspect_ratios"):
-            resolutions.aspect_ratios = deepcopy(resolutions.aspect_ratios)
-    paths = data.get("_image_capture_paths")
-    if paths is None:
-        paths = copy(shared.path_manager)
-        for key in ("paths", "model_paths", "DOWNLOADABLE_FILES"):
-            if hasattr(paths, key):
-                setattr(paths, key, deepcopy(getattr(paths, key)))
-    models = data.get("_image_capture_models")
-    if models is None:
-        models = copy(shared.models)
-        for key in ("model_dirs", "cache_paths", "names", "model_hash"):
-            if hasattr(models, key):
-                setattr(models, key, deepcopy(getattr(models, key)))
-    data.update(
-        _image_capture_settings=values,
-        _image_capture_performance=performance,
-        _image_capture_resolutions=resolutions,
-        _image_capture_paths=paths,
-        _image_capture_models=models,
+    captured = (
+        "_image_capture_settings",
+        "_image_capture_performance",
+        "_image_capture_resolutions",
+        "_image_capture_paths",
+        "_image_capture_models",
     )
+    if any(data.get(key) is None for key in captured):
+        from ruinedfooocus.app.api_runtime import _image_runtime_snapshot
+
+        for key, value in zip(captured, _image_runtime_snapshot(shared), strict=True):
+            if data.get(key) is None:
+                data[key] = value
+    values = data[captured[0]] = deepcopy(data[captured[0]])
+    performance, resolutions, paths, models = (data[key] for key in captured[1:])
     if not is_native_utility(control_tools.get_settings(data).get("type", "")):
         from ruinedfooocus.features.generation.request_metadata import metadata_intent
 
@@ -2131,7 +2079,7 @@ def capture_image_data(data):
         )
     from ruinedfooocus.features.image_editing import guide_handoffs
 
-    if result.get(guide_handoffs.HANDOFF_KEY) is not None or guide_handoffs.KEY in result:
+    if guide_handoffs.KEY in result:
         from ruinedfooocus.features.gallery.editor_session import default_store
         from ruinedfooocus.app.resource_lifecycle import current_owner
 
@@ -2265,7 +2213,7 @@ def add_task(gen_data):
                 "enable_image_generation", gen_data.get("image_tool_intent") in ("preview", "run")
             )
             gen_data["enable_image_generation"] = allow_image
-        if gen_data.get("load_only") or gen_data.get("_chat_attachments") or not allow_image:
+        if gen_data.get("load_only") or not allow_image:
             gen_data.pop("image_settings", None)
         elif gen_data.get("image_settings"):
             from copy import deepcopy
@@ -2287,13 +2235,6 @@ def add_task(gen_data):
         item.state["_editor_request"] = {"_editor_operation": editor_request["_editor_operation"]}
     task_id = item.task_id
     gen_data["task_id"], gen_data["_job"] = task_id, item
-    attachments = gen_data.get("_chat_attachments")
-    if attachments is not None:
-        try:
-            attachments.check(item.owner, item.cancelled)
-        except Exception:
-            registry.finish(item)
-            raise
     if api_job is not None:
         api_jobs[task_id] = api_job
         api_job.task_id = task_id
@@ -2549,7 +2490,3 @@ def _worker_entry():
             if worker_thread is threading.current_thread():
                 worker_thread = None
         registry.fail_ready("The worker stopped unexpectedly; retry the request")
-
-
-class _AlreadyInLibrary(Exception):
-    """The result reuses a saved picture the Library already lists."""

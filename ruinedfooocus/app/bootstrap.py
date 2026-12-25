@@ -41,7 +41,6 @@ limit_threads()
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ["DO_NOT_TRACK"] = "1"
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-os.environ["CMAKE_POLICY_VERSION_MINIMUM"] = "3.5"
 
 warnings.filterwarnings(
     "ignore", category=UserWarning, message="TypedStorage is deprecated", module=r"torch(\..*)?"
@@ -70,7 +69,7 @@ git_repos = [
         "name": "molbal/ComfyUI-GGUF",
         "path": "molbal_comfyui_gguf",
         "url": "https://github.com/molbal/ComfyUI-GGUF",
-        "hash": "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
+        "hash": "a52d801c2a67c9f58b1f56f23ce63032fb41ec21",
         "add_path": "",
     },
 ]
@@ -133,7 +132,7 @@ def prepare_environment(skip_install=False):
         require_core_torch_compatibility(installed_version)
         if not args.cpu and (problem := gpu_route.installed_gpu_problem(platform.system())):
             gpu_route.use_cpu(args, problem, explicit=gpu_route.explicit_choice(args))
-        print("Skip pip check.")
+        print("The installed packages are not checked or changed.")
     else:
         from ruinedfooocus.core.dependency_cache import needed, record
         from ruinedfooocus.packaging.bootstrap_lock import install_bootstrap
@@ -301,11 +300,7 @@ def prepare_environment(skip_install=False):
 
         print(f"Torch platform: {os_platform}: {torch_platform}")
 
-    if skip_install:
-        print("Skip check of required modules.")
-    else:
-        os.environ["FLASH_ATTENTION_SKIP_CUDA_BUILD"] = "TRUE"
-
+    if not skip_install:
         # Resolve the publisher base and RF/API additions before changing Torch.
         from ruinedfooocus.packaging.package_plan import (
             InstallError,
@@ -346,9 +341,7 @@ def prepare_environment(skip_install=False):
                 if preserve
                 else [rocm_plan.args]
                 if rocm_plan
-                else torch_install_commands(
-                    torchruntime, torch_platform, os_platform, nightly=args.cuda_nightly
-                )
+                else torch_install_commands(torchruntime, torch_platform, nightly=args.cuda_nightly)
             )
             cpu_route = torch_platform == "cpu" or preserve
             adapters = [] if cpu_route else gpu_inventory()["adapters"]
@@ -489,18 +482,10 @@ from ruinedfooocus.integrations.web_access import validate_web_access
 validate_web_access(args)
 configure_port(args)
 
-# Warn if using python 3.10
-import time
-
-py_ver = platform.python_version().split(".")
-if int(py_ver[0]) == 3 and int(py_ver[1]) <= 10:
-    print("")
-    print("WARNING: Python 3.10 is deprecated and support will be removed.")
+if sys.version_info[:2] <= (3, 10):
+    print("\nWARNING: Python 3.10 is deprecated and support will be removed.")
     print("Install Python 3.11 or newer, delete the venv folder and start RuinedFooocus again.")
-    print("See the Install section of readme.md.")
-    print("")
-    time.sleep(3)
-    # input("Press enter to continue...")
+    print("See the Install section of readme.md.\n")
 
 from ruinedfooocus.core.paths import startup_marker
 from ruinedfooocus.packaging.startup_options import skip_dependency_install
@@ -673,21 +658,19 @@ try:
 except Exception:
     pass
 
-from ruinedfooocus.core.paths import data_path
 
-upload_cache = str(data_path("cache", "uploads"))
-# Delete old upload cache when requested
-import shutil
+def _clean_uploads(path_manager):
+    """--clean-cache: uploaded files, wherever the profile keeps its cache."""
+    import shutil
 
-try:
-    if args.clean_cache and Path(upload_cache).is_dir() and not Path(upload_cache).is_symlink():
-        shutil.rmtree(upload_cache)
-except FileNotFoundError:
-    pass
-except PermissionError:
-    pass
-except Exception as e:
-    print(f"An error occurred: {e!s}")
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+
+    uploads = configured_cache_root(path_manager) / "uploads"
+    if uploads.is_dir() and not uploads.is_symlink():
+        try:
+            shutil.rmtree(uploads)
+        except OSError as error:
+            print(f"The uploaded files were not all removed: {error}")
 
 
 def launch_server():
@@ -699,6 +682,8 @@ def launch_server():
     from ruinedfooocus.app.state import path_manager
     from ruinedfooocus.integrations.media_paths import unlocked_folder
 
+    if args.clean_cache:
+        _clean_uploads(path_manager)
     try:
         unlocked_folder(path_manager)  # Deletes old ones.
     except OSError:

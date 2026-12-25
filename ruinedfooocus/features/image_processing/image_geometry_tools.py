@@ -7,11 +7,10 @@ import re
 
 from ruinedfooocus.features.image_processing import geometry_native as native
 from ruinedfooocus.features.image_processing.alpha_scale import filled, has_transparency, resample
+from ruinedfooocus.features.image_processing.image_histogram import native_revision
 
 KINDS = ("image-transform",)
-LABELS = {"image-transform": "Transform image"}
 KEY = "_image_transform_request"
-NATIVE_REVISION = "989d93d0d968e704c589ce0146bb18c77f6b50cc"
 MAX_PIXELS = 16777216
 MAX_DIMENSION = 16384
 FSR_REACH = 4  # pixels around one that FSR's filter reads
@@ -615,7 +614,7 @@ def process(owner, data, manager, check_cancelled):
     information = dict(
         operation=KINDS[0],
         native_node=node,
-        native_revision=NATIVE_REVISION,
+        native_revision=native_revision(),
         source_sha256=source.source_sha256,
         input_mode=source.input_mode,
         source_dtype=source.dtype,
@@ -658,24 +657,4 @@ def output_metadata(data):
         image_utility_source=deepcopy(data["image_utility_source"]),
         **dict(request.parameters),
         **dict(request.output_settings),
-    )
-
-
-def replay_values(metadata):
-    from ruinedfooocus.features.image_processing.native_image_formats import format_settings
-
-    return dict(
-        **parameters(metadata),
-        **format_settings(metadata),
-        input_image=None,
-        image_source=None,
-        mask_image=None,
-        inpaint_toggle=False,
-        cn_selection=LABELS[KINDS[0]],
-        prompt="",
-        negative="",
-        automatic_upscale="Off",
-        automatic_upscale_target="Generated image",
-        model_recipe_path="",
-        reference_adapter="none",
     )

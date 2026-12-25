@@ -162,16 +162,6 @@ def get_png_metadata(image_path: str) -> dict:
         return metadata
 
 
-def connect_database(path=None):
-    from ruinedfooocus.features.gallery.index_store import connect_index
-
-    if path is None:
-        from ruinedfooocus.core.paths import data_path
-
-        path = data_path("cache", "images.db")
-    return connect_index(path)
-
-
 def get_media_metadata(path):
     from ruinedfooocus.core import media_files
 
@@ -212,9 +202,12 @@ def get_media_metadata(path):
         parameters = metadata.get("parameters")
     else:
         with Image.open(path) as image:
+            width, height = image.size
+            if image.getexif().get(274) in (5, 6, 7, 8):
+                width, height = height, width  # A phone photo, turned as it is shown.
             metadata = {
-                "width": image.width,
-                "height": image.height,
+                "width": width,
+                "height": height,
                 "frames": getattr(image, "n_frames", 1),
             }
             parameters = (
@@ -235,12 +228,13 @@ def get_media_metadata(path):
 class ImageBrowser:
     def __init__(self):
         from ruinedfooocus.core.cache_contract import configured_cache_root
+        from ruinedfooocus.features.gallery.index_store import connect_index
 
         self.path_manager = path_manager
         self.scan_failed = False
         self.base_path = Path(self.path_manager.model_paths["temp_outputs_path"])
         self._database_path = configured_cache_root(self.path_manager) / "images.db"
-        connect_database(self._database_path).close()
+        connect_index(self._database_path).close()
 
     def needs_scan(self, folders):
         """Whether the last scan of the shared index left out one of these folders: another

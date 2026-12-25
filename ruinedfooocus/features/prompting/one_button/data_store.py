@@ -7,6 +7,8 @@ to the caller; no random selection or mutable caller result is cached here.
 from collections import OrderedDict
 from collections.abc import Mapping
 import csv
+from functools import lru_cache
+import os
 from pathlib import Path
 import sys
 from threading import RLock
@@ -16,6 +18,7 @@ import warnings
 from ruinedfooocus.core.paths import APP_ROOT, data_path
 
 PACKAGE = Path(__file__).resolve().parent
+BUNDLED = PACKAGE / "csvfiles"
 CACHE_MAX_ENTRIES = 192
 CACHE_MAX_BYTES = 96 * 1024 * 1024
 _cache = OrderedDict()
@@ -25,6 +28,11 @@ _lock = RLock()
 
 def user_roots():
     """Writable data wins over legacy clone and former package user files."""
+    return _user_roots(os.environ.get("RF_DATA_DIR"))
+
+
+@lru_cache(maxsize=8)
+def _user_roots(_data_folder):
     return tuple(
         dict.fromkeys(
             (
@@ -52,8 +60,14 @@ def source_file(directory, name):
     return path if path.is_file() else None
 
 
+@lru_cache(maxsize=1024)
+def _final_path(text):
+    """Kept: one prompt reads some 170 lists, and finding their final names took half its time."""
+    return Path(text).resolve()
+
+
 def _identity(path):
-    path = Path(path).resolve()
+    path = _final_path(str(path))
     stat = path.stat()
     return str(path), stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size, stat.st_ino
 
@@ -110,7 +124,7 @@ def read_rows(path, delimiter=";", strict=None):
         return ()
     identity = _identity(path)
     if strict is None:
-        strict = not Path(identity[0]).is_relative_to((PACKAGE / "csvfiles").resolve())
+        strict = not Path(identity[0]).is_relative_to(BUNDLED)
 
     def parse():
         with open(identity[0], newline="", encoding="utf-8-sig") as file:

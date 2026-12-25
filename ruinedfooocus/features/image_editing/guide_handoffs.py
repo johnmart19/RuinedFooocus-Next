@@ -1,4 +1,4 @@
-"""Owned precomputed map handoffs; original edit pixels remain a separate input."""
+"""Uploaded depth and normal maps for an edit; the original pixels stay a separate input."""
 
 from dataclasses import asdict, dataclass
 import hashlib
@@ -8,11 +8,10 @@ from pathlib import Path
 
 from ruinedfooocus.features.image_processing.image_geometry_tools import (
     FrozenPixels,
-    NATIVE_REVISION,
     capture_source,
 )
+from ruinedfooocus.features.image_processing.image_histogram import native_revision
 
-HANDOFF_KEY = "_editor_guide_handoff"
 KEY = "_editor_guide_request"
 DENOISE_FIELD = "control_guide_denoise"
 
@@ -27,31 +26,6 @@ class GuideSpec:
     guide_id: str
     width: int
     height: int
-
-
-@dataclass(frozen=True)
-class ResultGuideHandoff:
-    session_id: str
-    revision: int
-    source_id: str
-    guide_id: str
-    source_frame_id: str
-    guide_frame_id: str
-    source_sha256: str
-    guide_sha256: str
-    source_signature: tuple
-    guide_signature: tuple
-    spec: GuideSpec
-
-    def metadata(self):
-        result = asdict(self)
-        result.update(
-            source_signature=list(self.source_signature[1:]),
-            guide_signature=list(self.guide_signature[1:]),
-            purpose="precomputed-control-guide",
-            preprocessing="none",
-        )
-        return result
 
 
 @dataclass(frozen=True)
@@ -95,7 +69,7 @@ def _technical(value, key=""):
 
 @dataclass(frozen=True)
 class GuideRequest:
-    handoff: ResultGuideHandoff | UploadedGuideHandoff
+    handoff: UploadedGuideHandoff
     source: FrozenPixels
     guide: FrozenPixels
     denoise: float
@@ -112,13 +86,11 @@ class GuideRequest:
         return _technical(
             dict(
                 purpose="original-source-controlled-edit",
-                provenance="caller-declared-upload"
-                if isinstance(self.handoff, UploadedGuideHandoff)
-                else "owned-utility-result",
+                provenance="caller-declared-upload",
                 source_sha256=self.handoff.source_sha256,
                 guide_sha256=self.handoff.guide_sha256,
-                source_signature=list(getattr(self.handoff, "source_signature", ())[1:]),
-                guide_signature=list(getattr(self.handoff, "guide_signature", ())[1:]),
+                source_signature=[],
+                guide_signature=[],
                 guide=asdict(self.handoff.spec),
                 source_pixels=dict(
                     size=list(self.source.size),
@@ -143,7 +115,7 @@ class GuideRequest:
                     native_conversion="InvertMask per scalar channel before geometry"
                     if channels
                     else "none",
-                    native_revision=NATIVE_REVISION if channels else None,
+                    native_revision=native_revision() if channels else None,
                     native_sources=[
                         dict(file=name, sha256=sha) for name, sha in self.conversion_sources
                     ],
@@ -159,10 +131,8 @@ def captured(data):
     request = data.get(KEY)
     if request is None:
         return None
-    if not isinstance(request, GuideRequest) or not isinstance(
-        request.handoff, (ResultGuideHandoff, UploadedGuideHandoff)
-    ):
-        raise ValueError("Use a captured owned or uploaded guide request, not a raw mapping.")
+    if not isinstance(request, GuideRequest):
+        raise ValueError("Use a captured uploaded guide request, not a raw mapping.")
     return request
 
 
@@ -206,218 +176,8 @@ def automatic_source_size(data):
     return plan["target"] if plan is not None else None
 
 
-# Depth Anything 3 is the estimator behind the stock Depth tool, so its saved
-# white-near map is the same guide that tool would have computed for itself. Other
-# depth and normal maps (ComfyUI's MoGe, Lotus or Marigold workflows) are uploaded
-# with their declared convention.
-GUIDE_PRODUCERS = ("depth-map",)
-
-
-def depth_map_facts(execution, size):
-    """Describe an owned Depth map result in the utility-result vocabulary."""
-    vision = (execution or {}).get("native_vision_source")
-    if (
-        not isinstance(vision, dict)
-        or vision.get("native") != "DepthAnything3"
-        or vision.get("convention") != "white-near"
-    ):
-        raise ValueError("This depth result has no supported white-near convention.")
-    return dict(
-        operation="depth-map",
-        convention="white-near",
-        projection="perspective",
-        width=size[0],
-        height=size[1],
-    )
-
-
-def classify_map_metadata(metadata):
-    """Describe saved producer semantics only; this confers no ownership authority."""
-    if not isinstance(metadata, dict):
-        raise ValueError("Read the saved geometry result metadata before selecting its convention.")
-    info = metadata.get("image_utility_source", metadata)
-    if not isinstance(info, dict) or info.get("operation") not in GUIDE_PRODUCERS:
-        raise ValueError("Choose an owned depth or normal utility result, not an arbitrary image.")
-    producer = info["operation"]
-    width, height = info.get("width"), info.get("height")
-    if type(width) is not int or type(height) is not int or min(width, height) < 1:
-        raise ValueError("The saved guide has no valid source dimensions.")
-    kind = "depth"
-    convention = info.get("convention")
-    projection = info.get("projection", "perspective")
-    if convention not in (
-        "white-near",
-        "white-near; invalid-black",
-        "white-near; uncovered-native-far-fill",
-    ):
-        raise ValueError("This depth result has no supported white-near convention.")
-    if projection not in ("perspective", "equirectangular"):
-        raise ValueError("This depth result has no supported projection.")
-    return dict(
-        kind=kind,
-        convention=convention,
-        projection=projection,
-        producer=producer,
-        width=width,
-        height=height,
-    )
-
-
-def _step_spec(store, value, result_id, *, derived_revision=None):
-    step = next((row for row in reversed(value["steps"]) if row["result_id"] == result_id), None)
-    derived = None
-    if step is None:
-        derived = value.get("derived_results") or {}
-        expected_revision = value["revision"] if derived_revision is None else derived_revision
-        if (
-            derived.get("output") != "guide"
-            or derived.get("result_ids") != [result_id]
-            or derived.get("revision") != expected_revision
-            or derived.get("source_id") != value["head_id"]
-            or result_id == derived.get("source_id")
-            or not derived.get("operation_id")
-        ):
-            raise ValueError("Choose a current owned depth or normal utility result.")
-        step = derived
-    source = store._get(value, step["source_id"], kind="image")
-    guide = store._get(value, result_id, kind="image")
-    execution = (step or {}).get("execution", {})
-    info = (
-        depth_map_facts(execution, source.frame.size)
-        if (step or {}).get("operation") == "depth-map"
-        else execution.get("image_utility_source", {})
-    )
-    facts = classify_map_metadata(info)
-    if (step or {}).get("operation") != facts["producer"]:
-        raise ValueError("Choose an owned depth or normal utility result, not an arbitrary image.")
-    if derived is not None and derived.get("source_frame_id") != source.frame_id:
-        raise ValueError("The guide receipt does not match its exact original source frame.")
-    if source.frame.size != guide.frame.size or source.frame.orientation != guide.frame.orientation:
-        raise ValueError("The guide must match its exact oriented original source frame.")
-    if any(
-        ref.frame.dtype != "uint8" or ref.frame.color_space != "sRGB" for ref in (source, guide)
-    ):
-        raise ValueError(
-            "Use explicit 8-bit sRGB source and guide working images for controlled editing."
-        )
-    if (facts["width"], facts["height"]) != source.frame.size:
-        raise ValueError("The saved guide dimensions do not match its source frame.")
-    return (
-        source,
-        guide,
-        GuideSpec(**facts, source_id=source.artifact_id, guide_id=guide.artifact_id),
-    )
-
-
-def _refs(store, handoff, owner):
-    if not isinstance(handoff, ResultGuideHandoff):
-        raise ValueError("Capture an owned map-for-editing handoff first.")
-    with store._edit(handoff.session_id, owner) as value:
-        store._revision(value, handoff.revision)
-        if value["head_id"] != handoff.source_id:
-            raise ValueError("The original source changed; adopt the current guide again.")
-        source, guide, spec = _step_spec(
-            store, value, handoff.guide_id, derived_revision=handoff.revision - 1
-        )
-        if (
-            spec != handoff.spec
-            or source.artifact_id != handoff.source_id
-            or source.frame_id != handoff.source_frame_id
-            or guide.frame_id != handoff.guide_frame_id
-            or source.sha256 != handoff.source_sha256
-            or guide.sha256 != handoff.guide_sha256
-            or source.signature != handoff.source_signature
-            or guide.signature != handoff.guide_signature
-        ):
-            raise ValueError("The captured source, guide, frame or convention changed.")
-    return source, guide
-
-
-def handoff_images(store, handoff, *, owner):
-    """UI display copies; request capture independently rereads the owned originals."""
-    import numpy as np
-    from PIL import Image, ImageOps
-
-    source, guide = _refs(store, handoff, owner)
-    with Image.open(source.path) as image:
-        original = ImageOps.exif_transpose(image).convert("RGBA").copy()
-    with Image.open(guide.path) as image:
-        control = ImageOps.exif_transpose(image).convert("RGB").copy()
-    if original.size != control.size:
-        raise ValueError("The guide and source must remain in one exact frame.")
-    if handoff.spec.kind == "depth":
-        pixels = np.asarray(control)
-        if not np.array_equal(pixels[..., 0], pixels[..., 1]) or not np.array_equal(
-            pixels[..., 0], pixels[..., 2]
-        ):
-            raise ValueError(
-                "A depth guide must contain grayscale disparity, not a color visualization."
-            )
-    for ref in (source, guide):
-        with open(ref.path, "rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != ref.sha256:
-                raise ValueError("The original source or guide pixels changed after capture.")
-    _refs(store, handoff, owner)
-    return dict(main_view=original, input_image=control)
-
-
-def capture_guide_inputs(store, handoff, *, owner, data, manager, family):
-    """Freeze separate source/guide pixels and explicit edit intent before enqueue."""
-    import numpy as np
-    from ruinedfooocus.features.gallery.editor_session import _json
-    from ruinedfooocus.features.image_editing.guide_control_compat import validate_guide_control
-
-    denoise = data.get(DENOISE_FIELD)
-    if type(denoise) not in (int, float) or not math.isfinite(denoise) or not 0 <= denoise <= 1:
-        raise ValueError("Choose explicit edit denoise from zero through one.")
-    images = handoff_images(store, handoff, owner=owner)
-    controls = data.get("controlnet")
-    if not isinstance(controls, dict):
-        raise ValueError("Select the compatible guide control before editing.")
-    if data.get("inpaint_toggle") or controls.get("loopback"):
-        raise ValueError(
-            "Controlled editing uses the retained original without another mask or loopback source."
-        )
-    compatibility = validate_guide_control(manager, family, dict(controls), handoff.spec)
-    from ruinedfooocus.features.image_processing import mask_native
-
-    conversion_signatures = (
-        mask_native.source_signatures() if getattr(compatibility, "invert_channels", ()) else ()
-    )
-    conversion_sources = tuple(
-        (name, hashlib.sha256(Path(signature[0]).read_bytes()).hexdigest())
-        for name, signature in zip(mask_native.FILES, conversion_signatures, strict=False)
-    )
-    if conversion_signatures and mask_native.source_signatures() != conversion_signatures:
-        raise ValueError("The native conversion source changed during capture; submit again.")
-    request = GuideRequest(
-        handoff,
-        capture_source(images["main_view"]),
-        capture_source(np.asarray(images["input_image"]).copy()),
-        float(denoise),
-        _json(compatibility.controls),
-        compatibility,
-        conversion_signatures,
-        conversion_sources,
-    )
-    result = dict(
-        data,
-        input_image=images["main_view"],
-        main_view=images["main_view"].copy(),
-        controlnet=request.controls(),
-    )
-    result[KEY] = request
-    result.update(control_recipe=compatibility.recipe, control_union_type=compatibility.union_type)
-    result.pop(HANDOFF_KEY, None)
-    return result
-
-
 def capture_request(data, *, store, owner, manager, family):
     """Shared capture hook; ordinary generation has no guide-specific changes."""
-    if data.get(HANDOFF_KEY) is not None:
-        return capture_guide_inputs(
-            store, data[HANDOFF_KEY], owner=owner, data=data, manager=manager, family=family
-        )
     if KEY not in data:
         return data
     request = validate_request(data, store=store, owner=owner, manager=manager, family=family)
@@ -512,7 +272,7 @@ def capture_uploaded_guide_inputs(
         signatures,
         sources,
     )
-    result = dict(
+    return dict(
         data,
         input_image=request_image(original),
         controlnet=request.controls(),
@@ -520,26 +280,21 @@ def capture_uploaded_guide_inputs(
         control_union_type=compatibility.union_type,
         **{DENOISE_FIELD: float(denoise), KEY: request},
     )
-    result.pop(HANDOFF_KEY, None)
-    return result
 
 
 def validate_request(data, *, store, owner, manager, family):
     request = captured(data)
     if request is None:
         raise ValueError("Capture the original source and its guide before controlled editing.")
-    if isinstance(request.handoff, ResultGuideHandoff):
-        _refs(store, request.handoff, owner)
-    else:
-        from ruinedfooocus.features.gallery.editor_session import _owner_key
+    from ruinedfooocus.features.gallery.editor_session import _owner_key
 
-        if request.handoff.owner_key != _owner_key(owner):
-            raise PermissionError("This uploaded guide belongs to another request owner.")
-        if (
-            request.source.source_sha256 != request.handoff.source_sha256
-            or request.guide.source_sha256 != request.handoff.guide_sha256
-        ):
-            raise ValueError("The uploaded source or guide content changed after capture.")
+    if request.handoff.owner_key != _owner_key(owner):
+        raise PermissionError("This uploaded guide belongs to another request owner.")
+    if (
+        request.source.source_sha256 != request.handoff.source_sha256
+        or request.guide.source_sha256 != request.handoff.guide_sha256
+    ):
+        raise ValueError("The uploaded source or guide content changed after capture.")
     size = (request.handoff.spec.width, request.handoff.spec.height)
     if request.source.size != size or request.guide.size != size or request.guide.channels != 3:
         raise ValueError("The captured original and guide must share the exact source frame.")

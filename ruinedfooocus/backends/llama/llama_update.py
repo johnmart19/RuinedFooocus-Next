@@ -7,6 +7,7 @@ import os
 from pathlib import Path, PurePosixPath
 import platform
 import re
+import shutil
 import stat
 import subprocess
 import tarfile
@@ -29,9 +30,6 @@ _RELEASES = "https://api.github.com/repos/ggml-org/llama.cpp/releases"
 _DOWNLOAD = "https://github.com/ggml-org/llama.cpp/releases/download"
 _ASSET_HOSTS = {"release-assets.githubusercontent.com", "objects.githubusercontent.com"}
 MANAGED_BACKENDS = ("CPU", "Vulkan", "ROCm", "SYCL")
-# Callers that do not pass the channel decision keep automatic installs off;
-# llama_server follows the shared native update channel instead.
-AUTO_UPDATE_DEFAULT = False
 AUTO_UPDATE_CHECK_INTERVAL_SECONDS = 6 * 3600
 # The reviewed Linux CUDA 12.8 cudart companion is 594 MB.
 _MAX_ARCHIVE = 768 * 1024**2
@@ -60,25 +58,14 @@ class PrebuiltUpdate:
         return {"name": self.name, "url": self.url, "sha256": self.sha256}
 
 
-def resolve_backend(backend):
-    """Resolve 'Auto' to the host's preferred managed backend."""
-    if backend == "Auto":
-        system, machine = platform.system(), platform.machine().lower()
-        return installer.preferred_backend(system, machine)
-    return backend
-
-
 def _family(backend):
     system, machine = platform.system(), platform.machine().lower()
-    backend = resolve_backend(backend)
     if (
         backend not in MANAGED_BACKENDS
         or system not in {"Windows", "Linux"}
         or machine not in {"amd64", "x86_64", "arm64", "aarch64"}
     ):
-        raise RuntimeError(
-            "Select CPU, Vulkan, ROCm, SYCL, or Auto on supported Windows/Linux hardware."
-        )
+        raise RuntimeError("Select CPU, Vulkan, ROCm or SYCL on supported Windows/Linux hardware.")
     if os.environ.get("LLAMA_SERVER"):
         raise RuntimeError(
             "LLAMA_SERVER selects a custom binary. Managed updates apply to the packaged runtime."
@@ -220,7 +207,7 @@ def _stable_release(check_cancelled):
     such as ``v1.1.1`` carries no binaries, so its commit selects the build.
     """
     latest = _get_json(f"{_RELEASES}/latest", check_cancelled)
-    # The release names its build in nightly-tag.txt ("b13701"): one small file.
+    # The release names its build in nightly-tag.txt ("b13712"): one small file.
     for asset in latest.get("assets") or []:
         if asset.get("name") == "nightly-tag.txt":
             try:
@@ -649,10 +636,6 @@ def prune_unused_builds(root=None) -> list[str]:
     """Remove numbered builds (``b12000``) no backend selects any more: neither the
     tested pin nor a ``selected/*.json`` pointer names them, and no running process
     uses them. Returns the removed tags."""
-    import json
-    import re
-    import shutil
-
     root = Path(root) if root is not None else native_runtime_root("llama.cpp")
     if not root.is_dir():
         return []
@@ -713,18 +696,16 @@ def automatic_update_enabled():
 def ensure_latest_build(
     backend,
     *,
-    auto_update=AUTO_UPDATE_DEFAULT,
-    max_age_seconds=AUTO_UPDATE_CHECK_INTERVAL_SECONDS,
     progress_callback=None,
     check_cancelled=None,
 ):
-    """Check and install the latest official llama.cpp release when explicitly enabled.
+    """Check and install the newest official llama.cpp build of the chosen update channel.
 
     Throttled per backend via a local timestamp so startup/Chat loads never exceed
     GitHub API rate limits. Failures never block Chat startup; callers fall back to
     the existing selected or pinned build.
     """
-    if auto_update is not True or os.environ.get("LLAMA_SERVER"):
+    if os.environ.get("LLAMA_SERVER"):
         return None
     try:
         if skip_dependency_install():
@@ -734,16 +715,15 @@ def ensure_latest_build(
     except (RuntimeError, OSError, ValueError):
         return None
     now = time.time()
-    if max_age_seconds > 0:
-        try:
-            saved = json.loads(stamp.read_text(encoding="utf-8"))
-            if (
-                isinstance(saved, dict)
-                and now - float(saved.get("checked_at", 0)) < max_age_seconds
-            ):
-                return None
-        except (OSError, ValueError, TypeError):
-            pass
+    try:
+        saved = json.loads(stamp.read_text(encoding="utf-8"))
+        if (
+            isinstance(saved, dict)
+            and 0 <= now - float(saved.get("checked_at", 0)) < AUTO_UPDATE_CHECK_INTERVAL_SECONDS
+        ):
+            return None
+    except (OSError, ValueError, TypeError):
+        pass
     callbacks = installer._callbacks(progress_callback, check_cancelled)
     try:
         selected, candidate = check_update(backend, channel=update_channel(), **callbacks)

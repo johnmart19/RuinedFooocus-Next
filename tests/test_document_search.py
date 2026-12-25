@@ -222,9 +222,9 @@ class IndexTests(unittest.TestCase):
         return [[1.0, 0.0] if "cat" in text else [0.0, 1.0] for text in texts]
 
     def test_question_and_passages_get_their_own_prefix(self):
-        index = embedding_index.LlamaIndex(prepared(), content=True)
+        index = embedding_index.LlamaIndex(prepared())
         index.index(["a cat", "a dog"])
-        self.assertEqual(index.search("which cat?", limit=1)[0]["text"], "a cat")
+        self.assertEqual(index.search("which cat?", limit=1), [(0, 1.0)])
         self.assertEqual(self.asked[0][0], ["D: a cat", "D: a dog"])
         self.assertEqual(self.asked[1][0], ["Q: which cat?"])
         self.assertEqual(self.asked[0][1]["max_tokens"], 512)

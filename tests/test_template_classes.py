@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import struct
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -181,6 +182,61 @@ class TemplateClassTests(unittest.TestCase):
                 tc.load.cache_clear()
                 self.assertEqual((tc.load(), tc.freshness()), ({}, "missing"))
         tc.load.cache_clear()
+
+    def test_a_lost_connection_does_not_empty_the_map_for_good(self):
+        import requests
+
+        current = {"templates": "2", "comfy": "bbb"}
+        row = {"class": "Anima", "file": "a.safetensors"}
+        with tempfile.TemporaryDirectory() as folder:
+            root, new = Path(folder) / "t", Path(folder) / "new.json"
+            root.mkdir()
+            names = ("a", "b", "gone")
+            index = [{"templates": [dict(name=name, mediaType="image") for name in names]}]
+            (root / "index.json").write_text(json.dumps(index), encoding="utf-8")
+            for name in names:
+                document = template(f"{name}.safetensors", name)
+                (root / f"{name}.json").write_text(json.dumps(document), encoding="utf-8")
+            bundled = Path(folder) / "bundled.json"
+            earlier = {"versions": {"templates": "1"}, "templates": {"a": row, "gone": row}}
+            bundled.write_text(json.dumps(earlier), encoding="utf-8")
+            online = [False]
+
+            def fetch(url):
+                if url == "a" and not online[0]:
+                    raise requests.ConnectionError("no route")
+                if url == "gone":
+                    raise PermissionError("gated")
+                return url
+
+            with (
+                patch.object(tc, "versions", return_value=current),
+                patch.object(tc, "bundled_path", return_value=bundled),
+                patch.object(tc, "cache_path", return_value=new),
+                patch("ruinedfooocus.backends.comfy.workflow_templates.rf_templates_root"),
+            ):
+                from ruinedfooocus.backends.comfy import workflow_templates
+
+                workflow_templates.rf_templates_root.return_value = None
+                options = dict(fetch=fetch, classify=lambda _h: "SDXL", log=lambda *_: None)
+                tc.load.cache_clear()
+                tc.regenerate(root, **options)
+                # The earlier answer stays for the file out of reach, and it is asked again.
+                self.assertEqual(sorted(tc.load()), ["a", "b"])
+                self.assertEqual(tc.load()["a"], row)
+                self.assertEqual(tc.freshness(), "comfy")
+                online[0] = True
+                tc.regenerate(root, **options)
+                self.assertEqual(tc.load()["a"]["class"], "SDXL")
+                self.assertEqual(tc.freshness(), "current")
+        tc.load.cache_clear()
+
+    def test_a_busy_host_is_asked_again_and_a_closed_door_is_not(self):
+        import requests
+
+        for status, again in ((429, True), (503, True), (401, False), (404, False)):
+            error = requests.HTTPError(response=SimpleNamespace(status_code=status))
+            self.assertEqual(tc._out_of_reach(error), again, status)
 
     def test_a_model_file_not_downloaded_yet_is_named_by_its_template(self):
         rows = {

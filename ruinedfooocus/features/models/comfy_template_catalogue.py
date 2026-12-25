@@ -13,10 +13,10 @@ from __future__ import annotations
 import functools
 import importlib.util
 import json
-
-from ruinedfooocus.backends.comfy.template_classes import local_template
 from pathlib import Path
 import re
+
+from ruinedfooocus.backends.comfy.template_classes import local_template
 
 SOURCE = "ComfyUI"
 # RF category -> ComfyUI's index category title.
@@ -219,7 +219,7 @@ def required_files(name: str, root: Path | None = None) -> list[dict] | None:
         item.update(repository=match.group(1), revision=match.group(2), path=match.group(3))
         item["folder"] = folder
         item["media"] = template_media(name)
-    return files + _added_files(name, document, files, root)
+    return files + _added_files(name, document, files)
 
 
 # Files RF's own graph steps need on top of a template's (see comfy_templates):
@@ -228,12 +228,13 @@ CUT_OUT_FILE = "birefnet.safetensors"
 CUT_OUT_SOURCE = "3d_pixal3d_trellis2_image_to_model"
 
 
-def _added_files(name, document, files, root):
+def _added_files(name, document, files):
     if name == CUT_OUT_SOURCE or any(item["name"] == CUT_OUT_FILE for item in files):
         return []
     if "Hunyuan3Dv2Conditioning" not in json.dumps(document):
         return []
-    source = required_files(CUT_OUT_SOURCE, root) or []
+    # An official template: a workflow of RF's own (Hunyuan3D 2 mini) has another folder.
+    source = required_files(CUT_OUT_SOURCE) or []
     return [
         dict(item, media=template_media(name)) for item in source if item["name"] == CUT_OUT_FILE
     ]

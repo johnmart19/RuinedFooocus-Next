@@ -185,7 +185,7 @@ class RFTextureFromMesh:
                 value = getattr(source, name, None)
                 if value is not None:
                     pictures[name] = value[0].float().cpu()
-        texels, triangle, share, covered = _spots(v, f, uvs, resolution)
+        texels, triangle, share, covered = _spots(f, uvs, resolution)
         lookup = _Surface(old_v, old_f, self.SAMPLES)
         normals = _directions(v, f)
         base = torch.ones(len(triangle), 3)
@@ -288,7 +288,7 @@ def _sampled(picture, uv):
     )[0, :, 0].T
 
 
-def _spots(v, f, uvs, resolution):
+def _spots(f, uvs, resolution):
     """The covered texels of a UV layout: (their numbers, triangles, weights, the mask)."""
     from ruinedfooocus.backends.comfy import uv_raster
 

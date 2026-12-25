@@ -505,7 +505,12 @@ def around(template, gen_data, callback, make):
     Neither step may cost the model: when one fails, the job goes on without it."""
     from ruinedfooocus.app import async_worker as worker
     from ruinedfooocus.backends.comfy import workflow_runner
-    from ruinedfooocus.features.generation import comfy_templates, mesh_paint, mesh_upright
+    from ruinedfooocus.features.generation import (
+        comfy_templates,
+        mesh_paint,
+        mesh_tools_pipeline,
+        mesh_upright,
+    )
 
     source = comfy_templates.media_image(gen_data)
     chosen = (gen_data.get(comfy_templates.OPTIONS_KEY) or {}).get(template) or {}
@@ -520,12 +525,7 @@ def around(template, gen_data, callback, make):
         if name_stage is not None:
             name_stage(text, 0, 0)
 
-    def stopped():
-        try:
-            worker.check_interrupt(gen_data)
-        except BaseException:  # ComfyUI's interrupt is no Exception.
-            return True
-        return False
+    stopped = mesh_tools_pipeline._stop_check(gen_data)
 
     def progress(value, total, preview=None, text=False):
         if callback is not None and not text:

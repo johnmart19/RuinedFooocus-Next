@@ -16,7 +16,7 @@ def output_role(metadata):
     utility = data.get("image_utility_source") or {}
     if not isinstance(utility, dict):
         utility = {}
-    operation = utility.get("operation", "") if isinstance(utility, dict) else ""
+    operation = utility.get("operation", "")
     control = data.get("controlnet") or {}
     kind = control.get("type", "") if isinstance(control, dict) else ""
     if operation == "wevisone-matte":

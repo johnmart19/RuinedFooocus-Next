@@ -76,9 +76,6 @@ export interface BootstrapPayload {
   /** Upscalers not on disk (they download on first use): size and estimated VRAM. */
   upscaler_downloads?: Record<string, { bytes: number | null; vram_bytes: number | null }>;
   hires_upscalers?: string[];
-  controlnet_presets?: string[];
-  samplers: string[];
-  schedulers: string[];
   styles: string[];
   resolutions: string[];
 }

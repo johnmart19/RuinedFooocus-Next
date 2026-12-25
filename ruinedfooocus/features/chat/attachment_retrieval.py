@@ -22,7 +22,7 @@ _READ_SECONDS = 20
 # Whole pages of a PDF for a question about one: their text, and for a model that sees their
 # picture, where tables and drawings are.
 MAX_PAGES = 2
-_PAGE_WORD = r"(?:pages?|p\.|pg\.?|sheet|страниц\w*|стр\.?|сторін\w*|лист\w*|seiten?|página|page|pagina|strona|stronie|sida|sayfa)"
+_PAGE_WORD = r"(?:pages?|(?<![^\W\d_])p[gp]?\.|(?<![^\W\d_])pg|sheet|страниц\w*|стр(?!\w)\.?|сторін\w*|лист\w*|seiten?|página|page|pagina|strona|stronie|sida|sayfa)"
 _PAGE_NUMBER = re.compile(
     rf"{_PAGE_WORD}\s*(?:№|#|no\.?)?\s*(\d{{1,4}})|(\d{{1,4}})\s*(?:-?(?:я|й|ю|ій|а|e|ª|º|\.)\s*)?{_PAGE_WORD}|第\s*(\d{{1,4}})\s*[页頁ページ]|(\d{{1,4}})\s*(?:쪽|페이지)",
     re.I,
@@ -350,13 +350,12 @@ def rank_passages(candidates, question, prepared, item, check):
                 chosen.append(passage)
         candidates = chosen
     # The documents' text stays in no index or database after this request.
-    model_marker = [["text", "Chat document attachment embeddings"]]
     with ExitStack() as leases:
         for artifact in prepared.artifacts:
             leases.enter_context(
                 preparation_service.artifact_lease(artifact.destination, cancelled=item.cancelled)
             )
-        identity = index_identity(model_marker, prepared)
+        identity = index_identity(prepared)
         leases.enter_context(embedding_server.held())
         embeddings = open_index(prepared, check=check)
         leases.callback(embeddings.close)
@@ -376,7 +375,7 @@ def rank_passages(candidates, question, prepared, item, check):
         check()
         hits = embeddings.search(question[:2048], limit=min(256, len(candidates)))
         check()
-        if identity != index_identity(model_marker, prepared):
+        if identity != index_identity(prepared):
             raise ValueError(
                 "Chat embedding files changed during attachment search. Retry the message."
             )

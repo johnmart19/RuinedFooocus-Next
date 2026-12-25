@@ -34,17 +34,27 @@ def _safe_comfy_revision():
         return ""
 
 
-def _health_payload(request: Request):
+def _is_guest(request: Request) -> bool:
+    """A guest account gets the same generation-only app as a --guest server."""
+    return bool(getattr(request.app.state, "guest", False)) or session_role(request) == "guest"
+
+
+def _offline() -> bool:
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.arguments import args
-    from ruinedfooocus.packaging.hardware_inventory import installed_runtimes
-    import version
 
-    is_offline = bool(
+    return bool(
         args.offline
         or os.environ.get("RF_OFFLINE") == "1"
         or getattr(shared.models, "offline", False)
     )
+
+
+def _health_payload(request: Request):
+    from ruinedfooocus.app.arguments import args
+    from ruinedfooocus.packaging.hardware_inventory import installed_runtimes
+    import version
+
     try:
         runtimes = installed_runtimes()
     except Exception:
@@ -63,10 +73,8 @@ def _health_payload(request: Request):
         "installed_torch": runtimes.get("torch"),
         "installed_torch_kind": torch_kind,
         "cpu": bool(args.cpu),
-        "offline": is_offline,
-        # A guest account gets the same generation-only app as a --guest server.
-        "guest": bool(getattr(request.app.state, "guest", False))
-        or session_role(request) == "guest",
+        "offline": _offline(),
+        "guest": _is_guest(request),
         "api_enabled": bool(args.api),
     }
 
@@ -148,15 +156,13 @@ def prompt_model_availability():
 @router.get("/bootstrap", dependencies=[Depends(require_auth)])
 def get_bootstrap(request: Request, include_prompt_models: bool = True):
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.paths import asset_path
     from ruinedfooocus.core.translation_manager import catalogue, request_locale
     from ruinedfooocus.features.models.embedding_browser import is_prompt_embedding
-    from ruinedfooocus.features.models.selection import (
-        checkpoint_choices,
-    )
+    from ruinedfooocus.features.models.selection import checkpoint_choices
     from ruinedfooocus.features.prompting.sdxl_styles import load_styles
     from ruinedfooocus.integrations.media_paths import media_file_url
 
-    guest = bool(getattr(request.app.state, "guest", False)) or session_role(request) == "guest"
     locale = request_locale()
     health = _health_payload(request)
 
@@ -193,20 +199,6 @@ def get_bootstrap(request: Request, include_prompt_models: bool = True):
         return metadata[name]
 
     selected_ckpt = _default_checkpoint(shared, defaults, checkpoints)
-
-    try:
-        samplers, schedulers = shared.performance_settings.sampling_choices()
-        samplers = list(samplers)
-        schedulers = list(schedulers)
-    except Exception:
-        try:
-            from comfy.samplers import KSampler
-
-            samplers = list(KSampler.SAMPLERS)
-            schedulers = list(KSampler.SCHEDULERS)
-        except Exception:
-            samplers = ["euler", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "uni_pc"]
-            schedulers = ["normal", "karras", "exponential", "sgm_uniform", "simple", "beta"]
 
     try:
         styles = list(load_styles())
@@ -273,21 +265,12 @@ def get_bootstrap(request: Request, include_prompt_models: bool = True):
     except Exception:  # audio.cpp is optional.
         pass
 
-    from ruinedfooocus.core.paths import asset_path
-
     try:
         from ruinedfooocus.features.generation.hires_fix import hires_upscaler_choices
 
         hires_upscalers = list(hires_upscaler_choices())
     except Exception:
         hires_upscalers = ["Latent"]
-
-    try:
-        from ruinedfooocus.features.image_editing import controlnet as cn_mod
-
-        cn_presets = list(cn_mod.load_cnsettings().keys())
-    except Exception:
-        cn_presets = ["None", "Img2Img"]
 
     # Upscalers not on disk download on first use: their size and estimated VRAM.
     try:
@@ -326,7 +309,7 @@ def get_bootstrap(request: Request, include_prompt_models: bool = True):
         "server_run": SERVER_RUN,
         "locale": catalogue().export_catalogue(locale),
         "default_image_url": media_file_url(init_img) if init_img.is_file() else None,
-        "defaults": defaults if not guest else {},
+        "defaults": defaults if not _is_guest(request) else {},
         "checkpoints": ckpt_choices,
         "models_by_purpose": _models_by_purpose(ckpt_choices, meta_lookup),
         "selected_checkpoint": selected_ckpt or "",
@@ -335,252 +318,192 @@ def get_bootstrap(request: Request, include_prompt_models: bool = True):
         "upscalers": ["Off", *upscalers],
         "upscaler_factors": upscaler_factors,
         "hires_upscalers": hires_upscalers,
-        "controlnet_presets": cn_presets if not guest else [],
-        "samplers": samplers,
-        "schedulers": schedulers,
         "styles": styles,
         "resolutions": list(shared.resolution_settings.choices_for_model("SDXL")),
-        "performance_presets": list(shared.performance_settings.performance_options.keys()),
     }
 
 
 def _status_pair(raw_status: str) -> tuple[str, str]:
-    if raw_status in ("Installed", "Installed (unverified)"):
-        return "installed", "Installed"
-    if raw_status in ("Available", "Usable (workload unverified)", "Qualified", "Installable"):
-        return "available", "Not installed"
-    return "unavailable", "Not available"
+    """(status, its label) of a row of packaging/support_matrix.py."""
+    return {
+        "Installed": ("installed", "Installed"),
+        "Available": ("available", "Not installed"),
+    }.get(raw_status, ("unavailable", "Not available"))
 
 
-def _build_support_matrix(
-    raw_adapters,
-    runtimes: dict,
-    settings_values: dict,
-    *,
-    include_unavailable: bool = True,
-) -> dict:
+def _choice(kind, option, label, runtime, detail, status="installed", status_label="Ready", **more):
+    """One row of Settings > Hardware: a processor a component can use."""
+    return {
+        "id": f"{kind}:{option}",
+        "label": label,
+        "runtimeLabel": runtime,
+        "detail": detail,
+        "status": status,
+        "statusLabel": status_label,
+        "isMain": False,
+        "canSetMain": True,
+        "canInstall": False,
+        **more,
+    }
+
+
+AUTOMATIC = "Automatic (recommended)"
+
+
+def _image_choices(adapters, runtimes, chosen, system, os_name, machine, include_unavailable):
     from ruinedfooocus.packaging import hardware_inventory as inventory
     from ruinedfooocus.packaging import support_matrix as matrix
-    from ruinedfooocus.packaging.backend_preferences import (
-        effective_backends,
-        saved_image_backend,
-    )
+    from ruinedfooocus.packaging.integrated_gpu import automatic_openvino
 
-    system = platform.system()
-    machine = platform.machine()
-    os_name = "WSL" if system == "Linux" and inventory.is_wsl() else system
-    eff = effective_backends(settings_values)
-    cpu_forced = bool(eff.get("forced_cpu", False))
-    image_choice = saved_image_backend(settings_values)
-    llama_choice = str(settings_values.get("llama_backend") or "Auto")
-
-    image_choices = set(inventory.image_backend_choices(raw_adapters, system, runtimes, machine))
-    installed_kind = runtimes.get("kind")
-    installed_torch = runtimes.get("torch") or ""
-    hidden_unsupported = 0
-
-    from ruinedfooocus.packaging.integrated_gpu import automatic_openvino, chat_prefers_cpu
-
-    auto_runtime, auto_detail = "ComfyUI / PyTorch", "Uses your detected GPU automatically"
-    auto_ready = True
-    if system in ("Windows", "Linux") and automatic_openvino(raw_adapters):
-        auto_runtime = "ComfyUI / OpenVINO + PyTorch CPU"
-        auto_ready = bool(runtimes.get("openvino"))
-        auto_detail = (
+    runtime, detail, ready = "ComfyUI / PyTorch", "Uses your detected GPU automatically", True
+    if system in ("Windows", "Linux") and automatic_openvino(adapters):
+        runtime = "ComfyUI / OpenVINO + PyTorch CPU"
+        ready = bool(runtimes.get("openvino"))
+        detail = (
             "Intel integrated GPU through OpenVINO for Anima, SDXL and PixelDiT; CPU for other models"
-            if auto_ready
+            if ready
             else "Intel integrated GPU: OpenVINO installs on the next online start"
         )
-    elif all(gpu.get("integrated") for gpu in raw_adapters) and inventory.has_vendor(
-        raw_adapters, "amd"
-    ):
-        auto_detail = "AMD integrated graphics: ROCm where AMD supports it, otherwise CPU"
-    image_rows = [
-        {
-            "id": "image:auto",
-            "label": "Automatic (recommended)",
-            "runtimeLabel": auto_runtime,
-            "detail": auto_detail,
-            "status": "installed" if auto_ready else "available",
-            "statusLabel": "Ready" if auto_ready else "Not installed",
-            "isMain": image_choice == "auto",
-            "canSetMain": True,
-            "canInstall": False,
-            "requiresGpu": False,
-        }
+    elif all(gpu.get("integrated") for gpu in adapters) and inventory.has_vendor(adapters, "amd"):
+        detail = "AMD integrated graphics: ROCm where AMD supports it, otherwise CPU"
+    rows = [
+        _choice(
+            "image",
+            "auto",
+            AUTOMATIC,
+            runtime,
+            detail,
+            *(("installed", "Ready") if ready else ("available", "Not installed")),
+            isMain=chosen == "auto",
+        )
     ]
-    for value in matrix.IMAGE_LABELS:
-        label = matrix.IMAGE_LABELS[value]
-        runtime_label = "ComfyUI / OpenVINO" if value == "openvino" else "ComfyUI / PyTorch"
-        supported = value in image_choices
-        if not supported:
-            if not include_unavailable:
-                hidden_unsupported += 1
-                continue
-            note = matrix.image_unavailable_note(raw_adapters, value, os_name)
-            image_rows.append(
-                {
-                    "id": f"image:{value}",
-                    "label": label,
-                    "runtimeLabel": runtime_label,
-                    "detail": note,
-                    "status": "unavailable",
-                    "statusLabel": "Not available",
-                    "isMain": False,
-                    "canSetMain": False,
-                    "canInstall": False,
-                    "requiresGpu": True,
-                }
-            )
-            continue
-        version = runtimes.get("openvino") if value == "openvino" else installed_torch
-        is_installed = bool(version) if value == "openvino" else installed_kind == value
-        if value == "cpu":
-            status_code = "installed"
-            status_label = "Ready"
-            detail = installed_torch if is_installed else "Any installed build runs on CPU"
-            can_install = False
-        else:
-            status_code = "installed" if is_installed else "available"
-            status_label = "Installed" if is_installed else "Not installed"
-            detail = version if is_installed else ""
-            if value == "openvino":
-                detail = (
-                    "Anima runs on the Intel GPU; other models compile for it too and can "
-                    "be slower than CPU on integrated graphics. Restart to apply."
+    supported = set(inventory.image_backend_choices(adapters, system, runtimes, machine))
+    for value, label in matrix.IMAGE_LABELS.items():
+        runtime = "ComfyUI / OpenVINO" if value == "openvino" else "ComfyUI / PyTorch"
+        if value not in supported:
+            if include_unavailable:
+                note = matrix.image_unavailable_note(adapters, value, os_name)
+                rows.append(
+                    _choice(
+                        "image",
+                        value,
+                        label,
+                        runtime,
+                        note,
+                        "unavailable",
+                        "Not available",
+                        canSetMain=False,
+                    )
                 )
-            can_install = not is_installed
-        image_rows.append(
-            {
-                "id": f"image:{value}",
-                "label": label,
-                "runtimeLabel": runtime_label,
-                "detail": detail,
-                "status": status_code,
-                "statusLabel": status_label,
-                "isMain": image_choice == value,
-                "canSetMain": True,
-                "canInstall": can_install,
-                "installLabel": "Install on restart",
-                "requiresGpu": value != "cpu",
-            }
-        )
-
-    image_summary_name = (
-        "CPU"
-        if cpu_forced
-        else (
-            "Automatic (recommended)"
-            if image_choice == "auto"
-            else matrix.IMAGE_LABELS.get(image_choice, image_choice)
-        )
-    )
-
-    chat_rows = [
-        {
-            "id": "llama:Auto",
-            "label": "Automatic (recommended)",
-            "runtimeLabel": "llama.cpp",
-            "detail": (
-                "CPU build: on this Intel integrated GPU it replies faster than Vulkan"
-                if chat_prefers_cpu(raw_adapters)
-                else "Uses your detected GPU automatically"
-            ),
-            "status": "installed",
-            "statusLabel": "Ready",
-            "isMain": llama_choice == "Auto",
-            "canSetMain": True,
-            "canInstall": False,
-            "requiresGpu": False,
-        }
-    ]
-    try:
-        llama_entries = matrix.llama_rows(raw_adapters, system, os_name, machine)
-    except Exception:
-        llama_entries = []
-    for row in llama_entries:
-        status_code, status_label = _status_pair(row["status"])
-        if status_code == "unavailable" and not include_unavailable:
-            hidden_unsupported += 1
             continue
-        option = row["option"]
-        chat_rows.append(
-            {
-                "id": f"llama:{option}",
-                "label": option,
-                "runtimeLabel": "llama.cpp",
-                "detail": row.get("note", ""),
-                "status": status_code,
-                "statusLabel": status_label,
-                "isMain": llama_choice == option,
-                "canSetMain": status_code != "unavailable",
-                "canInstall": status_code == "available",
-                "installLabel": "Install",
-                "requiresGpu": option != "CPU",
-            }
+        version = runtimes.get("openvino" if value == "openvino" else "torch") or ""
+        installed = bool(version) if value == "openvino" else runtimes.get("kind") == value
+        detail = version if installed else ""
+        if value == "cpu":
+            installed_as = ("installed", "Ready")
+            detail = detail or "Any installed build runs on CPU"
+        else:
+            installed_as = _status_pair("Installed" if installed else "Available")
+        if value == "openvino":
+            detail = (
+                "Anima runs on the Intel GPU; other models compile for it too and can "
+                "be slower than CPU on integrated graphics. Restart to apply."
+            )
+        rows.append(
+            _choice(
+                "image",
+                value,
+                label,
+                runtime,
+                detail,
+                *installed_as,
+                isMain=chosen == value,
+                canInstall=value != "cpu" and not installed,
+                installLabel="Install on restart",
+            )
         )
+    return rows
 
-    if cpu_forced:
-        chat_summary_name = "llama.cpp · CPU"
-    else:
-        chat_label = "Automatic (recommended)" if llama_choice == "Auto" else llama_choice
-        chat_summary_name = f"llama.cpp · {chat_label}"
 
-    rembg_cpu = cpu_forced or settings_values.get("rembg_backend") == "cpu"
-    rembg_summary_name = "CPU" if rembg_cpu else "Automatic (recommended)"
-    rembg_rows = [
-        {
-            "id": "rembg:auto",
-            "label": "Automatic (recommended)",
-            "runtimeLabel": "ComfyUI · BiRefNet",
-            "detail": "Uses the active image runtime device",
-            "status": "installed",
-            "statusLabel": "Ready",
-            "isMain": not rembg_cpu,
-            "canSetMain": not cpu_forced,
-            "canInstall": False,
-            "requiresGpu": False,
-        },
-        {
-            "id": "rembg:cpu",
-            "label": "CPU",
-            "runtimeLabel": "ComfyUI · BiRefNet",
-            "detail": "Runs background removal on CPU",
-            "status": "installed",
-            "statusLabel": "Ready",
-            "isMain": rembg_cpu,
-            "canSetMain": not cpu_forced,
-            "canInstall": False,
-            "requiresGpu": False,
-        },
-    ]
+def _chat_choices(adapters, chosen, system, os_name, machine, include_unavailable):
+    from ruinedfooocus.packaging import support_matrix as matrix
+    from ruinedfooocus.packaging.integrated_gpu import chat_prefers_cpu
 
+    detail = (
+        "CPU build: on this Intel integrated GPU it replies faster than Vulkan"
+        if chat_prefers_cpu(adapters)
+        else "Uses your detected GPU automatically"
+    )
+    rows = [_choice("llama", "Auto", AUTOMATIC, "llama.cpp", detail, isMain=chosen == "Auto")]
+    try:
+        entries = matrix.llama_rows(adapters, system, os_name, machine)
+    except Exception:
+        entries = []
+    for entry in entries:
+        status, status_label = _status_pair(entry["status"])
+        if status == "unavailable" and not include_unavailable:
+            continue
+        rows.append(
+            _choice(
+                "llama",
+                entry["option"],
+                entry["option"],
+                "llama.cpp",
+                entry["note"],
+                status,
+                status_label,
+                isMain=chosen == entry["option"],
+                canSetMain=status != "unavailable",
+                canInstall=status == "available",
+                installLabel="Install",
+            )
+        )
+    return rows
+
+
+def _build_support_matrix(adapters, runtimes, values, *, include_unavailable=True) -> dict:
+    """The processor choices of Settings > Hardware, per component."""
+    from ruinedfooocus.packaging import hardware_inventory as inventory
+    from ruinedfooocus.packaging.backend_preferences import cpu_everywhere, saved_image_backend
+
+    system, machine = platform.system(), platform.machine()
+    os_name = "WSL" if inventory.is_wsl() else system
+    cpu_forced = cpu_everywhere(values)
+    cutout_cpu = cpu_forced or values.get("rembg_backend") == "cpu"
+    where = (system, os_name, machine, include_unavailable)
     return {
         "groups": [
             {
                 "id": "image",
                 "title": "Image generation",
-                "summary": f"Active default: {image_summary_name}",
-                "defaultName": image_summary_name,
-                "rows": image_rows,
+                "rows": _image_choices(adapters, runtimes, saved_image_backend(values), *where),
             },
             {
                 "id": "chat",
                 "title": "Chat & prompt LLM",
-                "summary": f"Active default: {chat_summary_name}",
-                "defaultName": chat_summary_name,
-                "rows": chat_rows,
+                "rows": _chat_choices(adapters, str(values.get("llama_backend") or "Auto"), *where),
             },
             {
                 "id": "rembg",
                 "title": "Background removal",
-                "summary": f"Active default: {rembg_summary_name}",
-                "defaultName": rembg_summary_name,
-                "rows": rembg_rows,
+                "rows": [
+                    _choice(
+                        "rembg",
+                        option,
+                        label,
+                        "ComfyUI · BiRefNet",
+                        detail,
+                        isMain=cutout_cpu == (option == "cpu"),
+                        canSetMain=not cpu_forced,
+                    )
+                    for option, label, detail in (
+                        ("auto", AUTOMATIC, "Uses the active image runtime device"),
+                        ("cpu", "CPU", "Runs background removal on CPU"),
+                    )
+                ],
             },
         ],
         "cpuForced": cpu_forced,
-        "hiddenUnsupportedCount": hidden_unsupported,
     }
 
 
@@ -589,12 +512,10 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
     from ruinedfooocus.app.arguments import args
     from ruinedfooocus.packaging.hardware_inventory import (
         VENDOR_LABELS,
-        component_status,
         gpu_inventory,
         image_backend_choices,
         installed_runtimes,
         is_wsl,
-        llm_backend_choices,
     )
 
     try:
@@ -606,25 +527,11 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
     except Exception:
         runtimes = {}
     try:
-        components = component_status()
-    except Exception:
-        components = {}
-
-    vram_info = {}
-    try:
         from ruinedfooocus.app import resource_monitor
 
         vram_info = resource_monitor.status().get("vram") or {}
     except Exception:  # The page still shows the rest.
         vram_info = {}
-
-    llama_info = {}
-    try:
-        from ruinedfooocus.backends.llama.llama_runtime_info import runtime_metadata
-
-        llama_info = runtime_metadata()
-    except Exception:
-        pass
 
     raw_adapters = gpus.get("adapters") or gpus.get("gpus") or []
     adapters = [
@@ -655,16 +562,6 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
         )
     ]
 
-    try:
-        llm_choices = list(llm_backend_choices(raw_adapters))
-    except Exception:
-        llm_choices = ["Auto", "CPU"]
-    llm_backends = {
-        "choices": llm_choices,
-        "installed": list((components.get("llm") or {}).get("installed") or []),
-        "selected": shared.settings.default_settings.get("llama_backend", "Auto"),
-    }
-
     from ruinedfooocus.core.paths import startup_marker
 
     os_label = f"{platform.system()} {platform.release()} ({platform.machine()})"
@@ -692,9 +589,7 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
         "gpus": gpus,
         "adapters": adapters,
         "runtimes": runtimes,
-        "components": components,
         "image_backends": image_backends,
-        "llm_backends": llm_backends,
         "support_matrix": _build_support_matrix(
             raw_adapters,
             runtimes,
@@ -702,7 +597,6 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
             include_unavailable=include_unavailable,
         ),
         "vram": vram_info,
-        "llama": llama_info,
         "torch_platform": os.environ.get("TORCH_PLATFORM")
         or ("cpu" if args.cpu else (installed_kind or "auto")),
     }
@@ -744,6 +638,23 @@ def _require_intel_candidate(option):
         raise HTTPException(400, note)
 
 
+def _require_llama_build(option):
+    """An unknown name was saved, and then every load of a chat model failed."""
+    from ruinedfooocus.backends.llama.llama_installer import backend_choices
+
+    if option not in backend_choices():
+        raise HTTPException(400, f"Unknown llama.cpp backend: {option}")
+
+
+def _target(payload: HardwareTargetRequest) -> tuple[str, str]:
+    """(component, option) of a request's "component:option"."""
+    target = (payload.target_id or "").strip()
+    kind, _, option = target.partition(":")
+    if not option:
+        raise HTTPException(400, f"Invalid hardware target: {target}")
+    return kind, option
+
+
 @router.post("/hardware/select", dependencies=[Depends(require_owner_mode)])
 def select_hardware_target(
     payload: HardwareTargetRequest,
@@ -751,11 +662,7 @@ def select_hardware_target(
 ):
     import ruinedfooocus.app.state as shared
 
-    target = (payload.target_id or "").strip()
-    kind, sep, option = target.partition(":")
-    if not sep or not option:
-        raise HTTPException(400, f"Invalid hardware target: {target}")
-
+    kind, option = _target(payload)
     if kind == "image":
         if option not in ("auto", "cuda", "rocm", "xpu", "openvino", "cpu"):
             raise HTTPException(400, f"Unknown image backend: {option}")
@@ -763,6 +670,7 @@ def select_hardware_target(
         shared.settings.default_settings["image_backend"] = option
         message = f"Saved image backend: {option}. Restart if switching GPU runtimes."
     elif kind == "llama":
+        _require_llama_build(option)
         shared.settings.default_settings["llama_backend"] = option
         message = f"Saved llama.cpp backend: {option}."
     elif kind == "rembg":
@@ -785,26 +693,16 @@ def install_hardware_target(
     include_unavailable: bool = Query(False),
 ):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.app.arguments import args
     from ruinedfooocus.core.paths import data_path
     from ruinedfooocus.packaging.startup_options import skip_dependency_install
 
-    is_offline = bool(
-        args.offline
-        or os.environ.get("RF_OFFLINE") == "1"
-        or getattr(shared.models, "offline", False)
-    )
-    if is_offline or skip_dependency_install():
+    if _offline() or skip_dependency_install():
         raise HTTPException(
             400,
             "Installation is disabled while offline or with --skip-dependency-install. Restart online to install.",
         )
 
-    target = (payload.target_id or "").strip()
-    kind, sep, option = target.partition(":")
-    if not sep or not option:
-        raise HTTPException(400, f"Invalid hardware target: {target}")
-
+    kind, option = _target(payload)
     if kind == "image":
         if option not in ("cuda", "rocm", "xpu", "openvino"):
             raise HTTPException(400, f"No installation needed for image backend: {option}")
@@ -822,6 +720,7 @@ def install_hardware_target(
         return data
 
     if kind == "llama":
+        _require_llama_build(option)
         shared.settings.default_settings["llama_backend"] = option
         shared.settings.save_settings()
         data = _hardware_payload(include_unavailable=include_unavailable)
@@ -831,7 +730,7 @@ def install_hardware_target(
         )
         return data
 
-    raise HTTPException(400, f"Install is not supported for target: {target}")
+    raise HTTPException(400, f"Install is not supported for target: {kind}:{option}")
 
 
 @router.get("/changelog", dependencies=[Depends(require_auth)])
@@ -933,8 +832,6 @@ def unload_models():
 
         raise HTTPException(500, describe_error(error)) from error
     if "chat" in unloaded:
-        from ruinedfooocus.server.ws import ws_manager
-
         # Chat's status line and model picker refresh on this event.
         ws_manager.broadcast_sync("chat.model_unloaded", {"task_id": None})
     return {"unloaded": unloaded, "gpu_memory": _gpu_memory()}

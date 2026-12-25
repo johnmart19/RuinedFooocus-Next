@@ -30,7 +30,7 @@ _POSTER_LOCK = threading.Lock()
 
 
 def suffix_kind(path) -> str:
-    """image, video, audio or 3d from the suffix alone (no file read)."""
+    """image, video, audio, midi or 3d from the suffix alone (no file read)."""
     suffix = Path(path).suffix.lower()
     if suffix in MIDI_SUFFIXES:
         return "midi"
@@ -44,18 +44,10 @@ def suffix_kind(path) -> str:
 
 
 def kind(path) -> str:
-    """image, video, audio or 3d, from the file's suffix. Animated WebP and PNG are
-    video when their file holds several frames."""
-    suffix = Path(path).suffix.lower()
-    if suffix in MIDI_SUFFIXES:
-        return "midi"
-    if suffix in VIDEO_SUFFIXES:
-        return "video"
-    if suffix in AUDIO_SUFFIXES:
-        return "audio"
-    if suffix in MODEL_3D_SUFFIXES:
-        return "3d"
-    if suffix in (".webp", ".png", ".gif"):
+    """``suffix_kind``, but animated WebP, PNG and GIF are video when their file holds
+    several frames."""
+    found = suffix_kind(path)
+    if found == "image" and Path(path).suffix.lower() in (".webp", ".png", ".gif"):
         try:
             from PIL import Image
 
@@ -64,7 +56,7 @@ def kind(path) -> str:
                     return "video"
         except OSError:
             pass
-    return "image"
+    return found
 
 
 @dataclass
@@ -252,8 +244,6 @@ HEAVY_TRIANGLES, HEAVY_BYTES = 300_000, 20_000_000
 
 def model3d_facts(path) -> dict:
     """{size, triangles, heavy} of a 3D file; only a GLB's description is read."""
-    import json
-
     path = Path(path)
     size, triangles = path.stat().st_size, None
     if path.suffix.lower() == ".glb":
@@ -295,9 +285,11 @@ def poster_file(path, cache_root) -> Path | None:
     if image is None:
         return None
     target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(target.name + ".tmp.png")
-    image.save(temporary)
-    os.replace(temporary, target)
+    with _POSTER_LOCK:  # Two requests for one card wrote the same temporary file.
+        if not target.is_file():
+            temporary = target.with_name(target.name + ".tmp.png")
+            image.save(temporary)
+            os.replace(temporary, target)
     return target
 
 

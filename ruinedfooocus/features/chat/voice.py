@@ -13,6 +13,7 @@ Vulkan, ROCm or CUDA build) when the free VRAM holds the model beside the chat
 model, else on the CPU, where a light recognition model is preferred.
 """
 
+import io
 import re
 import tempfile
 import threading
@@ -26,12 +27,11 @@ RECOMMENDED_TTS = ("supertonic_3_f16", "kokoro_82m_q8_0")
 # Recognition families that find the spoken language themselves (mixed speech too).
 # SenseVoice-Small (audio.cpp port) is not one: English came out right, Russian as
 # English-sounding nonsense on GPU and CPU, with or without the language named.
+AUTO_LANGUAGE_ASR = {"moss_transcribe_diarize", "qwen3_asr", "vibevoice_asr"}
 # Speech recognition plus up to two voices (a mixed-language reply can use Kokoro
 # and Supertonic) stay loaded together: with one at a time audio.cpp unloaded the
 # recognizer to speak and reloaded it for the next turn. They are small models.
 VOICE_MODELS = 3
-
-AUTO_LANGUAGE_ASR = {"moss_transcribe_diarize", "qwen3_asr", "vibevoice_asr"}
 # Small enough to recognise speech quickly on a CPU; used there for the languages
 # they list. None of them recognises the app's languages well yet, so on a CPU Auto
 # usually keeps MOSS (correct, about 10 s for an 8 s clip on a desktop CPU).
@@ -342,13 +342,14 @@ def speakable(text):
     """The words of a reply to read aloud: no thinking, code, images, the prompt
     above an image, links' targets, job markers or Markdown symbols."""
     from ruinedfooocus.features.chat.context_usage import strip_thinking
+    from ruinedfooocus.features.chat.media_tools import without_markers
 
     text = strip_thinking(text)
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
     # The prompt shown in italics above an image is not read: the picture is.
     text = re.sub(r"\*[^*\n]+\*\s*(?=\n\s*!\[)", " ", text)
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", text)
-    text = re.sub(r"\[\[rf-job:\d+\]\]", " ", text)
+    text = without_markers(text)
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"`([^`]*)`", r"\1", text)
     text = re.sub(r"^\s{0,3}(#{1,6}|[-*+]|\d+\.)\s+", "", text, flags=re.M)
@@ -544,29 +545,23 @@ def _join(parts, rate=24000):
     """One WAV of several, resampled to one rate with a short pause between them."""
     from ruinedfooocus.backends.audiocpp import server
 
-    cache = Path(tempfile.gettempdir()) / "rf-voice"
-    cache.mkdir(parents=True, exist_ok=True)
-    frames = []
     silence = b"\x00\x00" * int(rate * PAUSE_SECONDS)
-    token = f"{threading.get_ident()}-{time.monotonic_ns()}"
-    for index, data in enumerate(parts):
-        raw = cache / f"part-{token}-{index}.wav"
-        raw.write_bytes(data)
-        wav, created = server.to_wav(raw, cache, rate=rate, mono=True)
-        with wave.open(str(wav)) as clip:
-            frames.append(_trim(clip.readframes(clip.getnframes()), rate))
-        raw.unlink(missing_ok=True)
-        if created:
-            wav.unlink(missing_ok=True)
-    out = cache / f"joined-{token}.wav"
-    with wave.open(str(out), "wb") as clip:
+    frames = []
+    with tempfile.TemporaryDirectory(prefix="rf-voice-") as folder:
+        folder = Path(folder)
+        for index, data in enumerate(parts):
+            raw = folder / f"part-{index}.wav"
+            raw.write_bytes(data)
+            wav, _ = server.to_wav(raw, folder, rate=rate, mono=True)
+            with wave.open(str(wav)) as clip:
+                frames.append(_trim(clip.readframes(clip.getnframes()), rate))
+    joined = io.BytesIO()
+    with wave.open(joined, "wb") as clip:
         clip.setnchannels(1)
         clip.setsampwidth(2)
         clip.setframerate(rate)
         clip.writeframes(silence.join(frames))
-    data = out.read_bytes()
-    out.unlink(missing_ok=True)
-    return data
+    return joined.getvalue()
 
 
 def speak(text, language=None, *, model=None, voice=None):

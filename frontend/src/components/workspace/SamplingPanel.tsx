@@ -150,10 +150,6 @@ export const SamplingPanel: React.FC<{
           </div>
         )}
 
-        {typeof config.sampling?.notice === "string" && config.sampling.notice && (
-          <p className="rf-hint">{config.sampling.notice}</p>
-        )}
-
         {turbo && (
           <p className="rf-hint">
             {t(

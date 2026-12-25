@@ -103,6 +103,21 @@ class FilesThatFit(unittest.TestCase):
             component_slots.fills("clip_minimax_h3_image", "qwen3.5_9b_w4a8_gptq.safetensors")
         )
 
+    def test_the_layered_model_keeps_its_vae_with_transparency(self):
+        layered, plain = "qwen_image_layered_vae.safetensors", "qwen_image_vae.safetensors"
+        for name in (layered, plain):
+            self.assertTrue(component_slots.fills("vae_qwen_image", name))
+            self.assertEqual(component_slots.slot_for("vae", name), "vae_qwen_image")
+        rgba, rgb = (
+            {"vae_channels": 16, "vae_layout": kind, "vae_contract_valid": True}
+            for kind in ("wan21_rgba", "wan21")
+        )
+        fits = candidates.compatibility
+        self.assertEqual(fits("vae_qwen_image", rgba, layered), "compatible")
+        self.assertEqual(fits("vae_qwen_image", rgb, layered), "incompatible")
+        self.assertEqual(fits("vae_qwen_image", rgb, plain), "compatible")
+        self.assertEqual(fits("vae_qwen_image", rgba, plain), "incompatible")
+
     def test_every_automatic_file_fills_its_slot(self):
         from ruinedfooocus.features.models.resource_defaults import RESOURCE_DEFAULTS
 

@@ -7,7 +7,6 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 
-image_defaults = {}
 slots = threading.BoundedSemaphore(8)
 
 
@@ -55,15 +54,6 @@ class Job:
             and all(type(part) is str for part in operation_owner)
             else current_owner() or ("api", uuid.uuid4().hex)
         )
-        from ruinedfooocus.app.api_activity import activity
-
-        self._activity_log = activity
-        self._activity_token = (
-            activity.begin(getattr(operation, "resource_group", "other"))
-            if self.owner and self.owner[0] == "api"
-            else None
-        )
-        self._activity_state = "failed"
         self.cancelled = CancellationSignal(self._cancel)
 
     def _release(self):
@@ -72,7 +62,6 @@ class Job:
                 discard = getattr(self.operation, "discard_chat_attachments", None)
                 if discard is not None:
                     discard()
-                self._activity_log.finished(self._activity_token, self._activity_state)
                 self.released = True
                 slots.release()
 
@@ -81,7 +70,6 @@ class Job:
             if self.finished:
                 return
             self.finished = True
-            self._activity_state = "cancelled"
             while True:
                 try:
                     self.events.get_nowait()
@@ -131,7 +119,6 @@ class Job:
                     item, status="cancelled" if self.cancelled.is_set() else "failed"
                 )
             self.finished = True
-            self._activity_state = "completed" if kind == "result" else "failed"
             while True:
                 try:
                     self.events.put_nowait((kind, value))
@@ -185,7 +172,6 @@ class Job:
                 self._release()
                 return
             self.running = True
-            self._activity_log.started(self._activity_token)
         try:
             if not self.cancelled.is_set():
                 result = self.operation(self, task_id)
@@ -515,10 +501,7 @@ def resolve_model(model, kind):
         name = (
             (shared.settings.default_settings.get("llama_localfile") or DEFAULT_MODEL)
             if kind == "chat"
-            else (
-                image_defaults.get("base_model_name")
-                or shared.settings.default_settings.get("base_model")
-            )
+            else shared.settings.default_settings.get("base_model")
         )
         if name:
             name = model_id(Path(name).name if kind == "chat" else str(name))
@@ -1077,7 +1060,6 @@ def bind_editor_source(data, context, *, owner=None):
             context["source_id"],
             context["mask_id"],
             owner=owner,
-            choice="union",
         )
         result.update(inpaint_inputs(store, handoff, owner=owner))
     return result
@@ -1225,7 +1207,7 @@ def _image_runtime_snapshot(shared):
     return values, performance, resolutions, paths, models
 
 
-def _pending_image_operation(payload, selected, pending, defaults, runtime, *, owner=None):
+def _pending_image_operation(payload, selected, pending, runtime, *, owner=None):
     """Prepare one explicit trusted primary, then use the ordinary image capture."""
     from ruinedfooocus.features.generation.image_preparation import prepare_pending_image_selection
 
@@ -1244,7 +1226,6 @@ def _pending_image_operation(payload, selected, pending, defaults, runtime, *, o
         operation[0] = _image_operation(
             payload,
             final,
-            defaults,
             owner=owner,
             runtime=runtime,
             prepared_primary={
@@ -1740,9 +1721,7 @@ def _capture_inpaint(payload, source):
     return size, data
 
 
-def _image_operation(
-    payload, selected, defaults=None, *, owner=None, runtime=None, prepared_primary=None
-):
+def _image_operation(payload, selected, *, owner=None, runtime=None, prepared_primary=None):
     from ruinedfooocus.features.image_processing.utility_kinds import is_native_utility
 
     from ruinedfooocus.features.models.image_scope import (
@@ -1751,7 +1730,7 @@ def _image_operation(
     )
 
     require_image_operation(payload)
-    if any(key in payload for key in ("_editor_guide_handoff", "_editor_guide_request")):
+    if "_editor_guide_request" in payload:
         raise ValueError("API image uploads cannot supply private Editor guide tickets.")
     if payload.get("control_guide") is not None:
         guide_control = payload.get("controlnet")
@@ -1794,8 +1773,7 @@ def _image_operation(
         return _native_vision_operation(payload, control, owner=owner)
     from ruinedfooocus.features.image_editing import native_control_recipes
 
-    # Freeze defaults before decoding/capture so another UI session cannot change them.
-    defaults = copy.deepcopy(image_defaults if defaults is None else defaults)
+    # Freeze the settings before decoding: another session may change them meanwhile.
     runtime = _image_runtime_snapshot(shared) if runtime is None else runtime
     settings, performance_settings, resolution_settings, paths, models = runtime
     from ruinedfooocus.features.generation.image_preparation import (
@@ -1812,9 +1790,7 @@ def _image_operation(
         _preflight_pending_image(
             original_payload, selected, pending_image_selection(pending), owner=owner
         )
-        return _pending_image_operation(
-            original_payload, selected, pending, defaults, runtime, owner=owner
-        )
+        return _pending_image_operation(original_payload, selected, pending, runtime, owner=owner)
     control = payload.get("controlnet")
     native_utility = isinstance(control, dict) and is_native_utility(control.get("type"))
     family = selected.get("family", "")
@@ -1822,8 +1798,7 @@ def _image_operation(
 
     layered = (
         is_layered_recipe(
-            selected.get("path") or models.get_file("checkpoints", selected.get("name")),
-            paths,
+            selected.get("path") or models.get_file("checkpoints", selected.get("name"))
         )
         if family == "QwenImage"
         else False
@@ -1840,16 +1815,12 @@ def _image_operation(
         or (isinstance(control, dict) and control.get("type") in ("rembg", "upscale"))
     ):
         raise ValueError("Named control recipes require their own image operation.")
-    recipe_defaults = defaults if defaults.get("base_model_name") == selected.get("name") else {}
-    native_inputs = native_control_recipes.api_values(payload, decode_image, recipe_defaults)
+    native_inputs = native_control_recipes.api_values(payload, decode_image)
     from ruinedfooocus.features.image_editing import lora_hooks
 
     native_inputs.update(
         lora_hooks.replay_values(
-            {
-                key: payload.get(key, recipe_defaults.get(key, default))
-                for key, default in lora_hooks.DEFAULTS.items()
-            }
+            {key: payload.get(key, default) for key, default in lora_hooks.DEFAULTS.items()}
         )
     )
     alimama_outpaint = alimama and native_inputs["control_inpaint_mode"] == "outpaint"
@@ -1968,24 +1939,9 @@ def _image_operation(
             raise ValueError("ControlNet and img2img require input_image.")
         if not 0 <= control.get("start", 0) < control.get("stop", 1) <= 1:
             raise ValueError("ControlNet requires 0 <= start < stop <= 1.")
-    native_background = payload.get("rembg_native_model", defaults.get("rembg_native_model"))
-    if (
-        control is not None
-        and control.get("type") in ("canny", "depth", "sketch", "recolour", "control")
-        and "model" not in control
-        and defaults.get("base_model_name") == selected["name"]
-    ):
-        if defaults.get("cn_model"):
-            control = dict(
-                control,
-                model=defaults["cn_model"],
-                model_signature=defaults.get("cn_model_signature"),
-            )
-    performance = (
-        payload.get("performance")
-        or defaults.get("performance_selection")
-        or performance_settings.saved_for(settings, selected["name"])
-    )
+    native_background = payload.get("rembg_native_model")
+    saved = performance_settings.saved_for(settings, selected["name"])
+    performance = payload.get("performance") or saved
     choices = performance_settings.choices_for_model(family, selected["name"])
     if not payload.get("performance"):
         performance = performance_settings.selection_for_model(
@@ -1993,24 +1949,9 @@ def _image_operation(
         )
     elif performance not in choices:
         raise ValueError("Performance preset is not available for this model family.")
-    from ruinedfooocus.features.models.performance import UnavailableModelRecipe
-
-    try:
-        values = performance_settings.get_perf_options(performance, selected["name"], family)
-    except UnavailableModelRecipe:
-        # A complete explicit API recipe does not need an automatic fallback.
-        if not all(
-            payload.get(key) is not None for key in ("steps", "cfg", "sampler", "scheduler")
-        ):
-            raise
-        performance = performance_settings.CUSTOM_PERFORMANCE
-        values = performance_settings.get_perf_options(performance, selected["name"], family)
-    if performance == performance_settings.CUSTOM_PERFORMANCE:
-        values.update({key: defaults[key] for key in values if key in defaults})
+    values = performance_settings.get_perf_options(performance, selected["name"], family)
     from ruinedfooocus.features.models.performance import MODEL_DEFAULT_SELECTIONS
 
-    # The request runs as Custom, so a Model Defaults recipe shift is applied here.
-    recipe_shift = values.get("sampling_shift") if performance in MODEL_DEFAULT_SELECTIONS else None
     explicit = [k for k in ("steps", "cfg", "sampler", "scheduler") if payload.get(k) is not None]
     if explicit and performance in MODEL_DEFAULT_SELECTIONS:
         # The request runs as Custom: the values it leaves out are the model workflow's
@@ -2025,8 +1966,6 @@ def _image_operation(
     ):
         if payload.get(source) is not None:
             values[target] = payload[source]
-    if any(payload.get(key) is not None for key in ("steps", "cfg", "sampler", "scheduler")):
-        values.pop("_model_default_sigmas", None)
     from ruinedfooocus.features.models.yaml_recipes import normalize_policy
 
     values["rembg_native_model"] = native_background
@@ -2038,20 +1977,11 @@ def _image_operation(
         # Only explicit request values: saved UI points belong to another image.
         values.update((key, payload[key]) for key in FIELDS if payload.get(key) is not None)
 
-    same_recipe_checkpoint = defaults.get("base_model_name") == selected["name"]
-    recipe_defaults = defaults if same_recipe_checkpoint else {}
-    values["model_recipe_path"] = payload.get(
-        "model_recipe_path", recipe_defaults.get("model_recipe_path", "")
-    )
+    values["model_recipe_path"] = payload.get("model_recipe_path", "")
     explicit_clip = payload.get("clip_skip") is not None
-    values["clip_layer_source"] = payload.get(
-        "clip_layer_source",
-        "request" if explicit_clip else recipe_defaults.get("clip_layer_source", "request"),
-    )
+    values["clip_layer_source"] = payload.get("clip_layer_source", "request")
     values = normalize_policy(values, explicit_clip_skip=explicit_clip)
-    if "model_recipe_path" not in payload and same_recipe_checkpoint:
-        values["model_recipe_sha256"] = recipe_defaults.get("model_recipe_sha256")
-    elif "model_recipe_sha256" in payload:
+    if "model_recipe_sha256" in payload:
         values["model_recipe_sha256"] = payload["model_recipe_sha256"]
     from comfy.samplers import KSampler
 
@@ -2087,14 +2017,9 @@ def _image_operation(
     ):
         if key in payload:
             values[key] = payload[key]
-        elif key in defaults and (
-            same_recipe_checkpoint or not key.startswith(("native_", "gligen_", "hypernetwork_"))
-        ):
-            values[key] = defaults[key]
     for prefix in ("gligen", "hypernetwork"):
         if prefix + "_model" in payload and prefix + "_model_signature" not in payload:
-            # An explicit selection captures today's file; inherited defaults keep
-            # their saved proof until the caller deliberately selects again.
+            # The selection is of today's file.
             values[prefix + "_model_signature"] = None
     if payload.get("gligen_layout") not in (None, "", "[]") and not values.get("gligen_model"):
         raise ValueError("Select gligen_model when supplying GLIGEN layout boxes.")
@@ -2106,20 +2031,8 @@ def _image_operation(
         values["comfy_as_is"] = True  # A tool workflow run as ComfyUI ships it.
     if "qwen_layer_count" in payload:
         values["qwen_layer_count"] = payload["qwen_layer_count"]
-    elif layered and same_recipe_checkpoint and "qwen_layer_count" in defaults:
-        values["qwen_layer_count"] = defaults["qwen_layer_count"]
-    same_checkpoint = (
-        defaults.get("_image_guidance_checkpoint", defaults.get("base_model_name"))
-        == selected["name"]
-    )
-    guidance = {
-        key: payload[key] if key in payload else defaults[key]
-        for key in FIELD_SCHEMA
-        if key in payload or (same_checkpoint and key in defaults)
-    }
+    guidance = {key: payload[key] for key in FIELD_SCHEMA if key in payload}
     values.update(resolve_guidance(guidance, settings, family, selected["name"]))
-    if recipe_shift is not None and values.get("sampling_shift") is None:
-        values["sampling_shift"] = recipe_shift
     if default_control and not layered:
         from ruinedfooocus.features.models.image_components import edit_control
 
@@ -2150,11 +2063,8 @@ def _image_operation(
     elif payload.get("size") not in (None, "auto"):
         width, height = map(int, payload["size"].split("x"))
     else:
-        ratio = defaults.get("aspect_ratios_selection", settings["resolution"])
-        ratio = resolution_settings.selection_for_model(family, ratio)
-        width, height = resolution_settings.aspect_ratios.get(
-            ratio, (defaults.get("custom_width", 1024), defaults.get("custom_height", 1024))
-        )
+        ratio = resolution_settings.selection_for_model(family, settings["resolution"])
+        width, height = resolution_settings.aspect_ratios.get(ratio, (1024, 1024))
     from ruinedfooocus.features.generation.automatic_upscale import scale_for
 
     automatic_upscale = payload.get("automatic_upscale", "Off")
@@ -2183,10 +2093,7 @@ def _image_operation(
         and "image_resize_mode" not in payload
     ):
         values["image_resize_mode"] = "pad"
-    # UI LoRAs belong to the UI checkpoint; another checkpoint may not accept them.
-    loras = defaults.get("loras", []) if same_recipe_checkpoint else []
-    if payload.get("loras") is not None:
-        loras = resolve_image_loras(payload["loras"], models=models)
+    loras = resolve_image_loras(payload.get("loras") or [], models=models)
     data = dict(
         values,
         task_type="tool_call",
@@ -2207,7 +2114,7 @@ def _image_operation(
         automatic_upscale=automatic_upscale,
         custom_width=width,
         custom_height=height,
-        negative=payload.get("negative_prompt", defaults.get("negative", "")),
+        negative=payload.get("negative_prompt", ""),
         loras=loras,
         style_selection=payload.get("styles", []),
         seed=payload.get("seed", -1),
@@ -2248,8 +2155,6 @@ def _image_operation(
     ):
         if key in payload:
             data[key] = payload[key]
-        elif defaults.get("base_model_name") == selected["name"] and key in defaults:
-            data[key] = defaults[key]
     data["reference_adapter_image"] = (
         decode_image(payload["reference_adapter_image"], max_pixels=67108864)
         if payload.get("reference_adapter_image")
@@ -2263,12 +2168,6 @@ def _image_operation(
 
     if "image_component_overrides" in payload:
         data["image_component_overrides"] = payload["image_component_overrides"]
-    elif (
-        defaults.get("base_model_name") == selected["name"]
-        and "image_component_overrides" in defaults
-    ):
-        data["image_component_overrides"] = defaults["image_component_overrides"]
-        data["_image_component_scope"] = defaults.get("_image_component_scope")
     data.update(
         _image_capture_settings=settings,
         _image_capture_performance=performance_settings,
@@ -2374,9 +2273,7 @@ def _image_operation(
         validate_artifacts(data, result)
         return result
 
-    run.resource_group = (
-        "rembg" if control and control.get("type") == "rembg" and not native_background else "image"
-    )
+    run.resource_group = "image"
     run.prepare = prepare
     run.validate = lambda: _validate_image_operation(prepared_data[0] or data)
     run.editor_request = data
@@ -2436,7 +2333,7 @@ def capture_image_tool_context(gen_data, *, owner=None, pipeline=None):
     from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
 
     owner = current_owner() if owner is None else owner
-    values = copy.deepcopy(gen_data.get("image_settings") or image_defaults)
+    values = copy.deepcopy(gen_data.get("image_settings") or {})
     intent = gen_data.get("image_tool_intent", "text")
     permissions = gen_data.get("_chat_tool_permissions")
     if permissions is None:
@@ -2501,7 +2398,6 @@ def capture_image_tool_context(gen_data, *, owner=None, pipeline=None):
             pipeline is not None
             and (getattr(pipeline, "vision_projector", None) or gen_data.get("inspect_reviewer"))
         ),
-        grounded=bool(gen_data.get("_chat_attachments")),
         permissions=permissions,
     )
 
@@ -2785,7 +2681,6 @@ def _capture_tool_workflow(data, request, context, *, owner):
             request.source_id,
             request.mask_id,
             owner=owner,
-            choice="union",
         )
     plan = get_effective_image_plan(data)
     step = image_workflows.capture_step(
@@ -3093,6 +2988,7 @@ def image_tool(payload, *, owner):
     from ruinedfooocus.app.resource_lifecycle import current_job, service_pipeline
     from ruinedfooocus.app import state as shared
     from ruinedfooocus.features.chat.chat_tools import dispatch_image_tool, validate_image_tool_call
+    from ruinedfooocus.server.routes.chat import _create_image_settings
 
     pipeline = service_pipeline("chat")
     if pipeline is None or not pipeline.image_tool_capability().get("available"):
@@ -3101,7 +2997,7 @@ def image_tool(payload, *, owner):
             "A stopped or failed image run unloads the model; a chat message loads it again."
         )
     data = dict(
-        image_settings=copy.deepcopy(image_defaults),
+        image_settings=_create_image_settings(shared),
         image_tool_intent=payload["intent"],
         _image_capture_runtime=_image_runtime_snapshot(shared),
         enable_image_generation=payload.get("enable_image_generation", True),

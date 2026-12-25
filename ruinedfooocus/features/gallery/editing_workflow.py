@@ -52,7 +52,7 @@ def working_image(path):
     if needs_preview(path):
         imported = read_image(path)
         pixels = convert_color(imported.pixels, imported.color_space, "sRGB")
-        array = (pixels.clamp(0, 1).numpy() * 255).astype(np.uint8)
+        array = (pixels.clamp(0, 1).numpy() * 255).round().astype(np.uint8)
         image = Image.fromarray(array[..., 0] if array.shape[-1] == 1 else array)
         image.info.update(getattr(imported, "metadata", {}))
         details = dict(
@@ -68,11 +68,15 @@ def working_image(path):
             ):
                 raise ValueError("Choose a still image for image tools.")
             image = ImageOps.exif_transpose(original).copy()
+            if image.mode == "1":
+                image = image.convert("L")
             pixels = np.asarray(image)
+            if pixels.dtype == np.dtype(">u2"):  # A TIFF from another kind of processor.
+                pixels = pixels.astype(np.uint16)
             dtype = str(pixels.dtype)
             if pixels.dtype != np.uint8:
                 pixels = convert_color(pixels, "sRGB", "sRGB")
-                array = (pixels.clamp(0, 1).numpy() * 255).astype(np.uint8)
+                array = (pixels.clamp(0, 1).numpy() * 255).round().astype(np.uint8)
                 image = Image.fromarray(array[..., 0] if array.shape[-1] == 1 else array)
                 image.info.update(original.info)
         details = dict(

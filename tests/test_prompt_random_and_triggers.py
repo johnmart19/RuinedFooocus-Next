@@ -41,6 +41,10 @@ class OwnPresetTests(unittest.TestCase):
         self.assertEqual(presets.own_names(), ["My mix"])
         self.assertEqual(presets.get_obp_preset("My mix")["insanitylevel"], 9)
         self.assertNotEqual(presets.get_obp_preset("Standard")["insanitylevel"], 9)
+        # The generator knows a preset that was saved after it was loaded.
+        with patch("builtins.print") as said:
+            random_prompt.random_prompt({"preset": "My mix", "prompt_enhance": "none"})
+        self.assertNotIn("not found", str(said.call_args_list))
         self.assertTrue(presets.delete("My mix"))
         self.assertEqual(OneButtonPresets().own_names(), [])
 

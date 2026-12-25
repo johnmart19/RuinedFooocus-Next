@@ -8,6 +8,7 @@ class PerformanceFeature(enum.Enum):
     Fp8MatrixMultiplication = "fp8_matrix_mult"
     CublasOps = "cublas_ops"
     AutoTune = "autotune"
+    DiffusionGraphs = "diffusion_graphs"
 
 
 COMFY_DESTINATIONS = (

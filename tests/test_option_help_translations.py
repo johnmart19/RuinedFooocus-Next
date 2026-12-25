@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
-from ruinedfooocus.features.generation.comfy_templates import OPTION_HELP
+from ruinedfooocus.features.generation.comfy_templates import OPTION_HELP, _described
 
 TRANSLATIONS = Path(__file__).resolve().parents[1] / "ruinedfooocus" / "resources" / "translations"
 
@@ -24,6 +24,17 @@ class OptionHelpTranslationTests(unittest.TestCase):
                 if catalogue.get(legacy[text]) in (None, text)
             ]
             self.assertEqual(untranslated, [], path.stem)
+
+    def test_a_renamed_or_numbered_option_keeps_its_description(self):
+        for label, name in (
+            ("Grow the mask", "mask expand"),
+            ("Line width", "stick width"),
+            ("Resize the picture to fit", "auto resize input"),
+            ("Control: strength 1/2", "strength"),
+            ("Noise schedule: shift 2/2", "shift"),
+        ):
+            (option,) = _described([{"label": label}])
+            self.assertEqual(option.get("info"), OPTION_HELP[name], label)
 
 
 if __name__ == "__main__":

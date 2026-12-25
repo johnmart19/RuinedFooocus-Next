@@ -197,12 +197,7 @@ def _margin(management, aimdo_enabled):
         return MARGIN
     # On Windows ROCm, VBAR eviction returns pages to a HIP VMM pool that PyTorch's
     # hipMalloc cannot reuse, and unhooked ROCm runtime state sits outside aimdo's count.
-    total_vram = 0
-    if callable(getattr(management, "get_total_memory", None)):
-        try:
-            total_vram = int(management.get_total_memory() or 0)
-        except Exception:
-            total_vram = 0
+    total_vram = _card_bytes(management)
     if total_vram <= 0:
         return MARGIN
     return min(4 * 1024**3, max(MARGIN, total_vram // 6))

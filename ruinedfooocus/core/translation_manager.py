@@ -35,10 +35,6 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_object)
 
 
-def placeholders(text):
-    return {field for _, field, _, _ in Formatter().parse(text) if field is not None}
-
-
 def _placeholder_signature(text):
     # Conversions and format specifications are part of a message's contract.
     return {

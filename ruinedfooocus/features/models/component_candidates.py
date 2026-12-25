@@ -19,7 +19,7 @@ TEXT_TYPES = {
     "clip_llama": {"LLAMA3_8"},
     "clip_gemma": {"GEMMA_2_2B"},
     "clip_gemma2_it_elm": {"GEMMA_2_2B"},
-    "clip_gemma3": {"GEMMA_3_4B"},
+    "clip_gemma3": {"GEMMA_3_4B", "GEMMA_3_4B_VISION"},
     "clip_jina": {"JINA_CLIP_2"},
     "clip_joyimage_8b": {"QWEN3VL_8B"},
     "clip_qwen25": {"QWEN25_7B"},
@@ -153,7 +153,7 @@ def classify_shapes(shapes, detector=None):
 
         # The workspace can open before comfy.sd loads. Use its source detector
         # and apply the same tokenizer and shape checks on either startup path.
-        native_type = passive_native_text_type(shapes, allowed_types=None)
+        native_type = passive_native_text_type(shapes)
     else:
         detected = detector({name: SimpleNamespace(shape=shape) for name, shape in shapes.items()})
         native_type = detected.name if detected is not None else None
@@ -350,7 +350,7 @@ def _wanted(key, like):
     from ruinedfooocus.features.models.component_slots import encoder_type, vae_contract
 
     if key in TEXT_TYPES or key in VAE_CHANNELS:
-        return TEXT_TYPES.get(key), vae_contract(key=key)
+        return TEXT_TYPES.get(key), vae_contract(like, key)
     if not like:
         return None, None
     kind, contract = encoder_type(like), vae_contract(like)

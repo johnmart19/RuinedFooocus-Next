@@ -76,9 +76,9 @@ class IntelRuntimeTests(unittest.TestCase):
         self.assertIn("xpu", image_backend_choices([ARC], "Windows", {}, "AMD64"))
 
     @patch.dict(os.environ, TORCH_PLATFORM="")
-    @patch("ruinedfooocus.packaging.cuda_selection.nvidia_info", return_value=(None, None))
+    @patch("ruinedfooocus.packaging.cuda_selection.nvidia_devices", return_value=((), None))
     @patch("ruinedfooocus.packaging.cuda_selection.select_cuda", return_value="cu132")
-    def test_automatic_selection_preserves_amd_and_nvidia(self, select_cuda, _nvidia_info):
+    def test_automatic_selection_preserves_amd_and_nvidia(self, select_cuda, _nvidia_devices):
         iris = SimpleNamespace(vendor_id="8086", device_name=IRIS["name"])
         arc = SimpleNamespace(vendor_id="8086", device_name=ARC["name"])
         amd = SimpleNamespace(vendor_id="1002", device_name="Radeon RX 7900 XTX")
@@ -100,4 +100,4 @@ class IntelRuntimeTests(unittest.TestCase):
                     ),
                 )
                 self.assertEqual(select_torch_platform(runtime, "Windows"), expected)
-        select_cuda.assert_called_once_with([nvidia])
+        select_cuda.assert_called_once_with()

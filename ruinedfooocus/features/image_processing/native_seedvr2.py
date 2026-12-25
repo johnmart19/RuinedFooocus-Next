@@ -56,34 +56,12 @@ def _roots(manager, codec=False):
 
 def model_choices(manager, codec=False):
     """Header-only local choices; never download or follow a directory outside roots."""
-    choices, seen = [], set()
-    validator = validate_vae if codec else validate_model
-    for root in _roots(manager, codec):
-        pending, visited = [root], set()
-        while pending:
-            folder = pending.pop()
-            resolved = folder.resolve()
-            if not resolved.is_relative_to(root) or resolved in visited:
-                continue
-            visited.add(resolved)
-            try:
-                children = sorted(folder.iterdir())
-            except OSError:
-                continue
-            for path in children:
-                if path.is_dir():
-                    pending.append(path)
-                elif path.is_file() and path.resolve().is_relative_to(root):
-                    value = str(path.resolve())
-                    if value in seen:
-                        continue
-                    seen.add(value)
-                    try:
-                        validator(path)
-                    except (OSError, ValueError, TypeError):
-                        continue
-                    choices.append((path.relative_to(root).as_posix(), value))
-    return sorted(choices, key=lambda pair: pair[0].casefold())
+    from ruinedfooocus.features.image_processing.depth_utilities import installed_models
+
+    found = installed_models(_roots(manager, codec), validate_vae if codec else validate_model)
+    return sorted(
+        ((name, str(file)) for name, file, _ in found), key=lambda pair: pair[0].casefold()
+    )
 
 
 def geometry(size, scale):
@@ -170,8 +148,6 @@ def worker_data(data):
 
     result = omit_generation_conditioning(data)
     result.pop("_prompt_preparation", None)
-    result.pop("_sdcpp_snapshot", None)
-    result.pop("_sdcpp_prepared", None)
     _, output, _ = geometry(result["input_image"].size, result["seedvr2_scale"])
     result.update(
         prompt="",

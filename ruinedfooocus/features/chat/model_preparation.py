@@ -32,22 +32,6 @@ RUNTIME_SETTING_KEYS = (
     "llm_rewrite_reasoning_mode",
     "llm_rewrite_reasoning_effort",
 )
-MAX_REMOTE_CONTEXT_FILES = 4
-MAX_REMOTE_CONTEXT_BYTES = 256 * 1024
-REMOTE_CONTEXT_DOWNLOAD_SECONDS = 120
-
-
-def read_remote_context(path):
-    """Read only the allowed bytes even if a cached file changed after preparation."""
-    with Path(path).open("rb") as source:
-        data = source.read(MAX_REMOTE_CONTEXT_BYTES + 1)
-    if len(data) > MAX_REMOTE_CONTEXT_BYTES:
-        raise ValueError("Each Chat URL context must be 256 KiB or smaller.")
-    try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError as error:
-        raise ValueError("Each Chat URL context must be valid UTF-8 text.") from error
-    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def runtime_selection_key(model, values, *, vision=False, projector=None):
@@ -253,32 +237,21 @@ class ModelTransfer:
             item.cancel()
 
 
-def capture_chat_request(data, values, manager, local, *, launch_args=None):
-    """Capture Chat UI/API dependencies before worker/global cleanup admission."""
+def capture_chat_request(data, values, manager, local):
+    """Capture Chat's models before worker/global cleanup admission."""
     from copy import deepcopy
     from ruinedfooocus.features.chat.llama_vision import requested_vision
 
     result = deepcopy(data)
     if result.get("unload"):
         return result
-    attachments = result.get("_chat_attachments")
-    if attachments is not None:
-        from ruinedfooocus.app.resource_lifecycle import current_owner
-        from ruinedfooocus.features.chat.attachments import AttachmentTurn
-
-        if not isinstance(attachments, AttachmentTurn):
-            raise ValueError("Use Chat to attach local text files.")
-        attachments.check(current_owner())
     model = result.get("model") or values.get("llama_localfile")
     if not model:
         from ruinedfooocus.features.chat.llama_models import DEFAULT_MODEL
 
         model = DEFAULT_MODEL
     vision = requested_vision(
-        model,
-        values,
-        bool(result.get("vision_enabled"))
-        or result.get("image_source", "New image") != "New image",
+        model, values, bool(result.get("vision_enabled") or result.get("image_source"))
     )
     prepared = result.get("_chat_preparation") or capture_model(
         model,
@@ -298,42 +271,11 @@ def capture_chat_request(data, values, manager, local, *, launch_args=None):
             local=local,
         )
         result["vision_model"] = str(result["_review_preparation"].model)
-    # URL context is file preparation too, never a transfer under compute.
-    from ruinedfooocus.core.paths import data_path
-    from ruinedfooocus.core.util import url_to_filename
-
-    from urllib.parse import urlparse
-
-    sources = json.loads(result.get("embed") or "[]")
-    urls = [value for kind, value in sources if kind == "url"]
-    if len(urls) > MAX_REMOTE_CONTEXT_FILES:
-        raise ValueError("Use at most four URL contexts per Chat request.")
-    for url in urls:
-        parsed = urlparse(url) if isinstance(url, str) else None
-        if parsed is None or parsed.scheme not in ("http", "https") or not parsed.hostname:
-            raise ValueError("Chat URL contexts must use http:// or https:// URLs.")
-    result["_context_preparation"] = tuple(
-        PreparationRequest(
-            url,
-            data_path("cache", "embeds", url_to_filename(url)),
-            max_bytes=MAX_REMOTE_CONTEXT_BYTES,
-            download_seconds=REMOTE_CONTEXT_DOWNLOAD_SECONDS,
-        )
-        for url in urls
-    )
-    if (sources or attachments is not None) and not result.get("load_only"):
-        from ruinedfooocus.features.chat.attachment_retrieval import needs_search
-        from ruinedfooocus.features.chat.rag_preparation import capture_chat_rag
-
-        if sources or needs_search(attachments.files):
-            result["_rag_preparation"] = capture_chat_rag(
-                sources or attachments.files, values, launch_args=launch_args
-            )
     return result
 
 
 def chat_artifacts(data):
-    result = list(data.get("_context_preparation", ()))
+    result = []
     for key in ("_chat_preparation", "_review_preparation"):
         if key in data:
             result.extend(data[key].artifacts)
@@ -343,46 +285,16 @@ def chat_artifacts(data):
 def prepare_chat_request(data, progress=None, cancelled=None):
     from ruinedfooocus.features.chat.rag_preparation import prepare_rag
 
-    rag = data.get("_rag_preparation")
-    if (
-        rag is not None
-        and rag.settings["offline"]
-        and any(
-            not artifact.destination.is_file() for artifact in data.get("_context_preparation", ())
-        )
-    ):
-        raise RuntimeError(
-            "Chat context files are missing; prepare them online before using RAG offline."
-        )
-    attachments = data.get("_chat_attachments")
-    if attachments is not None:
-        from ruinedfooocus.features.chat.attachment_retrieval import prepare_passages
-
-        def check_attachments():
-            attachments.check(data["_job"].owner, cancelled)
-
-        data["_attachment_passages"] = prepare_passages(
-            attachments, data["history"][-1]["content"], check_attachments
-        )
-    prepare_rag(rag, progress=progress, cancelled=cancelled)
+    prepare_rag(data.get("_rag_preparation"), progress=progress, cancelled=cancelled)
     subscriptions = []
     try:
-        context_artifacts = set(data.get("_context_preparation", ()))
         for artifact in chat_artifacts(data):
-            if artifact in context_artifacts and artifact.destination.is_file():
-                with preparation_service.artifact_lease(artifact.destination, cancelled=cancelled):
-                    verify_file(artifact.destination, artifact, cancelled)
-            elif not artifact.destination.is_file():
+            if not artifact.destination.is_file():
                 subscriptions.append(preparation_service.submit(artifact, progress))
         for subscription in subscriptions:
-            while not subscription.done():
-                if cancelled is not None and cancelled.wait(0.05):
+            while cancelled is not None and not subscription.done():
+                if cancelled.wait(0.05):
                     raise CancelledError()
-                if cancelled is None:
-                    try:
-                        subscription.result(timeout=0.05)
-                    except TimeoutError:
-                        pass
             subscription.result()
         if data.get("load_only") and data.get("_chat_preparation") is not None:
             from ruinedfooocus.features.chat.sampling_sources import prepare_sampling_source

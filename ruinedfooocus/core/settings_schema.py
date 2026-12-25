@@ -164,32 +164,6 @@ ENUM_FIELDS = {
     "rag_embedding_device": RAG_EMBEDDING_DEVICES,
     "image_resize_mode": ("preserve", "pad", "crop"),
 }
-STARTUP_CONTROLS = (
-    (
-        "startup_browser",
-        "Open browser on startup",
-        True,
-        "Restart required. --nobrowser takes priority.",
-    ),
-    (
-        "startup_offline",
-        "Offline startup",
-        False,
-        "Skip startup updates and downloads. RF_OFFLINE and --offline take priority.",
-    ),
-    (
-        "startup_skip_dependency_install",
-        "Use installed packages",
-        False,
-        "Skip dependency installation at startup.",
-    ),
-    (
-        "startup_source_updates",
-        "Automatically update RuinedFooocus",
-        False,
-        "Download and apply application source updates at startup. Offline mode takes priority.",
-    ),
-)
 
 
 def validate_known(values):

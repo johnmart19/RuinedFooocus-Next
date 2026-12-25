@@ -123,14 +123,6 @@ class ArtifactRef:
     channel: str = ""
     inverted: bool = False
 
-    @property
-    def image_id(self):
-        return self.artifact_id if self.kind == "image" else None
-
-    @property
-    def mask_id(self):
-        return self.artifact_id if self.kind == "mask" else None
-
     def to_dict(self, *, public=True):
         value = asdict(self)
         value["signature"] = list(self.signature)
@@ -158,7 +150,6 @@ class SessionSnapshot:
     expires_at: float
     derived_results_json: str = "null"
     redo_count: int = 0
-    selection_mask_id: str | None = None
 
     @property
     def can_undo(self):
@@ -434,24 +425,11 @@ class EditorSessionStore:
             raise CancelledError("A newer editor revision replaced this operation.")
 
     def _snapshot(self, value):
-        current = self._get(value, value["head_id"])
-        mask_id = value.get("selection_mask_id")
-        selection = value["artifacts"].get(mask_id, {})
-        if (
-            selection.get("source_image_id") != current.artifact_id
-            or selection.get("source_frame_id") != current.frame_id
-        ):
-            mask_id = None
-        if mask_id is not None:
-            try:
-                self._get(value, mask_id, kind="mask")
-            except (OSError, ValueError):
-                mask_id = None
         return SessionSnapshot(
             value["session_id"],
             value["revision"],
             self._get(value, value["original_id"]),
-            current,
+            self._get(value, value["head_id"]),
             value["head_id"],
             _json(value["source_generation"]),
             _json(
@@ -465,7 +443,6 @@ class EditorSessionStore:
             value["expires_at"],
             _json(value.get("derived_results")),
             len(value["redo"]),
-            mask_id,
         )
 
     def start(self, path, *, provenance=None, owner=None):
@@ -684,15 +661,11 @@ class EditorSessionStore:
             derived = value.get("derived_results") or {}
             if derived.get("revision") == value["revision"]:
                 protected.update(derived.get("result_ids", ()))
-            selection_id = value.get("selection_mask_id")
-            selection = value["artifacts"].get(selection_id, {})
             for step in value["steps"]:
                 protected.update((step["source_id"], step["result_id"]))
                 protected.update(step["additional_image_ids"])
                 if step["mask_id"] is not None:
                     protected.add(step["mask_id"])
-            if selection.get("source_image_id") in protected:
-                protected.add(selection_id)
             if len(protected) <= self.max_artifacts:
                 break
             if not value["steps"]:

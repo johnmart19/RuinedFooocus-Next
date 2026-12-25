@@ -1,4 +1,4 @@
-"""Shared request profiles for native and embedded llama.cpp clients."""
+"""What RF knows about a chat model: load defaults, thinking control, tools and sampling."""
 
 from collections.abc import Mapping
 from copy import deepcopy
@@ -87,13 +87,7 @@ def chat_load_profile(artifact, values):
     settings.setdefault("llm_n_ctx", 2048)
     settings.setdefault("llm_n_predict", 256)
     native += ("--batch-size", "256", "--ubatch-size", "128")
-    flags = {
-        token.partition("=")[0] for token in shlex.split(settings.get("llama_server_args", ""))
-    }
-    custom_template = any(
-        flag in ("--chat-template", "--chat-template-file", "--no-jinja") for flag in flags
-    )
-    if custom_template:
+    if _server_flags(settings) & _TEMPLATE_FLAGS:
         return ChatLoadProfile(settings, native, candidate=True, batch=256, microbatch=128)
     path = resource_path("chat_templates", COMPACT_TEMPLATE)
     payload = path.read_bytes()
@@ -235,22 +229,40 @@ def validate_reasoning_request(values):
     return {"mode": mode, "effort": effort}
 
 
-def _template_variables(template):
-    from jinja2 import Environment, meta
-    from jinja2.ext import Extension
+def _template_environment(**options):
+    """Jinja as chat templates expect it: with {% break %} and Hugging Face's
+    {% generation %}...{% endgeneration %} tags."""
+    from jinja2.ext import Extension, loopcontrols
+    from jinja2.sandbox import ImmutableSandboxedEnvironment
 
-    class _GenerationExtension(Extension):
-        """Accept HuggingFace {% generation %}...{% endgeneration %} template tags."""
-
+    class GenerationTags(Extension):
         tags = {"generation"}
 
         def parse(self, parser):
             next(parser.stream)
-            body = parser.parse_statements(("name:endgeneration",), drop_needle=True)
-            return body
+            return parser.parse_statements(("name:endgeneration",), drop_needle=True)
 
-    return meta.find_undeclared_variables(
-        Environment(extensions=[_GenerationExtension]).parse(template)
+    return ImmutableSandboxedEnvironment(extensions=[GenerationTags, loopcontrols], **options)
+
+
+def _template_variables(template):
+    from jinja2 import meta
+
+    return meta.find_undeclared_variables(_template_environment().parse(template))
+
+
+def _server_flags(values):
+    """The option names in the user's own llama-server arguments."""
+    return {token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))}
+
+
+# These replace the model's own template; --chat-template-kwargs only gives it values.
+_TEMPLATE_FLAGS = {"--chat-template", "--chat-template-file", "--no-jinja"}
+
+
+def _own_reasoning(flags):
+    return bool(flags & _TEMPLATE_FLAGS) or any(
+        flag.startswith(("--chat-template", "--reasoning")) or flag == "-rea" for flag in flags
     )
 
 
@@ -259,22 +271,10 @@ EFFORT_ORDER = ("minimal", "low", "medium", "high", "xhigh", "max")
 
 
 def _render_template(template, **kwargs):
-    from jinja2.ext import Extension, loopcontrols
-    from jinja2.sandbox import ImmutableSandboxedEnvironment
-
-    class _GenerationExtension(Extension):
-        tags = {"generation"}
-
-        def parse(self, parser):
-            next(parser.stream)
-            return parser.parse_statements(("name:endgeneration",), drop_needle=True)
-
     def raise_exception(message):
         raise ValueError(message)
 
-    environment = ImmutableSandboxedEnvironment(
-        extensions=[_GenerationExtension, loopcontrols], trim_blocks=True, lstrip_blocks=True
-    )
+    environment = _template_environment(trim_blocks=True, lstrip_blocks=True)
     environment.globals.update(raise_exception=raise_exception, strftime_now=lambda f: "")
     return environment.from_string(template).render(
         messages=[{"role": "user", "content": "Hi"}],
@@ -387,11 +387,7 @@ def least_thinking(capability):
 
 def _template_reasoning(result, values, template):
     """Reasoning controls read from an unprofiled model's own chat template."""
-    flags = {token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))}
-    if any(
-        flag.startswith(("--chat-template", "--reasoning")) or flag in ("--no-jinja", "-rea")
-        for flag in flags
-    ):
+    if _own_reasoning(_server_flags(values)):
         return {
             **result,
             "reason": "Custom template or server reasoning arguments control this load.",
@@ -433,11 +429,7 @@ def initialized_reasoning(
     if artifact is None or not artifact.get("artifact", {}).get("sha256"):
         # A model RF has no profile for: its own chat template decides.
         return _template_reasoning(result, values, template)
-    flags = {token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))}
-    if any(
-        flag.startswith(("--chat-template", "--reasoning")) or flag in ("--no-jinja", "-rea")
-        for flag in flags
-    ):
+    if _own_reasoning(_server_flags(values)):
         return {
             **result,
             "reason": "Custom template or server reasoning arguments control this load. Remove them and reload to use these controls.",
@@ -481,11 +473,7 @@ def initialized_reasoning(
         }
     if "reasoning_effort" in control and "reasoning_effort" in variables:
         allowed = tuple(thinking.get("allowed", ()))
-        efforts = tuple(
-            value.title()
-            for value in allowed
-            if value in ("minimal", "low", "medium", "high", "xhigh", "max")
-        )
+        efforts = tuple(value.title() for value in allowed if value in EFFORT_ORDER)
         if efforts:
             if "none" in allowed:
                 return {
@@ -586,7 +574,6 @@ def initialized_image_tools(
         "binding": None,
         "template_sha256": None,
         "vision": False,
-        "behavior_qualified": False,
         "reason": "Load a source-compatible model with its tool template first.",
     }
     if not initialized or not resources or not isinstance(template, str) or not template:
@@ -605,8 +592,7 @@ def initialized_image_tools(
         # A model RF has no profile for: its own chat template decides.
         return _template_image_tools(result, values, template, resources, vision)
     result["template_sha256"] = hashlib.sha256(template.encode("utf-8")).hexdigest()
-    flags = {token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))}
-    if any(flag.startswith("--chat-template") or flag == "--no-jinja" for flag in flags):
+    if _server_flags(values) & _TEMPLATE_FLAGS:
         return {
             **result,
             "reason": "The explicit native template controls this load; image tools are not bound to it.",
@@ -675,8 +661,7 @@ def _template_image_tools(result, values, template, resources, vision):
     from jinja2 import TemplateError
 
     result = dict(result, template_sha256=hashlib.sha256(template.encode("utf-8")).hexdigest())
-    flags = {token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))}
-    if any(flag.startswith("--chat-template") or flag == "--no-jinja" for flag in flags):
+    if _server_flags(values) & _TEMPLATE_FLAGS:
         return {
             **result,
             "reason": "The explicit native template controls this load; image tools are not bound to it.",
@@ -975,6 +960,5 @@ class ProfiledChatClient:
                 "available": False,
                 "binding": None,
                 "vision": False,
-                "behavior_qualified": False,
                 "reason": "The model was unloaded.",
             }

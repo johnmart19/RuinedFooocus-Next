@@ -223,12 +223,8 @@ def _inline_picture(value):
     """A picture as the image job takes it: inline already, or an uploaded file's path."""
     if value.startswith("data:image/") or not Path(value).suffix:
         return value
-    import io
-
-    from ruinedfooocus.server.routes.generation import _load_pil
-
     buffer = io.BytesIO()
-    _load_pil(value).save(buffer, format="PNG")
+    generation._load_pil(value).save(buffer, format="PNG")
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
@@ -606,10 +602,6 @@ def get_editor_capabilities():
         rembg_models = []
 
     try:
-        depth_models = [
-            {"label": label, "value": value}
-            for label, value in native_vision.native_model_choices(shared.path_manager, "depth-map")
-        ]
         vision_models = [
             {"label": label, "value": value}
             for label, value in native_vision.native_model_choices(shared.path_manager, "detect")
@@ -620,7 +612,7 @@ def get_editor_capabilities():
             for label, value in native_vision.native_model_choices(shared.path_manager, "segment")
         ]
     except Exception:
-        depth_models, vision_models, segment_models = [], [], []
+        vision_models, segment_models = [], []
 
     try:
         seedvr2_models = [
@@ -681,7 +673,6 @@ def get_editor_capabilities():
         # The names Create gives these files ("2× General (RealESRGAN)").
         "upscaler_labels": file_labels(),
         "rembg_models": rembg_models,
-        "depth_models": depth_models,
         "vision_models": vision_models,
         "segment_models": segment_models,
         "seedvr2_models": seedvr2_models,
@@ -1223,6 +1214,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         if control["type"] == "img2img":
             api_payload.pop("cn_strength", None)
 
+    job = None  # Queuing it may fail too (a full queue).
     try:
         job = api_runtime.images(api_payload, selected, owner=owner)
         width, height = snap.current.frame.size
@@ -1297,7 +1289,6 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         {"session_id": session_id, "snapshot": enriched},
         owner=owner,
     )
-    images = _result_images(result)
     return {
         "snapshot": enriched,
         "images": [{"path": str(p), "url": media_file_url(p)} for p in images],
@@ -1349,8 +1340,6 @@ def _same_outline(old, new):
 def _unchanged_notice(before, images, mask, *, prompt="", better=False):
     """A painted edit whose place looks as before, or still shows what was to go: the model
     did not do it, and "completed" alone sends the user looking for the change."""
-    import io
-
     import numpy as np
     from PIL import Image, ImageOps
 
@@ -1437,8 +1426,6 @@ def _empty_vision_notice(action, images):
     mask or cutout: say so, or it looks as if Run did nothing."""
     if action not in ("detect", "segment") or not images:
         return None
-    import json
-
     from PIL import Image
 
     try:

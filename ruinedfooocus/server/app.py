@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
@@ -280,7 +280,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
         index_html = dist_dir / "index.html"
 
         @app.get("/{full_path:path}", include_in_schema=False)
-        def serve_spa(full_path: str, request: Request):
+        def serve_spa(full_path: str):
             if full_path == "mcp" or full_path.startswith(
                 ("api/", "v1/", "tools/", "last_image", "gallery/", "mcp/")
             ):

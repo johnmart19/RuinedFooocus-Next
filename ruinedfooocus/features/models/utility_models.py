@@ -138,7 +138,7 @@ def _native_predicates(sources, native_classes=IMAGE_UTILITY_CLASSES):
 
 
 @lru_cache(maxsize=256)
-def _passive_native(path, signature, native_sources, native_classes):
+def _passive_native(signature, native_sources, native_classes):
     return _known_native(list(signature), native_sources, sorted(native_classes))
 
 
@@ -207,7 +207,7 @@ def passive_native_class(path, native_classes, *, include_gguf=False):
     try:
         before = tuple(file_signature(path))
         native_sources = _native_source_signatures()
-        result = _passive_native(before[0], before, native_sources, frozenset(native_classes))
+        result = _passive_native(before, native_sources, frozenset(native_classes))
         # The file was resolved above; a fresh stat of it tells whether it changed.
         status = os.stat(before[0])
         return (

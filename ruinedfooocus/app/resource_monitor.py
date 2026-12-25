@@ -266,8 +266,8 @@ def _busy() -> bool:
         return any(not item.finished for item in registry.jobs.values())
 
 
-def sample() -> dict:
-    roles = _rf_processes()
+def sample(roles=None) -> dict:
+    roles = _rf_processes() if roles is None else roles
     return {
         "time": time.time(),
         "ram": _ram(roles),
@@ -348,7 +348,7 @@ def _loop(stop: threading.Event) -> None:
             own = _rf_processes()
             graphics_priority.yield_to_others(own)
             game_watch.calm_processor(own, game_watch.update(own), _busy())
-            snapshot = sample()
+            snapshot = sample(own)
             now = snapshot["time"]
             with _lock:
                 if snapshot["busy"]:

@@ -1798,7 +1798,7 @@ export const ChatPage: React.FC = () => {
                   <input
                     ref={docInputRef}
                     type="file"
-                    accept=".txt,.md,.pdf,.docx,.csv,.json,.rag"
+                    accept=".txt,.md,.pdf,.docx,.csv,.json"
                     className="hidden"
                     onChange={async (e) => {
                       const file = e.target.files?.[0];

@@ -162,6 +162,11 @@ _server = _Server()
 _nodes_ready = threading.Event()
 
 
+def nodes_ready() -> bool:
+    """Whether ComfyUI's nodes are loaded: from then on a workflow that fails stays so."""
+    return _nodes_ready.is_set()
+
+
 def ensure_builtin_nodes():
     """Register all of ComfyUI's built-in nodes once (RF imports only some itself)."""
     if _nodes_ready.is_set():
@@ -221,7 +226,7 @@ def _get_executor():
 
 
 def release():
-    """Drop cached node outputs and unload models (Create switched to the native engine)."""
+    """Drop cached node outputs and unload models (another kind of job needs the memory)."""
     import comfy.model_management
 
     with _lock:
@@ -237,6 +242,7 @@ def _use_rf_output_folder(folder_paths):
     folder = data_path("cache", "comfy-output")
     folder.mkdir(parents=True, exist_ok=True)
     folder_paths.set_output_directory(str(folder))
+    return folder
 
 
 def validation_errors(prompt, outputs):
@@ -422,13 +428,12 @@ def run(
                 comfy.model_management.interrupt_current_processing(True)
 
     with _lock:
-        _use_rf_output_folder(folder_paths)
+        folder = _use_rf_output_folder(folder_paths)
         from ruinedfooocus.backends.comfy import pacing, vram_budget
 
         # Other applications' VRAM, measured now and while it runs: ComfyUI keeps out of it
         # instead of the driver paging the overflow into shared system RAM.
         watch = vram_budget.Watch()
-        watch.__enter__()
         executor = _get_executor()
         previous = comfy.utils.PROGRESS_BAR_HOOK
         comfy.utils.set_progress_bar_global_hook(hook)
@@ -470,6 +475,7 @@ def run(
             _server.events = on_event
         paced = None
         try:
+            watch.__enter__()
             paced = pacing.start()
             # A client id makes the executor announce each node it starts.
             _server.free_before = frozenset(str(node) for node in free_before)
@@ -501,6 +507,8 @@ def run(
             comfy.model_management.interrupt_current_processing(False)
             _return_memory(comfy.model_management)
     if not getattr(result, "success", False):
+        for unfinished in folder.glob(f"rf-{run_id}*"):  # Nobody reads what it wrote so far.
+            unfinished.unlink(missing_ok=True)
         messages = [
             data.get("exception_message") or data.get("message") or event
             for event, data in getattr(result, "status_messages", [])

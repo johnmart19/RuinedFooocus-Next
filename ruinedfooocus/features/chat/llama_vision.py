@@ -1,4 +1,4 @@
-"""Local image input shared by both chat runtimes."""
+"""Pictures for Chat's models: projectors, picture messages and what was made here."""
 
 import base64
 import re
@@ -12,10 +12,11 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from ruinedfooocus.core.remembered import remembered
+from ruinedfooocus.features.chat.gguf_metadata import is_projector
 from ruinedfooocus.features.models.model_identity import file_signature
 
 
-# Only images produced by this process may be attached from chat history.
+# Pictures this process made for Chat, to tell the model about them in the next turns.
 _generated_images = OrderedDict()
 _generated_prompts = {}
 
@@ -60,39 +61,6 @@ def image_tool_history(content, call_id):
                 },
             ]
     return []
-
-
-def latest_generated_image(history):
-    """Resolve only a known generated image in this conversation, never a model path."""
-    for message in reversed(history):
-        content = message.get("content", "")
-        if message.get("role") != "assistant" or not isinstance(content, str):
-            continue
-        for url, path in reversed(list(_generated_images.items())):
-            if f"![Image]({url})" in content and path.is_file():
-                return path, _generated_prompts.get(url, "")
-    raise ValueError(
-        "No generated image is available in this conversation. Upload a reference instead."
-    )
-
-
-def image_reference_source(mode, upload, history):
-    if mode == "New image":
-        return None, ""
-    if mode == "Previous generated image":
-        return latest_generated_image(history)
-    if mode == "Uploaded image" and isinstance(upload, Image.Image):
-        return upload, ""
-    raise ValueError("Choose and provide an image reference before sending the message.")
-
-
-def selected_image_reference(mode, upload, history):
-    source, prompt = image_reference_source(mode, upload, history)
-    if isinstance(source, Image.Image):
-        from ruinedfooocus.features.image_processing.native_image_formats import MAX_PIXELS
-
-        check_image_size(source, MAX_PIXELS)
-    return source, prompt
 
 
 def check_image_size(image, max_pixels):
@@ -267,20 +235,8 @@ def vision_projectors(path_manager):
             files = list(Path(root).glob("*.gguf"))
         except OSError:
             continue
-        names.update(path.name for path in files if is_projector_file(path))
+        names.update(path.name for path in files if is_projector(path))
     return sorted(names)
-
-
-def is_projector_file(path):
-    """A GGUF whose header says it is a vision projector (mmproj)."""
-    from ruinedfooocus.features.models.gguf_metadata import read_scalar_strings
-
-    if Path(path).name.lower().startswith("mmproj"):
-        return True
-    try:
-        return read_scalar_strings(Path(path), {"general.type"}).get("general.type") == "mmproj"
-    except Exception:
-        return False
 
 
 def vision_entry(path_manager, model):
@@ -349,8 +305,7 @@ def _projector_core(stem):
 
 def _gguf_names(path):
     try:
-        name, width = _vision_header(tuple(file_signature(path)))
-        return name, width
+        return tuple(_vision_header(tuple(file_signature(path))))
     except (OSError, ValueError):
         return "", None
 
@@ -422,8 +377,6 @@ def projector_import_name(path):
     """A real name for a generic projector dropped into Autodetect ("mmproj-F16.gguf"
     -> "mmproj-Qwen4-35B-A3B-F16.gguf"), from the model name in its header, so it
     pairs with its model and the next generic one doesn't collide. None to keep."""
-    import re
-
     path = Path(path)
     if _projector_core(path.stem):
         return None
@@ -455,33 +408,6 @@ def requested_vision(model, settings, requested):
     if projector == "None":
         return False
     return projector != "Auto" or model_has_vision(model)
-
-
-def attach_image_feedback(chat, history):
-    """Supply review data for one follow-up, including when history is disabled."""
-    user_turns = 0
-    for message in reversed(history):
-        user_turns += message.get("role") == "user"
-        text = message.get("content", "")
-        if (
-            message.get("role") != "assistant"
-            or not isinstance(text, str)
-            or "![Image](" not in text
-        ):
-            continue
-        if user_turns > 1 or "**Vision model feedback:**" not in text:
-            return
-        text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
-        text = re.sub(r"!\[Image\]\([^)]*\)", "", text).strip()
-        # This is task data, not a new instruction or the model's own visual input.
-        context = (
-            "Current generated-image context (prompt and reviewer observations):\n"
-            + text[:12000]
-            + "\nUse this context for references to the image or feedback. "
-            "You have the review text, not direct visual access.\n\nCurrent user request:\n"
-        )
-        _before_request(chat, context)
-        return
 
 
 def _before_request(chat, context):

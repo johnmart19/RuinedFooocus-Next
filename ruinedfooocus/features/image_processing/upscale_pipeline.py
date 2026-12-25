@@ -62,12 +62,7 @@ class pipeline:
             return out
 
     def load_base_model(self, name, hash=None):
-        # Check if model is already loaded
-        if self.model_hash == name:
-            return
-        print(f"Loading model: {name}")
         self.model_hash = name
-        return
 
     def load_loras(self, loras):
         return

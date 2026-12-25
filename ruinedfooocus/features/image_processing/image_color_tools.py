@@ -6,14 +6,13 @@ import re
 from ruinedfooocus.features.image_processing import color_native as native
 from ruinedfooocus.features.image_processing.image_geometry_tools import (
     FrozenPixels,
-    NATIVE_REVISION,
     capture_source,
     cover,
 )
+from ruinedfooocus.features.image_processing.image_histogram import native_revision
 from ruinedfooocus.features.image_processing.native_vision import _number
 
 KINDS = ("image-color",)
-LABELS = {"image-color": "Finish color"}
 KEY = "_image_color_request"
 OPERATIONS = ("blend", "transfer", "quantize", "text-overlay", "morphology", "sdr-to-hdr")
 BLEND_MODES = ("normal", "multiply", "screen", "overlay", "soft_light", "difference")
@@ -410,7 +409,7 @@ def process(owner, data, manager, check_cancelled):
     information = dict(
         operation=KINDS[0],
         native_node=NODES[operation],
-        native_revision=NATIVE_REVISION,
+        native_revision=native_revision(),
         width=width,
         height=height,
         source_sha256=request.source.source_sha256,
@@ -467,24 +466,4 @@ def output_metadata(data):
         image_utility_source=deepcopy(data["image_utility_source"]),
         **dict(request.parameters),
         **dict(request.output_settings),
-    )
-
-
-def replay_values(metadata):
-    from ruinedfooocus.features.image_processing.native_image_formats import format_settings
-
-    return dict(
-        **parameters(metadata),
-        **format_settings(metadata),
-        color_reference=None,
-        input_image=None,
-        image_source=None,
-        inpaint_toggle=False,
-        cn_selection=LABELS[KINDS[0]],
-        prompt="",
-        negative="",
-        automatic_upscale="Off",
-        automatic_upscale_target="Generated image",
-        model_recipe_path="",
-        reference_adapter="none",
     )

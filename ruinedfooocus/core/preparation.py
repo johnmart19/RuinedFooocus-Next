@@ -11,7 +11,6 @@ from dataclasses import dataclass, field
 import errno
 import hashlib
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -23,6 +22,7 @@ from types import MappingProxyType, SimpleNamespace
 from urllib.parse import urlparse
 
 from ruinedfooocus.core.config_io import save_json
+from ruinedfooocus.core.file_moves import publish as _publish_no_clobber
 
 from ruinedfooocus.core.cache_contract import (
     canonical_path_key,
@@ -61,8 +61,6 @@ class PreparationRequest:
     expected_size: int | None = None
     sha256: str | None = None
     model_root: Path | None = None
-    max_bytes: int | None = None
-    download_seconds: float = DEFAULT_DOWNLOAD_SECONDS
 
     def __post_init__(self):
         object.__setattr__(self, "destination", resolved_path(self.destination))
@@ -73,12 +71,6 @@ class PreparationRequest:
             object.__setattr__(self, "model_root", root)
         if self.expected_size is not None and self.expected_size <= 0:
             raise ValueError("Expected size must be positive")
-        if self.max_bytes is not None and (type(self.max_bytes) is not int or self.max_bytes <= 0):
-            raise ValueError("Maximum size must be a positive byte count")
-        if self.expected_size and self.max_bytes and self.expected_size > self.max_bytes:
-            raise ValueError("Expected size exceeds the maximum size")
-        if not math.isfinite(self.download_seconds) or self.download_seconds <= 0:
-            raise ValueError("Download duration must be positive and finite")
         if self.sha256 is not None:
             digest = self.sha256.lower()
             if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
@@ -708,14 +700,6 @@ def _check_cancelled(event):
         raise CancelledError()
 
 
-def _publish_no_clobber(source, destination):
-    if os.name == "nt":
-        # Windows rename is atomic and fails if destination exists.
-        os.rename(source, destination)
-    else:
-        os.link(source, destination)
-
-
 def verify_file(path, request, cancelled=None):
     _check_cancelled(cancelled)
     size = path.stat().st_size
@@ -723,8 +707,6 @@ def verify_file(path, request, cancelled=None):
         raise OSError("Prepared artifact must be a nonempty regular file")
     if request.expected_size is not None and size != request.expected_size:
         raise OSError("Prepared artifact size does not match expected size")
-    if request.max_bytes is not None and size > request.max_bytes:
-        raise OSError("Prepared artifact exceeds its size limit")
     if request.sha256 is not None:
         digest = hashlib.sha256()
         with path.open("rb") as source:
@@ -875,6 +857,7 @@ def transient_network_error(error) -> bool:
         return True
     try:
         import requests
+        import urllib3
 
         if isinstance(
             error,
@@ -882,6 +865,10 @@ def transient_network_error(error) -> bool:
                 requests.ConnectionError,
                 requests.Timeout,
                 requests.exceptions.ChunkedEncodingError,
+                # What reading the body of a requests answer directly raises.
+                urllib3.exceptions.ProtocolError,
+                urllib3.exceptions.TimeoutError,
+                urllib3.exceptions.SSLError,
             ),
         ):
             return True
@@ -1007,11 +994,7 @@ def _transfer_file_once(request, staging, progress, cancelled):
                 name=request.destination.name,
             )
         )
-    if (
-        urlparse(request.url).hostname == "huggingface.co"
-        and request.max_bytes is None
-        and request.download_seconds == DEFAULT_DOWNLOAD_SECONDS
-    ):
+    if urlparse(request.url).hostname == "huggingface.co":
         from ruinedfooocus.core.hub_download import _transfer_hub_file
 
         return _transfer_hub_file(
@@ -1027,9 +1010,9 @@ def _transfer_file_once(request, staging, progress, cancelled):
 
     temporary = staging / "artifact.part"
     receipt = staging / "artifact.part.json"
-    limit = request.expected_size or request.max_bytes or DEFAULT_DOWNLOAD_BYTES
+    limit = request.expected_size or DEFAULT_DOWNLOAD_BYTES
     started = time.monotonic()
-    deadline = started + request.download_seconds
+    deadline = started + DEFAULT_DOWNLOAD_SECONDS
 
     def check_transfer():
         _check_cancelled(cancelled)
@@ -1056,10 +1039,7 @@ def _transfer_file_once(request, staging, progress, cancelled):
         with requests.get(
             request.url,
             stream=True,
-            timeout=(
-                min(15, request.download_seconds),
-                min(60 if request.max_bytes is None else 10, request.download_seconds),
-            ),
+            timeout=(15, 60),
             headers=headers,
         ) as response:
             if response.status_code in (401, 403):
@@ -1094,8 +1074,6 @@ def _transfer_file_once(request, staging, progress, cancelled):
                     raise OSError("Invalid artifact download length")
                 declared = declared.lstrip("0") or "0"
                 wire_limit = max(limit, DEFAULT_DOWNLOAD_BYTES) if encoded else limit
-                if request.max_bytes is not None:
-                    wire_limit = request.max_bytes if encoded else limit
                 if len(declared) > len(str(wire_limit)) or int(declared) > wire_limit:
                     raise OSError("Declared artifact download exceeds its size limit")
                 declared = int(declared)
@@ -1153,7 +1131,7 @@ def _transfer_file_once(request, staging, progress, cancelled):
                         last_update = now
                 durable.flush()
             if total is not None and received != total:
-                raise OSError("Incomplete model download; retry to download again")
+                raise ConnectionError("Incomplete model download; retry to resume")
         check_transfer()
         receipt.unlink(missing_ok=True)
         return temporary

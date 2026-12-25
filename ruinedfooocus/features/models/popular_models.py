@@ -26,6 +26,7 @@ import threading
 import time
 
 from ruinedfooocus.features.models import comfy_template_catalogue
+from ruinedfooocus.features.models.component_status import offline
 
 MAX_AGE_SECONDS = 6 * 3600
 LIST_LIMIT = 100
@@ -111,15 +112,6 @@ _locks, _locks_guard = {}, threading.Lock()
 # Searches of the last minutes: they are not worth a file each.
 _searches = {}
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._ ()+-]")
-
-
-def offline():
-    from ruinedfooocus.app.arguments import args
-
-    return bool(getattr(args, "offline", False)) or any(
-        os.environ.get(name, "").upper() in ("1", "TRUE", "YES", "ON")
-        for name in ("RF_OFFLINE", "HF_HUB_OFFLINE")
-    )
 
 
 def _normal(value):
@@ -905,22 +897,6 @@ def start_download(entry, manager, *, progress=None, service=None):
     )
 
 
-def download(entry, manager, *, progress=None, check_cancelled=None, service=None):
-    """Download one entry and wait for it."""
-    destination, subscription = start_download(entry, manager, progress=progress, service=service)
-    if subscription is None:
-        return destination
-    while True:
-        if check_cancelled is not None:
-            check_cancelled()
-        try:
-            subscription.result(timeout=0.3)
-            return destination
-        except TimeoutError:
-            if subscription.done():
-                raise
-
-
 # ComfyUI classes of listed Civitai files, read from each file's header and
 # cached by SHA-256: {"class": "SDXL"} or {"error": "login"|"unreadable"}.
 _CLASS_LOCK = threading.Lock()
@@ -954,7 +930,13 @@ def classify_files(entries, cache_dir, *, workers=4):
         if e.get("sha256")
         and e.get("category") != "LoRAs"
         and (
-            e["sha256"] not in known or (authenticated and known[e["sha256"]] == {"error": "login"})
+            e["sha256"] not in known
+            or (
+                # Refused before the user saved a key.
+                authenticated
+                and known[e["sha256"]].get("error") == "login"
+                and not known[e["sha256"]].get("checked_with_key")
+            )
         )
         and str(e.get("file", "")).endswith(".safetensors")
     ]

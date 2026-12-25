@@ -9,7 +9,7 @@ import struct
 import tempfile
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 FORMAT_FIELDS = ("output_format", "output_bit_depth", "output_color_space", "output_crf")
 STILL_SUFFIXES = frozenset({".png", ".exr", ".avif"})
@@ -460,7 +460,7 @@ def display_image(path, cache):
         preview = linear_to_preview(pixels, MAX_PIXELS)
     else:
         pixels = convert_color(pixels, imported.color_space, "sRGB")
-        array = (pixels.clamp(0, 1).numpy() * 255).astype(np.uint8)
+        array = (pixels.clamp(0, 1).numpy() * 255).round().astype(np.uint8)
         preview = Image.fromarray(array[..., 0] if array.shape[-1] == 1 else array)
     target.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(prefix=".preview-", suffix=".png", dir=target.parent)
@@ -496,7 +496,10 @@ def convert_color(pixels, source, destination):
 
 
 def read_export_source(path):
-    """Ordinary Library files may also be converted; their actual 8-bit depth is retained."""
+    """Any still of the Library, for an export; other formats than PNG, EXR and AVIF upright
+    and in sRGB."""
+    from ruinedfooocus.features.image_processing.source_precision import to_srgb
+
     path = Path(path)
     if path.suffix.lower() in STILL_SUFFIXES:
         return read_image(path)
@@ -506,7 +509,11 @@ def read_export_source(path):
         if getattr(image, "n_frames", 1) != 1 or not 0 < image.width * image.height <= MAX_PIXELS:
             raise ValueError("Choose one still image of at most 16,777,216 pixels.")
         return ImportedImage(
-            np.asarray(image.convert("RGBA" if "A" in image.getbands() else "RGB")).copy(),
+            np.asarray(
+                to_srgb(ImageOps.exif_transpose(image)).convert(
+                    "RGBA" if image.has_transparency_data else "RGB"
+                )
+            ).copy(),
             "sRGB",
             "8-bit",
             dict(image.info),

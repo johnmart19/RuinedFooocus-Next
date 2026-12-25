@@ -113,12 +113,7 @@ def initialize_backend(launch_args):
     import comfy.model_management
 
     guard_loaded_models(comfy.model_management)
-    if torch_platform.startswith("cu"):
-        import comfy.model_management as management
-
-        warning = getattr(management, "cuda_version_warning", None)
-        if callable(warning):
-            warning()
+    comfy.model_management.cuda_version_warning()
     _runtime_platform = (torch_platform, os_platform)
     return _runtime_platform
 

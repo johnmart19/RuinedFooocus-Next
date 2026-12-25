@@ -91,7 +91,7 @@ def _nearest(corners, depth, size):
 
 
 def _stl(path):
-    """The corners of a binary STL's triangles (N, 3, 3), turned upright (its Z is up)."""
+    """The corners of a binary STL's triangles (N, 3, 3), as the viewer shows them."""
     data = Path(path).read_bytes()
     count = int.from_bytes(data[80:84], "little")
     if len(data) != 84 + count * 50 or not count:

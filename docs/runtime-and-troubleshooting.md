@@ -257,7 +257,7 @@ before launching the managed runtime. Choose **Auto** or **Vulkan** in Hardware
 CPU build: there it generates replies faster than Vulkan (see
 [Integrated GPUs](#integrated-gpus)). When no compatible GPU is available,
 Auto logs the reasons and uses CPU. If a runtime fails during execution, the error stays
-visible for diagnosis. The official ROCm 10.0 build runs on Windows, Linux and WSL. RF pins llama.cpp b13701;
+visible for diagnosis. The official ROCm 10.0 build runs on Windows, Linux and WSL. RF pins llama.cpp b13712;
 Linux ROCm uses b13468, the last build upstream published for Linux ROCm (Muse
 Glimmer 1.5 vision needs the newer build, so it is unavailable on Linux ROCm). On WSL the Vulkan builds need
 Mesa's Dozen (`dzn`) Vulkan driver to see the GPU. Automatic prefers Vulkan on
@@ -533,62 +533,28 @@ apt-based systems, the shell launcher can install missing Python, venv and
 `libgomp1` prerequisites with administrator access. Offline launches require
 these packages to be present already.
 
-### Shared capability decisions
+### Whether a runtime may be installed
 
-`packaging/runtime_support.py` provides pure `RuntimeTarget`, `RuntimeArtifact`
-and `RuntimeCandidate` records plus `capability_decision` and `select_capability`.
-Backend family/engine, exact platform and versioned recipe identity remain
-separate: for example, saved `cuda` can resolve to platform `cu126` and a pinned
-legacy recipe. Catalogues retain the family while installation receives the
-exact platform. An abstract CUDA/ROCm family alone cannot select a wheel route.
-Callers supply the actual interpreter ABI/wheel tags, native or WSL environment,
-versioned recipe and exact artifact metadata, dependency closure, adapter/driver
-support and current runtime evidence. Planning performs no imports of Torch,
-device enumeration, package installation or model loading. Active helpers such
-as `inspect_installed_cuda` are separate explicit validation operations.
+`packaging/runtime_support.py::capability_decision` says whether one exact PyTorch route
+(`cu132`, `rocm10.2`, `xpu`, `cpu`) may be installed here, and why not. It only judges what
+the caller found out: the interpreter and its wheel tags, native or WSL, the resolved wheels
+with their dependencies, and what is known about the graphics card and its driver. It looks
+nothing up, imports no PyTorch and installs nothing.
 
-A decision distinguishes unknown or unavailable support, an installable route, installed
-but unverified evidence, usable runtime, workload qualification and active execution.
-Wheel availability, publisher-validated Python versions and native plugin payload
-availability are separate facts. Missing transitive artifacts, incompatible wheel tags
-and conflicting pins block eligibility; dependency markers referencing missing target
-metadata remain unresolved until that metadata is supplied, rather than borrowing host
-values or skipping pins; unverified evidence never becomes usable. Native executable
-recipes do not inherit Python wheel restrictions.
+A missing dependency, a wheel for another Python or conflicting pins refuse the route. A fact
+that is not known refuses it too, except for a card or driver that its maker has not listed:
+that is tried, and PyTorch is checked after the installation (`packaging/gpu_route.py`).
+`packaging/package_plan.py` builds the plan from the decision and keeps both under
+`cache/package-plans`.
 
-Passive hardware inventory preserves multiple identical cards and separates
-host from guest records. Product PCI IDs are not physical runtime identities.
-An ordinal fallback is explicitly unstable and requires runtime rebinding;
-stable bus or Windows instance identities are retained when available. Host
-presence does not prove WSL guest availability. `gpu_inventory` also distinguishes
-an unreadable scan from an empty inventory. Passive reads do not run
-`nvidia-smi`, load a model or perform kernel checks. GPU and NPU records cannot
-substitute for one another; core `torch_npu` refers to Huawei Ascend.
+Passive hardware inventory keeps identical cards apart and separates Windows host cards from
+those a WSL guest sees; a host card does not prove that the guest can use it. A PCI product
+ID is no physical identity. `gpu_inventory` tells an unreadable scan from an empty one.
+Passive reads do not run `nvidia-smi`, load a model or calculate on the card.
 
-Auto selection evaluates every qualified GPU route before CPU, and a requested GPU
-failure stays visible. `cpu_selection_scope` records origin and scope before bootstrap
-mutates `args.cpu`: explicit `--cpu` and the saved global switch apply globally; saved
-image CPU and `TORCH_PLATFORM=cpu` apply to the image runtime. CLI/environment choices
-retain precedence over saved preferences. No selection rewrites saved model,
-quantization or unavailable backend choices.
-
-`support_matrix.support_rows(decisions=...)` renders these exact decisions and
-reasons. Older vendor-only callers display **Candidate** or **Installed
-(unverified)** rather than claiming execution support. Capability-aware choice
-catalogues accept `decisions=`. Installer/bootstrap, model-specific qualification
-and Settings composition must supply their own exact recipe/evidence inputs;
-the pure API alone does not certify those consumers or physical hardware.
-
-Focused mocked checks:
-
-```sh
-python tools/check_cpu.py
-```
-
-These cover ABI/dependency failures, stale evidence, mixed and duplicate adapters,
-host/guest boundaries, CPU scope and GPU/NPU separation. Linux RDNA3.5 APU memory
-and V620 SR-IOV applicability fixtures reject RX 7900 XTX/gfx1100; they do not
-apply system tuning. No device execution or real-model qualification is implied.
+`cpu_selection_scope` records where a CPU choice came from: `--cpu` and the saved switch for
+everything apply everywhere, a saved image CPU and `TORCH_PLATFORM=cpu` only to pictures. The
+command line and the environment win over saved settings, and no choice rewrites a saved one.
 
 - Automatic CUDA allocation follows the pinned ComfyUI policy; explicit allocator environment settings and CLI choices take precedence. WSL ROCm retains its expandable-allocation safeguard.
 - Ordinary background cutouts use native straight alpha to avoid darkening soft edges twice. Explicit cutout, matting and foreground-decontamination options keep their native behavior; existing transparency is retained unless removal is forced.

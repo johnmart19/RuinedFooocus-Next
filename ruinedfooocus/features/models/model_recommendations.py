@@ -496,7 +496,6 @@ class ModelRecommendations:
         matched = (
             isinstance(remote, dict) and type(remote.get("id")) is int and remote["id"] == version
         )
-        remote_version = remote if matched else None
         shared_sizes = []
         examples = example_settings(remote, samplers, schedulers) if matched else {}
         recommended = extract(remote, samplers, schedulers, examples=examples) if matched else {}
@@ -545,25 +544,13 @@ class ModelRecommendations:
         # Civitai commonly publishes recipes only on version example images.
         # Keep explicit Civitai card settings authoritative; infer missing fields only
         # from the exact version response, never another version's gallery.
-        inferred = {}
-        if has_version and isinstance(remote_version, dict):
-            inferred = {
-                key: value
-                for key, value in example_settings(remote_version, samplers, schedulers).items()
-                if key not in recommended
-            }
+        inferred = {key: value for key, value in examples.items() if key not in recommended}
         if inferred:
             has_explicit = bool(recommended)
             recommended = inferred | recommended
             source = (
                 source + "; " if has_explicit and source else ""
             ) + f"Civitai version {version} example consensus (inferred: {', '.join(inferred)})"
-            if (
-                not source_url
-                and type(remote_version.get("modelId")) is int
-                and remote_version["modelId"] > 0
-            ):
-                source_url = f"https://civitai.com/models/{remote_version['modelId']}?modelVersionId={version}"
         if sha256 and not repository and not recommended:
             from ruinedfooocus.features.models.model_sources import huggingface_preview
 
@@ -691,7 +678,7 @@ class ModelRecommendations:
             return {}
         return example_settings(metadata, samplers, schedulers)
 
-    def details(self, checkpoint, samplers, schedulers, *, family=None):
+    def details(self, checkpoint, samplers, schedulers):
         metadata = self.metadata(checkpoint)
         with self.lock:
             data = self.load()
@@ -729,10 +716,4 @@ class ModelRecommendations:
             fetched=fetched,
             source=source,
             source_url=url,
-            network_cached="recommended" in entry,
-            status=entry.get("status", ""),
-            native_recipe=False,
-            recipe_requirements=[],
-            provenance={},
-            applicability={},
         )

@@ -39,7 +39,9 @@ def installed() -> dict | None:
         data = json.loads(_receipt().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    directory = Path(data.get("directory", ""))
+    if not isinstance(data, dict):
+        return None
+    directory = Path(str(data.get("directory") or ""))
     if not (directory / _exe("audiocpp_server")).is_file():
         return None
     # Linux receipts from before build_kind named the Vulkan build "cuda".
@@ -62,9 +64,7 @@ def server_path() -> Path | None:
 
 
 def backend() -> str:
-    """audio.cpp's backend for this PC: cuda, vulkan, metal or cpu."""
-    if platform.system() == "Darwin":
-        return "metal" if platform.machine() == "arm64" else "cpu"
+    """audio.cpp's backend for this PC: cuda, vulkan or cpu."""
     try:
         import torch
 
@@ -129,11 +129,10 @@ def nvidia_driver_major() -> int | None:
 
 
 def asset_names(tag: str, kind: str, driver: int | None = None) -> list[str]:
-    """The release archives to install for ``kind`` (cuda, vulkan, metal, cpu).
+    """The release archives to install for ``kind`` (cuda, vulkan, cpu).
     ``driver``: the NVIDIA driver's major version, when known."""
-    system = platform.system()
     prefix = f"audio-{tag}"
-    if system == "Windows":
+    if platform.system() == "Windows":
         if kind == "cuda":
             cuda = "cuda12.4" if driver is not None and driver < CUDA13_DRIVER else "cuda13.3"
             return [
@@ -142,9 +141,6 @@ def asset_names(tag: str, kind: str, driver: int | None = None) -> list[str]:
             ]
         flavour = "vulkan-portable" if kind == "vulkan" else "cpu-portable"
         return [f"{prefix}-bin-windows-x64-{flavour}.zip"]
-    if system == "Darwin":
-        flavour = "arm64-metal" if kind == "metal" else "x64-cpu"
-        return [f"{prefix}-bin-macos-{flavour}.tar.gz"]
     flavour = "vulkan-portable" if build_kind(kind) == "vulkan" else "cpu-portable"
     return [f"{prefix}-bin-ubuntu-x64-{flavour}.tar.gz"]
 

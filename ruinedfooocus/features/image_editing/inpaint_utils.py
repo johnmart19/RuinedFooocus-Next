@@ -66,16 +66,6 @@ def outpaint_size(source_size, margins):
     return width, height
 
 
-def blend_masked_image(decoded, pixels, mask, plan):
-    """Keep the source pixels outside the edit mask after VAE decoding."""
-    from ruinedfooocus.features.image_editing.image_geometry import restore_reference_frame
-
-    decoded = decoded.float()
-    original = restore_reference_frame(pixels, plan).to(decoded)
-    blend = restore_reference_frame(mask.unsqueeze(-1), plan).to(decoded)
-    return original.lerp(decoded, blend)
-
-
 def load_source(value, *, preserve_alpha=False):
     if value is None:
         raise ValueError("Select a source image before enabling inpainting.")

@@ -18,7 +18,7 @@ MAX_LAYERS = 16
 LAYERED_ID = "qwen-image-layered"
 
 
-def is_layered_recipe(path, manager=None):
+def is_layered_recipe(path):
     """True for a Qwen Image Layered checkpoint, from ComfyUI's own header detection:
     the Layered model's extra timestep conditioning and negative-index references."""
     if path is None:

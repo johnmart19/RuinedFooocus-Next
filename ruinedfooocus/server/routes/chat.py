@@ -13,7 +13,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ruinedfooocus.server.auth import current_request_owner, require_owner_mode
-from ruinedfooocus.server.routes.media import _resolve_allowed_file
+from ruinedfooocus.server.routes.media import _resolve_allowed_file, read_body
 from ruinedfooocus.server.schemas import (
     AssistantSaveRequest,
     StartupAssistantRequest,
@@ -251,11 +251,6 @@ def get_chat_models():
         runtime_info = {}
 
     selected_name = shared.settings.default_settings.get("llama_localfile", "")
-    selected_path = models_map.get(selected_name) or selected_name
-
-    has_vision = bool(
-        vision_projector or (selected_path and llama_vision.model_has_vision(selected_path))
-    )
     return {
         "models": items,
         "catalogue": catalogue_groups,
@@ -268,7 +263,6 @@ def get_chat_models():
         "runtime_snapshot": runtime.get("runtime_snapshot"),
         "load_state": runtime.get("load_state"),
         "vision_projector": str(vision_projector) if vision_projector else None,
-        "model_has_vision": has_vision,
         "vision_reviewers": _available_vision_reviewers(models_map, shared.path_manager),
         "moe_cache": moe,
         "runtime_info": runtime_info,
@@ -330,7 +324,7 @@ def save_startup_assistant(payload: StartupAssistantRequest):
 
 def _document_files(paths, names):
     """Attached files as Chat's attachments: their own name and their content."""
-    from ruinedfooocus.features.chat.attachments import MAX_FILE_BYTES, MAX_MANIFEST_BYTES
+    from ruinedfooocus.features.chat.attachments import MAX_FILE_BYTES
     from ruinedfooocus.features.chat.document_extraction import (
         DOCUMENT_SUFFIXES,
         MAX_DOCUMENT_BYTES,
@@ -345,7 +339,6 @@ def _document_files(paths, names):
         name = given if given and Path(given).suffix.lower() == path.suffix.lower() else path.name
         suffix = path.suffix.lower()
         limit = MAX_DOCUMENT_BYTES if suffix in DOCUMENT_SUFFIXES else MAX_FILE_BYTES
-        limit = MAX_MANIFEST_BYTES if suffix == ".rag" else limit
         if len(content) > limit:
             size = f"{limit // 1024**2} MB" if limit >= 1024**2 else f"{limit // 1024} KB"
             raise HTTPException(400, f"'{name}' is too large: at most {size}.")
@@ -861,6 +854,14 @@ def _start_chat(payload, owner, request):
                     500, f"Vision fallback ({reviewer_target}) returned no image description."
                 )
             llama_vision.attach_reviewer_observation(messages, "\n\n".join(observations))
+        elif strategy == "vlm" and not use_image_worker:
+            # Beside a document, or without a stream, no other model describes the picture.
+            last = next((m for m in reversed(messages) if m.get("role") == "user"), None)
+            if last is not None and isinstance(last.get("content"), str):
+                last["content"] += (
+                    "\n(A picture is attached that you cannot see. Say so, and do not guess what "
+                    "it shows.)"
+                )
         elif strategy == "native" and not use_image_worker:
             last_user = next((m for m in reversed(messages) if m.get("role") == "user"), None)
             if last_user is not None:
@@ -904,15 +905,15 @@ def _start_chat(payload, owner, request):
     if payload.reasoning_effort is not None:
         req_body["reasoning_effort"] = payload.reasoning_effort
     if payload.attachments:
-        inline = [att for att in payload.attachments if isinstance(att, dict)]
-        paths = [att for att in payload.attachments if not isinstance(att, dict)]
-        req_body["rf_attachments"] = inline + _document_files(paths, payload.attachment_names or [])
+        req_body["rf_attachments"] = _document_files(payload.attachments, payload.attachment_names)
 
     try:
         req_body["rf_context_parts"] = context_parts
         return api_runtime.chat(req_body, selected)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
+    except RuntimeError as error:  # The queue is full.
+        raise HTTPException(429, str(error)) from error
 
 
 @router.post("/completions", dependencies=[Depends(require_owner_mode)])
@@ -1076,9 +1077,7 @@ def _create_image_settings(shared, checkpoint=None):
     from ruinedfooocus.server.schemas import GenerationJobRequest
 
     defaults = dict(shared.settings.default_settings)
-    checkpoint = (
-        checkpoint or defaults.get("base_model_name") or _default_checkpoint(shared, defaults)
-    )
+    checkpoint = checkpoint or _default_checkpoint(shared, defaults)
     metadata = (
         shared.models.get_models_by_path("checkpoints", checkpoint, fetch=False)
         if checkpoint
@@ -1103,7 +1102,6 @@ def _create_image_settings(shared, checkpoint=None):
 def _conversation_image(history, image_paths, manager):
     """The picture Chat's image tools work on: one attached to this message, else the
     latest image Chat showed in this conversation (only from RF's outputs)."""
-    import re
     from urllib.parse import parse_qs, urlparse
 
     from ruinedfooocus.features.chat.llama_vision import _generated_images
@@ -1214,12 +1212,10 @@ def _image_chat_stream(
         "_chat_owner": owner,
     }
     if image_paths:
-        from PIL import Image
+        from ruinedfooocus.server.routes.generation import _load_pil
 
-        with Image.open(image_paths[0]) as ref_img:
-            ref_img.load()
-            gen_data["image_source"] = "Uploaded image"
-            gen_data["image_reference"] = ref_img.copy()
+        gen_data["image_source"] = "Uploaded image"
+        gen_data["image_reference"] = _load_pil(str(image_paths[0]))
         if vision_strategy == "native":
             gen_data["vision_enabled"] = True
         elif vision_strategy == "vlm" and vision_reviewer:
@@ -1269,6 +1265,8 @@ def _image_chat_stream(
         task_id = worker.add_task(gen_data)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
+    except RuntimeError as error:  # The queue is full.
+        raise HTTPException(429, str(error)) from error
     finally:
         _REQUEST_OWNER.reset(token)
 
@@ -1393,15 +1391,14 @@ def _memory():
     return _gpu_vram_bytes(), ram
 
 
-@router.get("/discover/files", dependencies=[Depends(require_owner_mode)])
-def discover_chat_files(repo: str):
-    """A repository's quantizations with size, memory need and whether each fits here."""
+def _repository_files(repo):
+    """A repository's files; 404 for one that is not there, 502 without an answer."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.features.chat import model_discovery
 
     try:
-        files = model_discovery.repository_files(
+        return model_discovery.repository_files(
             repo, configured_cache_root(shared.path_manager) / "popular"
         )
     except ValueError as error:
@@ -1414,6 +1411,15 @@ def discover_chat_files(repo: str):
                 404, "This model is not on Hugging Face, or it is private."
             ) from error
         raise HTTPException(502, "Hugging Face did not answer. Try again later.") from error
+
+
+@router.get("/discover/files", dependencies=[Depends(require_owner_mode)])
+def discover_chat_files(repo: str):
+    """A repository's quantizations with size, memory need and whether each fits here."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.chat import model_discovery
+
+    files = _repository_files(repo)
     vram, ram = _memory()
     files = model_discovery.with_fit(files, vram, ram)
     roots = [
@@ -1442,14 +1448,12 @@ def discover_chat_download(payload: DiscoverDownloadRequest):
     """Queue a quantization (all its split parts) and, for a vision model, its projector;
     the model remembers its projector so Chat's Auto projector finds it."""
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.features.chat import model_discovery
-    from ruinedfooocus.server.routes.models import start_download
+    from ruinedfooocus.server.routes.models import _require_online, start_download
     from ruinedfooocus.server.schemas import DownloadStartRequest
 
-    files = model_discovery.repository_files(
-        payload.repo, configured_cache_root(shared.path_manager) / "popular"
-    )
+    _require_online()
+    files = _repository_files(payload.repo)
     chosen = next((q for q in files["quantizations"] if q["quant"] == payload.quant), None)
     if chosen is None:
         raise HTTPException(404, f"{payload.repo} has no {payload.quant} file.")
@@ -1513,11 +1517,9 @@ async def transcribe_voice(
 
     from ruinedfooocus.features.chat import voice
 
-    body = await request.body()
+    body = await read_body(request, MAX_VOICE_BYTES, "The recording is too long.")
     if not body:
         raise HTTPException(400, "No audio was recorded.")
-    if len(body) > MAX_VOICE_BYTES:
-        raise HTTPException(413, "The recording is too long.")
     folder = Path(tempfile.gettempdir()) / "rf-voice"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"clip-{uuid.uuid4().hex}.wav"

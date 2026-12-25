@@ -11,7 +11,6 @@ from ruinedfooocus.features.models.model_identity import file_signature
 # Match the pinned native weight formats. Explicit extensions also let the
 # native loader open .pth/.ckpt files without its extension fallback.
 EXTENSIONS = frozenset((".ckpt", ".pt", ".pt2", ".bin", ".pth", ".safetensors", ".pkl", ".sft"))
-_WEIGHT = r":[+-]?(?:\d+(?:\.\d*)?|\.\d+)\)"
 
 
 @dataclass(frozen=True)
@@ -19,10 +18,6 @@ class Embedding:
     name: str
     signature: tuple
     aliases: tuple[str, ...]
-
-    @property
-    def token(self):
-        return "embedding:" + self.name
 
 
 def is_prompt_embedding(path):

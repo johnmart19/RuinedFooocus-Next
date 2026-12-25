@@ -1,6 +1,8 @@
 """Before and after a run: text encoders leave a tight card, unused memory goes back."""
 
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -57,6 +59,61 @@ class RunMemoryTests(unittest.TestCase):
         card = management(1, [])
         card.soft_empty_cache.side_effect = RuntimeError("device lost")
         runner._return_memory(card)
+
+
+class FailedRunTests(unittest.TestCase):
+    def run_with(self, folder, execute):
+        """``runner.run`` of one save node whose executor does ``execute(prefix)``."""
+        from ruinedfooocus.backends.comfy import pacing, vram_budget
+
+        card = management(20, [])
+        card.is_amd = lambda: False
+        card.interrupt_current_processing = lambda _value: None
+        utils = SimpleNamespace(
+            PROGRESS_BAR_HOOK=None, set_progress_bar_global_hook=lambda _hook: None
+        )
+        server = SimpleNamespace(
+            node_replace_manager=SimpleNamespace(apply_replacements=lambda _prompt: None),
+            events=None,
+        )
+        self.watch = MagicMock()
+        prompt = {"1": {"class_type": "SaveImage", "inputs": {"filename_prefix": "x"}}}
+        executor = SimpleNamespace(
+            execute=lambda graph, *_: execute(graph["1"]["inputs"]["filename_prefix"])
+        )
+        modules = {
+            "comfy": SimpleNamespace(model_management=card, utils=utils),
+            "comfy.model_management": card,
+            "comfy.utils": utils,
+            "folder_paths": SimpleNamespace(),
+        }
+        with (
+            patch.dict("sys.modules", modules),
+            patch.object(runner, "_server", server),
+            patch.object(runner, "ensure_builtin_nodes"),
+            patch.object(runner, "validation_errors", return_value=[]),
+            patch.object(runner, "_use_rf_output_folder", return_value=folder),
+            patch.object(runner, "_get_executor", return_value=executor),
+            patch.object(runner, "damaged_model_files", return_value=[]),
+            patch.object(vram_budget, "Watch", return_value=self.watch),
+            patch.object(pacing, "start", return_value=None),
+        ):
+            return runner.run(prompt, ["1"], openvino=False)
+
+    def test_a_failed_run_leaves_no_files_and_other_runs_keep_theirs(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "rf-other_00001_.png").touch()
+
+            def execute(prefix):
+                (folder / f"{prefix}_00001_.png").touch()
+                failed = ("execution_error", {"exception_message": "no room"})
+                return SimpleNamespace(success=False, status_messages=[failed])
+
+            with self.assertRaisesRegex(runner.WorkflowError, "no room"):
+                self.run_with(folder, execute)
+            self.assertEqual([file.name for file in folder.iterdir()], ["rf-other_00001_.png"])
+        self.watch.__exit__.assert_called_once()
 
 
 class WorkingMemoryTests(unittest.TestCase):

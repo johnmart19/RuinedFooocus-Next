@@ -869,7 +869,11 @@ def _stitch(paths):
     """Four views as one 2 x 2 picture, in orbit order (front, right, back, left)."""
     from PIL import Image
 
-    images = [Image.open(path).convert("RGB") for path in paths]
+    images = []
+    for path in paths:
+        with Image.open(path) as image:
+            images.append(image.convert("RGB"))
+        Path(path).unlink(missing_ok=True)
     if len(images) == 1:
         return images[0]
     w, h = images[0].size

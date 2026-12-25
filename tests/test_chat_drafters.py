@@ -45,6 +45,13 @@ class DrafterTests(unittest.TestCase):
         self.gguf(f"dflash-{model.name}", "llama")
         self.assertEqual(self.arguments(model), [])
 
+    def test_a_renamed_file_pairs_by_the_name_and_size_in_its_header(self):
+        model = self.gguf(
+            "my-favourite.gguf", "qwen4", general__basename="Qwen4", general__size_label="9B"
+        )
+        drafter = self.gguf("dflash-Qwen4-9B-Q8_0.gguf", "dflash")
+        self.assertEqual(draft_models.drafter_for(model), (drafter.resolve(), "draft-dflash"))
+
     def test_a_fine_tune_without_a_base_model_entry_pairs_by_name_and_size(self):
         # HauhauCS's abliterated Gemma names only basename "gemma-4" and size "26B-A4B".
         tuned = self.gguf(

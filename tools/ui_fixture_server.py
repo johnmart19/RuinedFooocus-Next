@@ -453,26 +453,26 @@ def bootstrap(locale):
         "upscalers": ["4x-UltraSharp"],
         "upscaler_factors": {"4": ["4x-UltraSharp"]},
         "hires_upscalers": ["Latent"],
-        "controlnet_presets": ["None", "Img2Img", "Canny", "Depth"],
-        "samplers": SAMPLERS,
-        "schedulers": SCHEDULERS,
         "styles": ["Fooocus V2", "Cinematic"],
         "resolutions": ["1024x1024 (1:1)", "896x1152 (7:9)", "Custom..."],
-        "performance_presets": ["Model Defaults", "Custom"],
     }
 
 
 GALLERY = [
     {
         "path": f"D:/fixture/outputs/sample_{i}.png",
-        "url": f"/fixture-media/sample_{i}.svg",
-        "thumb_url": f"/fixture-media/sample_{i}.svg",
+        "relative_path": f"sample_{i}.png",
+        "image_url": f"/fixture-media/sample_{i}.svg",
+        "thumbnail_url": f"/fixture-media/sample_{i}.svg",
         "filename": f"sample_{i}.png",
         "kind": "image",
         "width": 1024,
         "height": 1024,
-        "mtime": 1_800_000_000 - i * 60,
         "prompt": f"fixture prompt {i}",
+        "model": ANIMA,
+        "seed": i,
+        "duration": None,
+        "recycles": True,
     }
     for i in range(1, 9)
 ]
@@ -735,6 +735,8 @@ class Handler(SimpleHTTPRequestHandler):
                     },
                 }
             )
+        if path == "/api/v1/access/tools":
+            return self._json({"tools": [], "api_running": True, "mcp_enabled": False, "keys": 1})
         if path.startswith("/api/v1/access"):
             now = time.time()
             if path == "/api/v1/access/api-keys" and method == "POST":
@@ -760,7 +762,14 @@ class Handler(SimpleHTTPRequestHandler):
             q = query.get("q", "").casefold()
             rows = [g for g in GALLERY if q in (g["prompt"] + g["filename"]).casefold()]
             return self._json(
-                {"items": rows, "total": len(rows), "page": 1, "pages": 1, "folders": []}
+                {
+                    "items": rows,
+                    "total": len(rows),
+                    "page": 1,
+                    "pages": 1,
+                    "page_size": 48,
+                    "outputs_root": "D:/fixture/outputs",
+                }
             )
         if path.startswith("/api/v1/chat/models"):
             return self._json({"models": [], "loaded": None})
@@ -783,10 +792,86 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"items": []})
         if path.startswith("/api/v1/models/popular"):
             return self._json({"items": []})
-        if path == "/api/v1/changelog":
-            return self._json({"text": "Fixture changelog."})
+        if path == "/api/v1/settings":
+            SETTINGS["values"].update((body or {}).get("values") or {})
+            return self._json(SETTINGS)
+        if path == "/api/v1/settings/paths":
+            return self._json(PATHS)
+        if path == "/api/v1/hardware":
+            return self._json(HARDWARE)
+        if path == "/api/v1/maintenance/cache-stats":
+            return self._json({"roots": ["D:/fixture/cache"], "categories": []})
+        if path == "/api/v1/models/library":
+            return self._json(
+                {
+                    "scan": {"running": False},
+                    "result": None,
+                    "outdated": False,
+                    "quarantine": [],
+                }
+            )
         return self._json({})
 
+
+# Settings as the real backend reports them: the fields the page reads.
+SETTINGS = {
+    "active_profile": "default",
+    "next_launch_profile": "default",
+    "profiles": ["default", "fixture"],
+    "values": {"theme": "dark", "ui_language": "auto", "startup_port": 7860},
+    "locales": [
+        {"code": "auto", "name": "Auto (system language)"},
+        {"code": "en", "name": "English"},
+        {"code": "de", "name": "Deutsch"},
+    ],
+    "compute_choices": {"image_attention": ["Auto"]},
+    "compute_fields": {},
+    "rag_embedding_choices": [],
+    "rag_embedding_auto": None,
+    "reasoning_choices": {
+        "chat_mode": ["Auto"],
+        "chat_effort": ["Auto", "Low", "Medium", "High"],
+        "rewrite_mode": ["Auto"],
+        "rewrite_effort": ["Auto", "Low", "Medium", "High"],
+    },
+}
+PATHS = {
+    "app_root": "D:/fixture",
+    "data_root": "D:/fixture",
+    "folders": [],
+    "archive_folders": [],
+}
+HARDWARE = {
+    "os_label": "Fixture OS",
+    "adapters": [],
+    "runtimes": {"torch": "fixture", "kind": "cpu"},
+    "torch_platform": "cpu",
+    "native_update_channel": "stable",
+    "native_sources": {"repos": []},
+    "reinstall_torch_pending": False,
+    "support_matrix": {
+        "groups": [
+            {
+                "id": "image",
+                "title": "Image generation",
+                "rows": [
+                    {
+                        "id": "image:auto",
+                        "label": "Automatic (recommended)",
+                        "runtimeLabel": "ComfyUI / PyTorch",
+                        "detail": "Uses your detected GPU automatically",
+                        "status": "installed",
+                        "statusLabel": "Ready",
+                        "isMain": True,
+                        "canSetMain": True,
+                        "canInstall": False,
+                    }
+                ],
+            }
+        ],
+        "cpuForced": False,
+    },
+}
 
 _T = time.time()
 # Settings -> API & Security as the real backend reports it.

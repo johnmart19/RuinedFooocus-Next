@@ -193,7 +193,7 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         body = boot.json()
         self.assertIn("checkpoints", body)
         self.assertIn("styles", body)
-        self.assertIn("samplers", body)
+        self.assertIn("resolutions", body)
 
     def test_workspace_defers_prompt_model_scans_until_requested(self):
         from ruinedfooocus.server.routes import system
@@ -462,8 +462,7 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
 
         after = self.client.get("/api/v1/settings", headers=self.headers)
         self.assertEqual(after.json()["values"]["startup_port"], 7899)
-        self.assertIn("CPU", after.json()["rag_embedding_devices"])
-        self.assertGreater(len(after.json()["rag_embedding_models"]), 0)
+        self.assertGreater(len(after.json()["rag_embedding_choices"]), 0)
         self.assertIn("High", after.json()["reasoning_choices"]["chat_effort"])
 
         rag_upd = self.client.put(
@@ -734,10 +733,6 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         backends = hw.get("image_backends", [])
         backend_ids = {b.get("id") for b in backends if isinstance(b, dict)}
         self.assertEqual(backend_ids, {"auto", "rocm", "cuda", "xpu", "openvino", "cpu"})
-        llm = hw.get("llm_backends", {})
-        self.assertIn("choices", llm)
-        self.assertIn("installed", llm)
-        self.assertIn("selected", llm)
 
         paths_resp = self.client.get("/api/v1/settings/paths", headers=self.headers)
         self.assertEqual(paths_resp.status_code, 200)
@@ -809,6 +804,24 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
             "/api/v1/hardware/select", json={"target_id": "image:xpu"}, headers=self.headers
         )
         self.assertEqual(refused.status_code, 400)
+
+    def test_an_unknown_llama_build_is_not_saved(self):
+        for route in ("select", "install"):
+            with (
+                patch("ruinedfooocus.server.routes.system._offline", return_value=False),
+                patch(
+                    "ruinedfooocus.packaging.startup_options.skip_dependency_install",
+                    return_value=False,
+                ),
+            ):
+                reply = self.client.post(
+                    f"/api/v1/hardware/{route}",
+                    json={"target_id": "llama:Nonsense"},
+                    headers=self.headers,
+                )
+            self.assertEqual(reply.status_code, 400, reply.text)
+        values = self.client.get("/api/v1/settings", headers=self.headers).json()["values"]
+        self.assertNotEqual(values.get("llama_backend"), "Nonsense")
 
     def test_styles_changelog_cache_stats_and_editor_transform_capabilities(self) -> None:
         styles_resp = self.client.get("/api/v1/prompting/styles", headers=self.headers)
@@ -944,7 +957,6 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         models_resp = self.client.get("/api/v1/chat/models", headers=self.headers)
         self.assertEqual(models_resp.status_code, 200)
         mbody = models_resp.json()
-        self.assertIn("model_has_vision", mbody)
         reviewer_ids = [r["value"] for r in mbody.get("vision_reviewers", [])]
         self.assertIn("auto", reviewer_ids)
         self.assertIn("florence", reviewer_ids)

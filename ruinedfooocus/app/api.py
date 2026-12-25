@@ -1,4 +1,4 @@
-"""Shared FastAPI media/legacy routes (last_image, slideshow)."""
+"""GET /last_image: the newest picture, for other programs."""
 
 from io import BytesIO
 from pathlib import Path
@@ -33,13 +33,11 @@ def get_last_image() -> str:
     return Path(str(asset_path("logo.png"))).resolve().as_posix()
 
 
-def add_fastapi(app=None):
+def add_fastapi(app):
     from fastapi import HTTPException, Request
     from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.features.image_processing import native_image_formats
     from ruinedfooocus.integrations.web_access import require_ui_login
-
-    target_app = app or shared.server_app
 
     def last_image(request: Request, w: int = 0, h: int = 0, format: str = "PNG"):
         require_ui_login(request)
@@ -91,4 +89,4 @@ def add_fastapi(app=None):
             ) from error
         return Response(content=buf.getvalue(), media_type=LAST_IMAGE_FORMATS[kind])
 
-    target_app.add_api_route("/last_image", last_image, methods=["GET"])
+    app.add_api_route("/last_image", last_image, methods=["GET"])

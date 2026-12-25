@@ -323,12 +323,8 @@ def _connect_index(path, *, create_parent=True):
 
 @contextmanager
 def index_connection(browser):
-    """A callback owns its connection; legacy injected in-memory fixtures stay usable."""
-    path = getattr(browser, "_database_path", None)
-    if path is None:
-        # No application caller shares this path: it supports isolated caller fixtures.
-        yield browser.sql_conn
-        return
+    """The Gallery index for one caller, who owns the connection."""
+    path = browser._database_path
     manager = getattr(browser, "path_manager", None)
     if manager is not None and hasattr(manager, "ensure_default_storage"):
         manager.ensure_default_storage()
@@ -337,10 +333,6 @@ def index_connection(browser):
         path = Path(manager.model_paths["cache_path"]) / "images.db"
         browser._database_path = path
     with preparation_service.artifact_lease(path):
-        legacy = getattr(browser, "sql_conn", None)
-        if legacy is not None:
-            legacy.close()
-            browser.sql_conn = None
         # Deletion invalidates the old schema and any old handle. Initialize the
         # current database rather than reading an unlinked or empty replacement.
         connection = connect_index(path, create_parent=False)

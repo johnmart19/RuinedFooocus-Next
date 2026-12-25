@@ -42,33 +42,29 @@ segmentation, inpaint or mask-growth algorithm.
 ## One captured step
 
 `capture_step` accepts the server-owned editor store, session/revision, one of
-the seven finite actions below, and only that action's settings. It captures the
-current source, optional mask/additional image refs, exact target, framing, alpha
+the four finite actions below, and only that action's settings. It captures the
+current source, optional mask, exact target, framing, alpha
 policy, literal prompt/negative, LoRAs, denoise and selected resources. Settings
 are detached bounded finite JSON. Later edits to a profile or an input mapping
 cannot change this ticket.
 
-| Action                | Existing operation and input binding                                                                                                            |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `select-background`   | Owned additional image becomes current without compute; original foreground remains a history artifact                                          |
-| `generate-background` | Existing generation request; literal prompts/negative/LoRAs/current resources, without source-image conditioning                                |
-| `compose`             | Current background followed by the owned foreground; existing native `ImageCompositeMasked` or Porter–Duff service                              |
-| `prompt-edit`         | Existing `image_components.edit_control` selects native edit or img2img from captured family/checkpoint/MOSS format; denoise intent is retained |
-| `inpaint`             | Exact owned result-mask handoff through existing native inpaint conditioning                                                                    |
-| `upscale`             | Existing native pixel upscaler, selected descriptor and both explicit exact target dimensions                                                   |
+| Action              | Existing operation and input binding                                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove-background` | Native BiRefNet cutout of the current image at its own size                                                                                     |
+| `prompt-edit`       | Existing `image_components.edit_control` selects native edit or img2img from captured family/checkpoint/MOSS format; denoise intent is retained |
+| `inpaint`           | Exact owned result-mask handoff through existing native inpaint conditioning                                                                    |
+| `upscale`           | Existing native pixel upscaler, selected descriptor and both explicit exact target dimensions                                                   |
 
 `worker_request(step, store, owner=...)` returns the existing worker fields plus
 `_editor_operation` and `_image_workflow_step`. It starts no preparation or model
 work. Callers use `capture_image_data`, then
 `bind_effective_plan(data, captured_plan, store=..., owner=...)`, then the existing
 preparation and worker lifecycle. Binding the final P1 plan supersedes the draft
-ticket while retaining source/mask/additional refs and operation settings. The
+ticket while retaining source/mask refs and operation settings. The
 old ticket cannot execute or publish. A changed native edit family requires a
 fresh edit capture. P2 readiness and preparation resolve active resources for
-each explicit step; preset selection and navigation acquire nothing.
+each explicit step; navigation acquires nothing.
 
-Background selection uses `selected_background` to return the owned artifact and
-its explicit no-compute geometry receipt. It does not enqueue an image job.
 Worker completion is owned by the integrating service: after actual terminal
 success, call P3 completion once, using the final bound ticket. A typed pre-save
 `finish_worker_output` hook validates the captured output frame and preserves
@@ -76,11 +72,6 @@ source alpha for RGB-only prompt edits/inpaint. Existing native RGBA output is
 authoritative, including Qwen's localized alpha blend; the hook never overwrites
 its alpha. Float-array RGB values retain their precision. Deliberate `native` or
 `flatten-black` alpha handling is explicit.
-Composition and background selection/generation require an already owned
-flattened artifact when flattening is desired; they reject a flatten policy
-that authoritative source rebinding would otherwise discard. Generated
-backgrounds use the existing exact-target plan, including native canvas padding
-and restoration for targets that are not alignment multiples.
 `execution_metadata` records actual geometry/alpha policy beside actual worker
 metadata and rejects a different target. Pure processing removes inherited
 diffusion fields rather than claiming sampling occurred.
@@ -97,39 +88,7 @@ proven precision mask results normalize to an L8 selection without a color curve
 Native masked inpainting composites the decoded edit over the working image with
 the expanded sampling mask. Pixels outside that mask come from the working image.
 An edit size change requires explicit `pad` or `crop`; default preservation
-cannot silently resize, crop or stretch. Composition retains native contain/pad
-geometry and source alpha. Composition and
-exact upscale targets remain the algorithm owners.
-
-Direct Compose also accepts one owned `background_id` while the current image
-remains the foreground and owns the output canvas. The background fits uniformly
-with transparent padding; it is never cropped or stretched. Native capture
-revalidates and rebuilds both inputs from their owned IDs, preserving role order.
-The existing current-background plus `foreground_id` route remains supported;
-the two role selectors are mutually exclusive. Neither route invents an
-intermediate history step.
-
-After Select background or Generate background, Compose reuses the captured
-foreground even when the background upload remains populated. Selecting a
-background again keeps that same foreground. The retained upload cannot bind
-the background into both native composition slots; no clearing or reopening
-of the foreground is required.
-
-## Finite presets and lineage
-
-`preset_values` permits only the named preset's scalar intent. Background
-replacement stores select/generate intent, native source-over and framing.
-Portrait enhancement stores framing and denoise. Presets exclude uploads,
-masks, base64, model paths, arbitrary operations, graph edges and repetition.
-Models, files, prompts, LoRAs and targets are selected and captured per step.
-Relevant preset scalars supply each step's defaults; explicit step parameters
-take precedence. The captured preset and the effective step settings both remain
-in that operation's lineage.
-
-The background sequence is remove background → select or generate background →
-compose → prompt edit → upscale. Portrait enhancement is prompt edit → upscale.
-Each step is a captured operation with its own source, target, parameters,
-effective plan and result ID; inherited generation provenance stays separate.
+cannot silently resize, crop or stretch.
 
 ## Editor guided workflow
 
@@ -157,7 +116,7 @@ python tools/check_cpu.py
 
 Native contracts remain on ComfyUI
 `908b255d84823bcd8449ce149bdd1ef3706a6490` and ComfyUI-GGUF
-`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`. No backend pin, installed package,
+`a52d801c2a67c9f58b1f56f23ce63032fb41ec21`. No backend pin, installed package,
 model file or device policy changes. The implementation uses source-local native
 services and requires no external API documentation.
 

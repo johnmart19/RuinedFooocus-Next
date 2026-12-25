@@ -121,7 +121,14 @@ def _categories(manager):
             tuple(
                 root / name
                 for root in roots
-                for name in ("tmp", "conversions", "comfy-output", "3d-posters", "3d-views")
+                for name in (
+                    "tmp",
+                    "conversions",
+                    "comfy-output",
+                    "3d-posters",
+                    "3d-views",
+                    "video-posters",
+                )
             ),
             False,
             "Converted media, ComfyUI's working output, 3D poster images and temporary "
@@ -282,9 +289,6 @@ def _files(paths, limit=MAX_ENTRIES):
                         return
                     stack.append(child)
             elif path.is_file():
-                visited += 1
-                if visited > limit:
-                    return
                 yield path
         except OSError:
             continue
@@ -559,9 +563,7 @@ def _clear_tree(category, roots, protected, cancelled=None):
     return result
 
 
-def clear_category(
-    category_id, manager=None, *, service=preparation_service, selected_paths=None, cancelled=None
-):
+def clear_category(category_id, manager=None, *, service=preparation_service, cancelled=None):
     categories = {item.id: item for item in _categories(manager)}
     category = categories.get(category_id)
     if category is None or category.protected:
@@ -575,9 +577,6 @@ def clear_category(
         return _clear_retained_parts(category.paths[0], root, protected, service, cancelled)
     if category_id in _TREE_CATEGORIES:
         return _clear_tree(category, cache_roots(manager), protected, cancelled)
-    selected = (
-        None if selected_paths is None else {canonical_path_key(path) for path in selected_paths}
-    )
     # Only direct owned directories or exact marker/index are eligible; never recurse.
     if category_id == "catalogue-previews":
         candidates = _publisher_previews(category.paths)
@@ -591,9 +590,7 @@ def clear_category(
         if category_id == "library-thumbnails":
             try:
                 with service.artifact_lease(directory, write=True, blocking=False):
-                    return _clear_thumbnails(
-                        directory, root, protected, selected=selected, cancelled=cancelled
-                    )
+                    return _clear_thumbnails(directory, root, protected, cancelled=cancelled)
             except PreparationBusy:
                 result["skipped"] += 1
                 return result
@@ -609,8 +606,6 @@ def clear_category(
         if cancelled is not None and cancelled.is_set():
             result["cancelled"] = True
             return result
-        if selected is not None and canonical_path_key(path) not in selected:
-            continue
         if not path.exists():
             continue
         if not _safe_path(path, root, protected):
@@ -656,14 +651,12 @@ def clear_category(
     return result
 
 
-def _clear_thumbnails(directory, root, protected, *, selected=None, cancelled=None):
+def _clear_thumbnails(directory, root, protected, *, cancelled=None):
     result = {"removed": 0, "bytes": 0, "skipped": 0, "errors": []}
     for path in islice(directory.iterdir(), MAX_ENTRIES):
         if cancelled is not None and cancelled.is_set():
             result["cancelled"] = True
             return result
-        if selected is not None and canonical_path_key(path) not in selected:
-            continue
         if not _safe_path(path, root, protected) or not owned_library_thumbnail(path):
             result["skipped"] += 1
             continue

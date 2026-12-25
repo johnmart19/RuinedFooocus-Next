@@ -5,7 +5,7 @@ from ruinedfooocus.features.image_editing import native_control_recipes
 from ruinedfooocus.features.image_editing import lora_hooks
 
 from ruinedfooocus.features.image_processing.still_image_utilities import ADJUSTMENT_DEFAULTS
-from ruinedfooocus.features.image_processing.depth_utilities import EXTRA_UTILITY_DEFAULTS
+from ruinedfooocus.features.image_processing.depth_utilities import FACE_OUTPUT_DEFAULTS
 
 RENDER_FIELDS = frozenset(
     {
@@ -46,7 +46,7 @@ RENDER_FIELDS = frozenset(
         "reference_adapter_strength",
         "reference_adapter_info",
         *ADJUSTMENT_DEFAULTS,
-        *EXTRA_UTILITY_DEFAULTS,
+        *FACE_OUTPUT_DEFAULTS,
         *native_control_recipes.FIELDS,
         *lora_hooks.FIELDS,
         "native_lora_hooks",

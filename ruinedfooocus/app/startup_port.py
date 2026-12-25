@@ -1,10 +1,10 @@
-from ruinedfooocus.core.paths import APP_ROOT
-
 """Resolve listen-port conflicts before loading models or starting the server."""
 
 import os
 import socket
 from pathlib import Path
+
+from ruinedfooocus.core.paths import APP_ROOT
 
 
 def ruinedfooocus_owner(port):

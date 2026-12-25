@@ -55,33 +55,21 @@ def selected_file(manager, name, category):
 
 
 def _local_choices(manager, category, validate):
+    from ruinedfooocus.features.image_processing.depth_utilities import installed_files
+
     choices, names = {}, set()
-    for root in _roots(manager, category):
-        pending, visited = [root], set()
-        while pending:
-            directory = pending.pop()
-            try:
-                resolved = directory.resolve()
-                if not resolved.is_relative_to(root) or resolved in visited:
-                    continue
-                visited.add(resolved)
-                children = sorted(directory.iterdir())
-            except OSError:
-                continue
-            for path in children:
-                if path.is_dir():
-                    pending.append(path)
-                elif path.is_file() and path.suffix.lower() in (".safetensors", ".sft"):
-                    name = path.relative_to(root).as_posix()
-                    if name in names:
-                        continue
-                    names.add(name)
-                    try:
-                        local = selected_file(manager, name, category)
-                        validate(local)
-                        choices[name] = str(local)
-                    except (OSError, ValueError):
-                        continue
+    for root, path in installed_files(_roots(manager, category)):
+        name = path.relative_to(root).as_posix()
+        # The first folder with a name wins, as in selected_file.
+        if path.suffix.lower() not in (".safetensors", ".sft") or name in names:
+            continue
+        names.add(name)
+        try:
+            local = selected_file(manager, name, category)
+            validate(local)
+            choices[name] = str(local)
+        except (OSError, ValueError):
+            continue
     return choices
 
 

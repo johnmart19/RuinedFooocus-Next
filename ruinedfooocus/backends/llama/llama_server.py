@@ -152,7 +152,7 @@ def resolve_runtime(gpu, backend, *, check_cancelled=None, progress_callback=Non
 
     if preferred in llama_update.MANAGED_BACKENDS and not os.environ.get("LLAMA_SERVER"):
         if llama_update.automatic_update_enabled():
-            llama_update.ensure_latest_build(preferred, auto_update=True, **callbacks)
+            llama_update.ensure_latest_build(preferred, **callbacks)
         tag, updated = llama_update.selected_build(preferred, **callbacks)
         if updated is not None:
             try:
@@ -225,8 +225,6 @@ def prune_server_logs(current, now=None):
 
 def exit_reason(log_path):
     """A known load failure in llama-server's log, said so a user can act on it."""
-    import re
-
     try:
         text = Path(log_path).read_text(encoding="utf-8", errors="replace")[-200_000:]
     except OSError:
@@ -351,6 +349,25 @@ def _without_refused_options(endpoint, status, text, data):
     return None
 
 
+def _flags(arguments):
+    """The option names among llama-server arguments ("--ctx-size=4096" is --ctx-size)."""
+    return {str(item).partition("=")[0] for item in arguments}
+
+
+def _without(arguments, part):
+    """The arguments without ``part``, a run of them."""
+    arguments, size = list(arguments), len(part)
+    for at in range(len(arguments) - size + 1):
+        if arguments[at : at + size] == list(part):
+            return arguments[:at] + arguments[at + size :]
+    return arguments
+
+
+def _after(arguments, flag):
+    """The value given to ``flag``, or None."""
+    return arguments[arguments.index(flag) + 1] if flag in arguments else None
+
+
 LOOKUP_TABLE_IN_RAM = "per_layer_token_embd=CPU"  # draft_models.lookup_table_arguments
 
 
@@ -394,6 +411,8 @@ def _give_way():
 
 
 class Server:
+    drafter = ()  # The arguments that load RF's choice of a drafter beside the model.
+
     def __init__(
         self,
         model,
@@ -462,7 +481,8 @@ class Server:
             lookup_table_arguments,
         )
 
-        extra += drafter_arguments(model, gpu=gpu, backend=self.backend, settings=settings)
+        self.drafter = drafter_arguments(model, gpu=gpu, backend=self.backend, settings=settings)
+        extra += self.drafter
         extra += lookup_table_arguments(model)
         if not gpu:
             extra += [
@@ -477,22 +497,11 @@ class Server:
         layers = int(settings.get("llm_n_gpu_layers", -1)) if gpu else 0
         gpu_layers = "auto" if layers == -1 else "all" if layers < -1 else str(layers)
         predict = settings.get("llm_n_predict", -1)
-        existing_flags = {token.partition("=")[0] for token in (*model_defaults, *extra)}
+        existing_flags = _flags((*model_defaults, *extra))
         perf_options = []
         kv_type = str(settings.get("llm_kv_cache_type", "Auto") or "Auto")
         flash_attn = str(settings.get("llm_flash_attn", "Auto") or "Auto")
-        if kv_type in (
-            "f32",
-            "f16",
-            "bf16",
-            "f8_e4m3",
-            "q8_0",
-            "q4_0",
-            "q4_1",
-            "iq4_nl",
-            "q5_0",
-            "q5_1",
-        ):
+        if kv_type != "Auto":
             if "LLAMA_ARG_CACHE_TYPE_K" not in environment and not existing_flags.intersection(
                 {"--cache-type-k", "-ctk"}
             ):
@@ -501,7 +510,7 @@ class Server:
                 {"--cache-type-v", "-ctv"}
             ):
                 perf_options += ["--cache-type-v", kv_type]
-            if flash_attn == "Auto" and kv_type not in ("f32", "f16", "bf16") and gpu:
+            if flash_attn == "Auto" and kv_type != "f16" and gpu:
                 flash_attn = "On"
         if (
             flash_attn in ("On", "Off")
@@ -518,24 +527,16 @@ class Server:
             perf_options += ["--batch-size", str(batch_size)]
         mmap_mode = str(settings.get("llm_mmap", "Auto") or "Auto")
         if (
-            mmap_mode in ("Enabled", "Disabled", "mmap", "none", "mlock", "mmap+mlock", "dio")
+            mmap_mode in ("Enabled", "Disabled")
             and "LLAMA_ARG_LOAD_MODE" not in environment
             and not existing_flags.intersection({"--mmap", "--no-mmap", "--load-mode", "-lm"})
         ):
-            load_mode = (
-                "mmap"
-                if mmap_mode == "Enabled"
-                else "none"
-                if mmap_mode == "Disabled"
-                else mmap_mode
-            )
-            perf_options += ["--load-mode", load_mode]
+            perf_options += ["--load-mode", "mmap" if mmap_mode == "Enabled" else "none"]
         log_options = []
         if identity.get("manifest_verified"):
-            flags = existing_flags
             if "LLAMA_ARG_LOG_JSONL" not in environment:
                 log_options.append("--log-jsonl")
-            if "LLAMA_ARG_LOG_VERBOSITY" not in environment and not flags.intersection(
+            if "LLAMA_ARG_LOG_VERBOSITY" not in environment and not existing_flags.intersection(
                 {"-lv", "--verbosity", "--log-verbosity", "-v", "--verbose", "--log-disable"}
             ):
                 # Native model/buffer information uses trace level, not debug.
@@ -769,9 +770,6 @@ class Server:
         the next image job; a running job keeps its models (release refuses)."""
         from ruinedfooocus.backends.llama.context_fit import gpu_weight_bytes, needed_bytes
 
-        def after(flag):
-            return extra[extra.index(flag) + 1] if flag in extra else None
-
         try:
             from ruinedfooocus.app import resource_monitor, resource_lifecycle
 
@@ -785,7 +783,9 @@ class Server:
             kv_type = settings.get("llm_kv_cache_type", "Auto")
             need = needed_bytes(
                 model,
-                gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft"))),
+                gpu_weight_bytes(
+                    model, (_after(extra, "--mmproj"), _after(extra, "--model-draft"))
+                ),
                 context,
                 "f16" if kv_type == "Auto" else kv_type,
                 vram_margin_mb(settings, vram.get("total")),
@@ -823,7 +823,7 @@ class Server:
             free is None
             or self.cpu_expert_bytes
             or int(settings.get("llm_n_gpu_layers", -1)) != -1
-            or any(str(item).split("=")[0].startswith((*placing, *loading)) for item in extra)
+            or any(flag.startswith((*placing, *loading)) for flag in _flags(extra))
         ):
             return False
         try:
@@ -836,9 +836,11 @@ class Server:
         first layers in RAM (--n-cpu-moe). On Windows the driver would otherwise page
         part of the model to shared memory, which is far slower. Other programs (a game,
         a browser) or RF's own image models in use can leave less VRAM than the model
-        needs. Never with the user's own GPU-layer or MoE options. Experts in RAM cost speed (one layer's halved Qwen4's tokens per
-        second), so only what the model needs at the smallest Auto context with half
-        the VRAM margin moves; a smaller shortfall shrinks the Auto context instead."""
+        needs. Never with the user's own GPU-layer or MoE options. Experts in RAM cost speed
+        (one layer's halved Qwen4's tokens per second), so only what the model needs at the
+        smallest Auto context with half the VRAM margin moves; a smaller shortfall shrinks
+        the Auto context instead. A drafter only adds speed, less than what a model partly
+        in RAM loses: it is left out first."""
         from ruinedfooocus.app import game_watch
         from ruinedfooocus.core.translation_manager import localize
         from ruinedfooocus.backends.llama.context_fit import (
@@ -848,25 +850,36 @@ class Server:
             needed_bytes,
         )
 
-        own = {"--n-cpu-moe", "-ncmoe", "--cpu-moe", "-cmoe", "-ngl", "--n-gpu-layers"}
+        own = {"--n-cpu-moe", "-ncmoe", "--cpu-moe", "-cmoe"}
+        own |= {"-ngl", "--gpu-layers", "--n-gpu-layers"}
         # RF's own -ot keeps a lookup table in RAM; one naming experts is the user's.
-        if free is None or own.intersection(extra) or any("exps" in str(a) for a in extra):
+        if free is None or own & _flags(extra) or any("exps" in str(a) for a in extra):
             return extra
         if int(settings.get("llm_n_gpu_layers", -1)) != -1:
             return extra
 
-        def after(flag):
-            return extra[extra.index(flag) + 1] if flag in extra else None
-
         kv_type = settings.get("llm_kv_cache_type", "Auto")
-        try:
-            need = needed_bytes(
+
+        def needed():
+            return needed_bytes(
                 model,
-                gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft"))),
+                gpu_weight_bytes(
+                    model, (_after(extra, "--mmproj"), _after(extra, "--model-draft"))
+                ),
                 context or MIN_CONTEXT,
                 "f16" if kv_type == "Auto" else kv_type,
                 vram_margin_mb(settings) // 2,
             )
+
+        try:
+            need = needed()
+            if need > free and _after(self.drafter, "--model-draft"):
+                extra = _without(extra, self.drafter)
+                print(
+                    f"Chat: loading without the drafter, which does not fit beside the model "
+                    f"({need / 1024**3:.1f} GiB needed, {free / 1024**3:.1f} GiB free)"
+                )
+                need = needed()
             game = game_watch.running()
             if game and need > free:
                 raise GameNeedsTheCard(
@@ -925,9 +938,6 @@ class Server:
             gpu_weight_bytes,
         )
 
-        def after(flag):
-            return extra[extra.index(flag) + 1] if flag in extra else None
-
         if not gpu:
             # RAM holds the cache on CPU: a generous but bounded window.
             context, facts = 32768, {"reason": "CPU"}
@@ -946,7 +956,9 @@ class Server:
             context, facts = auto_context(
                 model,
                 free_bytes=free,
-                weight_bytes=gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft")))
+                weight_bytes=gpu_weight_bytes(
+                    model, (_after(extra, "--mmproj"), _after(extra, "--model-draft"))
+                )
                 - getattr(self, "cpu_expert_bytes", 0),
                 kv_type="f16" if kv_type == "Auto" else kv_type,
                 margin_mb=vram_margin_mb(settings, vram.get("total")),
@@ -1013,11 +1025,9 @@ class Server:
             chunk = json.loads(payload)
             if "error" in chunk:
                 raise RuntimeError(str(chunk["error"]))
-            _print_usage(
-                chunk.get("timings")
-                if chunk.get("choices", [{}])[0:1] and chunk["choices"][0].get("finish_reason")
-                else None
-            )
+            choices = chunk.get("choices")
+            if choices and choices[0].get("finish_reason"):
+                _print_usage(chunk.get("timings"))
             callback(chunk)
         raise http.client.IncompleteRead(b"")  # Closed in the middle of the reply.
 

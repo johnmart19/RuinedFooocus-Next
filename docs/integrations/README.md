@@ -13,5 +13,4 @@ to upgrade it. Keep them that way: current state only, no history.
 | Image tools        | [Background removal](gpu-background-removal.md) · [Captioning](captioning.md) · [Image workflows](image-workflows.md)                                                                 |
 | Editor and Library | [Editor history](editor-history.md) · [Library editing](library-editing.md)                                                                                                           |
 | Chat               | [Chat model catalogue](chat-model-catalogue.md) · [Chat image tools](chat-image-tools.md) · [Document attachments](document-ingestion.md) · [llama.cpp MoE cache](llama-moe-cache.md) |
-| API                | [API activity](api-activity.md)                                                                                                                                                       |
 | Developer tools    | [Tools](tools.md)                                                                                                                                                                     |

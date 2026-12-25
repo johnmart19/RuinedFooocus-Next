@@ -200,8 +200,6 @@ def _pending_snapshot():
 
 def _save_pending_loop():
     """Write the unfinished downloads whenever they change (checked every 2 s)."""
-    import json
-
     while True:
         time.sleep(2.0)
         try:
@@ -248,8 +246,6 @@ def _partial_bytes(url, destination):
 
 def restore_interrupted_downloads():
     """Bring back downloads the app was closed during, paused and marked interrupted."""
-    import json
-
     with _DOWNLOADS_LOCK:
         if _PENDING_STATE["restored"]:
             return
@@ -531,8 +527,6 @@ def installed_items(kind="all", q="", media="all"):
 
     cache_root = configured_cache_root(shared.path_manager)
     for model_kind in model_handler_kinds:
-        # No stock picture: the page shows the medium's icon where a model has none.
-        default_url = None
         for name in shared.models.get_names(model_kind):
             path_val = shared.models.get_file(model_kind, name)
             if path_val is None:
@@ -565,8 +559,7 @@ def installed_items(kind="all", q="", media="all"):
                         path,
                         family=family,
                         cache_root=cache_root,
-                    )
-                    or default_url,
+                    ),
                     "mature_preview": _mature_preview(meta, path),
                     "trigger_words": clean_trigger_words(meta.get("trainedWords")),
                     "civitai_name": meta.get("model", {}).get("name")
@@ -589,8 +582,6 @@ def installed_items(kind="all", q="", media="all"):
     for col_kind, category in path_collections:
         if kind not in ("all", col_kind):
             continue
-        # No stock picture: the page shows the medium's icon where a model has none.
-        default_url = None
         for name, file_path in _local_category_files(shared.path_manager, category):
             if query and query not in name.casefold():
                 continue
@@ -606,14 +597,13 @@ def installed_items(kind="all", q="", media="all"):
                     "family": None,
                     "path": str(file_path),
                     "size_bytes": size_bytes,
-                    "preview_url": default_url,
+                    # The page shows the medium's icon.
+                    "preview_url": None,
                     "trigger_words": [],
                 }
             )
 
     if kind in ("all", "chat"):
-        # No stock picture: the page shows the medium's icon where a model has none.
-        default_url = None
         for name, chat_path in local_chat_models().items():
             if query and query not in name.casefold():
                 continue
@@ -630,7 +620,8 @@ def installed_items(kind="all", q="", media="all"):
                     "family": chat_family(p),
                     "path": str(p),
                     **size,
-                    "preview_url": default_url,
+                    # The page shows the medium's icon.
+                    "preview_url": None,
                     "trigger_words": [],
                 }
             )
@@ -680,6 +671,17 @@ def _slot_choices(choices, rows):
     return {key: value for key, value in choices.items() if key in keys}
 
 
+def _checkpoint(name) -> tuple[Path, str]:
+    """(file, family) of an installed checkpoint; 404 without one."""
+    import ruinedfooocus.app.state as shared
+
+    path = shared.models.get_file("checkpoints", name)
+    if path is None:
+        raise HTTPException(404, f"Checkpoint '{name}' is not installed.")
+    meta = shared.models.get_models_by_path("checkpoints", Path(path), fetch=False) or {}
+    return Path(path), shared.models.get_model_base(meta) or "Unknown"
+
+
 @router.get("/checkpoints/{name:path}/components", dependencies=[Depends(require_owner_mode)])
 def get_checkpoint_components(name: str):
     import ruinedfooocus.app.state as shared
@@ -689,12 +691,7 @@ def get_checkpoint_components(name: str):
         session_choices,
     )
 
-    path = shared.models.get_file("checkpoints", name)
-    if path is None:
-        raise HTTPException(404, f"Checkpoint '{name}' is not installed.")
-    path = Path(path)
-    meta = shared.models.get_models_by_path("checkpoints", path, fetch=False) or {}
-    family = shared.models.get_model_base(meta) or "Unknown"
+    path, family = _checkpoint(name)
     choices, identity = session_choices(path, shared.settings.default_settings)
     inventory = component_inventory(
         path, family, shared.settings.default_settings, shared.path_manager
@@ -730,12 +727,7 @@ def update_checkpoint_components(name: str, payload: ComponentOverridesRequest):
         update_choices,
     )
 
-    path = shared.models.get_file("checkpoints", name)
-    if path is None:
-        raise HTTPException(404, f"Checkpoint '{name}' is not installed.")
-    path = Path(path)
-    meta = shared.models.get_models_by_path("checkpoints", path, fetch=False) or {}
-    family = shared.models.get_model_base(meta) or "Unknown"
+    path, family = _checkpoint(name)
     before, identity = session_choices(path, shared.settings.default_settings)
     from ruinedfooocus.features.models.component_candidates import validate_inventory
     from ruinedfooocus.features.models.component_profiles import PROFILE_KEY
@@ -788,12 +780,7 @@ def download_checkpoint_components(name: str):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models.component_profiles import component_inventory
 
-    path = shared.models.get_file("checkpoints", name)
-    if path is None:
-        raise HTTPException(404, f"Checkpoint '{name}' is not installed.")
-    path = Path(path)
-    meta = shared.models.get_models_by_path("checkpoints", path, fetch=False) or {}
-    family = shared.models.get_model_base(meta) or "Unknown"
+    path, family = _checkpoint(name)
     inventory = component_inventory(
         path, family, shared.settings.default_settings, shared.path_manager
     )
@@ -836,19 +823,13 @@ def download_checkpoint_components(name: str):
 
 @router.post("/checkpoints/{name:path}/inspect", dependencies=[Depends(require_owner_mode)])
 def inspect_checkpoint_weights(name: str):
-    import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models.checkpoint_tools import (
         check_weights,
         format_report,
         inspect_checkpoint,
     )
 
-    path = shared.models.get_file("checkpoints", name)
-    if path is None:
-        raise HTTPException(404, f"Checkpoint '{name}' is not installed.")
-    path = Path(path)
-    meta = shared.models.get_models_by_path("checkpoints", path, fetch=False) or {}
-    family = shared.models.get_model_base(meta) or "Unknown"
+    path, family = _checkpoint(name)
     report = inspect_checkpoint(path)
     checked = check_weights(path)
     return {
@@ -887,10 +868,13 @@ def convert_checkpoint_weights(name: str, payload: CheckpointToolRequest):
         raise HTTPException(404, f"Checkpoint '{name}' is not installed.")
     path = Path(path)
     create = {
+        "fp16": create_fp16_copy,
+        "bf16": create_bf16_copy,
         "int8": gpu_optimizer.create_int8_copy,
         "fp8": gpu_optimizer.create_fp8_copy,
-        "bf16": create_bf16_copy,
-    }.get(payload.target_dtype.lower(), create_fp16_copy)
+    }.get(payload.target_dtype.lower())
+    if create is None:
+        raise HTTPException(400, "target_dtype: choose fp16, bf16, int8 or fp8.")
     # The copy carries the source's record and preview, saved in the checkpoint cache.
     record = model_cache_file(shared.models, "checkpoints", path, source=path)
     try:
@@ -908,7 +892,7 @@ def convert_checkpoint_weights(name: str, payload: CheckpointToolRequest):
     try:
         result = create(
             path,
-            shared.models.cache_paths["checkpoints"],
+            record.parent,  # A checkpoint in a subfolder keeps its record in one too.
             model_info=info if isinstance(info, dict) else None,
             preview=preview,
         )
@@ -918,7 +902,7 @@ def convert_checkpoint_weights(name: str, payload: CheckpointToolRequest):
         raise HTTPException(400, result.get("message") or "No copy was created.")
     shared.models.update_all_models()
     output = Path(result["path"])
-    return {"output_path": str(output), "filename": output.name, "message": result.get("message")}
+    return {"filename": output.name, "message": result.get("message")}
 
 
 def _catalogue_entry_runnable(key, info):
@@ -1191,7 +1175,6 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
             {"name": name, "count": count}
             for name, count in model_tasks.tasks(media or None, comfy_templates.runs_here)
         ],
-        "category_media": comfy_template_catalogue.CATEGORY_MEDIA,
         "task": task,
         "items": rows,
         "gpu_vram_bytes": _gpu_vram_bytes(),
@@ -1571,10 +1554,14 @@ def download_popular_model(payload: PopularDownloadRequest):
             return {"started": []}
         return {"started": [_queue_template_file(file, shared.path_manager) for file in missing]}
 
+    import requests
+
     try:
         resolved = popular_models.resolve_file(payload.entry)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
+    except requests.RequestException as error:
+        raise HTTPException(502, f"{payload.source} did not answer. Try again later.") from error
     dest = popular_models.installed_path(resolved, shared.path_manager)
     if dest is None:
         raise HTTPException(400, "No destination model folder configured.")
@@ -1721,7 +1708,6 @@ def _start_download_subscription(dl_id: str, spec: dict):
                 rec["error"] = None
 
         import ruinedfooocus.app.state as shared
-        from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
         try:
             shared.path_manager.refresh_upscalers()
@@ -1729,7 +1715,6 @@ def _start_download_subscription(dl_id: str, spec: dict):
             _LOG.warning("Could not refresh upscalers after a completed download", exc_info=True)
         try:
             shared.models.update_all_models()
-            invalidate_model_catalogue()
         except Exception:
             _LOG.warning(
                 "Could not refresh model catalogues after a completed download", exc_info=True
@@ -1837,7 +1822,8 @@ def _enqueue_download(
         path_parts[3] = "resolve"
         url = parsed._replace(path="/".join(path_parts), fragment="").geturl()
     destination = Path(destination).resolve()
-    _ensure_pending_saver()
+    # First, or the saver writes over what an earlier run left unfinished.
+    restore_interrupted_downloads()
     dl_id = uuid.uuid4().hex[:12]
     spec = {
         "url": url,
@@ -1939,7 +1925,7 @@ def _cancel_parts(parent_id):
 def list_downloads():
     restore_interrupted_downloads()
     with _DOWNLOADS_LOCK:
-        return {"downloads": list(reversed(_DOWNLOADS.values()))}
+        return {"downloads": [dict(record) for record in reversed(_DOWNLOADS.values())]}
 
 
 @router.post("/downloads", dependencies=[Depends(require_owner_mode)])
@@ -2267,14 +2253,17 @@ def media_sort_run():
     return media_sort.apply(shared.path_manager, shared.models, family_of=_family_of)
 
 
+def _rescan(shared):
+    """Find the model files again after some came, moved or went."""
+    shared.path_manager.refresh_upscalers()
+    shared.models.update_all_models()
+
+
 @router.post("/refresh", dependencies=[Depends(require_owner_mode)])
 def refresh_models():
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
-    shared.path_manager.refresh_upscalers()
-    shared.models.update_all_models()
-    invalidate_model_catalogue()
+    _rescan(shared)
     if not shared.models.offline:
         shared.models.start_metadata_updates()
     return {
@@ -2322,14 +2311,7 @@ def model_library_scan():
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models import model_library as library
 
-    def refresh():
-        from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
-
-        shared.path_manager.refresh_upscalers()
-        shared.models.update_all_models()
-        invalidate_model_catalogue()
-
-    return {"scan": library.start_scan(shared.path_manager, refresh=refresh)}
+    return {"scan": library.start_scan(shared.path_manager, refresh=lambda: _rescan(shared))}
 
 
 @router.post("/library/scan/cancel", dependencies=[Depends(require_owner_mode)])
@@ -2359,8 +2341,7 @@ def model_library_cleanup(payload: LibraryCleanupRequest):
     remove = library.delete if payload.permanent else library.quarantine
     result = remove(shared.path_manager, payload.paths)
     if result.get("moved") or result.get("deleted"):
-        shared.path_manager.refresh_upscalers()
-        shared.models.update_all_models()
+        _rescan(shared)
     return result
 
 
@@ -2386,6 +2367,5 @@ def model_library_restore(payload: LibraryRestoreRequest):
     except (OSError, ValueError) as error:
         raise HTTPException(404, "These files are not there any more.") from error
     if result["restored"]:
-        shared.path_manager.refresh_upscalers()
-        shared.models.update_all_models()
+        _rescan(shared)
     return result

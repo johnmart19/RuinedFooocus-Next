@@ -51,6 +51,21 @@ class AttentionChoiceTests(unittest.TestCase):
         self.assertIn("from sageattention import sageattn", run.call_args.args[0])
         self.assertFalse(args.use_sage_attention)
 
+    def test_the_fast_options_are_those_of_the_pinned_comfyui(self):
+        import ast
+        from pathlib import Path
+
+        source = Path(__file__).resolve().parents[1] / "repositories/ComfyUI/comfy/cli_args.py"
+        if not source.is_file():
+            self.skipTest("ComfyUI is not installed")
+        listed = next(
+            node
+            for node in ast.parse(source.read_text(encoding="utf-8")).body
+            if isinstance(node, ast.ClassDef) and node.name == "PerformanceFeature"
+        )
+        values = {item.value.value for item in listed.body if isinstance(item, ast.Assign)}
+        self.assertEqual({item.value for item in comfy_args.PerformanceFeature}, values)
+
     def test_installed_and_built_in_attention_choices_apply(self):
         args = parsed()
         with patch.object(image_compute, "_installed", return_value=True):

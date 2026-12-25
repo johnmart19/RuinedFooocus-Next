@@ -124,6 +124,12 @@ class TemplateModelSourceTests(unittest.TestCase):
         self.assertNotIn(image_preparation.PENDING_KEY, result)
         self.assertIsNotNone(result["_prepared_primary_asset"].signature)
 
+    def test_a_workflow_of_rf_that_cuts_out_the_subject_lists_that_model(self):
+        if catalogue.templates_root() is None:
+            self.skipTest("needs ComfyUI's template data")
+        names = {item["name"] for item in catalogue.required_files("rf_3d_hunyuan3d_v2_mini")}
+        self.assertIn(catalogue.CUT_OUT_FILE, names)
+
     def test_dropped_file_is_sorted_by_its_template_folder(self):
         from ruinedfooocus.features.models.model_inbox import _template_category
 

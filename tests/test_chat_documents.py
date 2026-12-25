@@ -138,6 +138,9 @@ class ChatDocumentTests(unittest.TestCase):
         ):
             with self.subTest(question):
                 self.assertEqual(retrieval.wanted_pages(files, question)[0], ("D1", page))
+        # Numbers beside other words name no page.
+        for question in ("Look at photo.jpg 3", "объясни 3 строки", "See chap. 3"):
+            self.assertEqual(retrieval.asked_pages(files, question), [])
         # A part is in the list of all parts and in its own drawing, which is the one to show;
         # a follow-up stays with the drawing it was about.
         lists = "[Page 1]\n" + " ".join(f"C{n}" for n in range(900))

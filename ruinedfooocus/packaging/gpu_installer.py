@@ -1,11 +1,13 @@
-"""PyTorch and llama.cpp package selection."""
+"""Which PyTorch packages to install, and whether the installed ones stay."""
 
 import importlib.metadata
 import sys
 
-from ruinedfooocus.packaging.runtime_support import installed_rocm_platform
-from ruinedfooocus.packaging.runtime_support import installed_cuda_platform
 from ruinedfooocus.packaging.runtime_bundles import bundle_for
+from ruinedfooocus.packaging.runtime_support import (
+    installed_cuda_platform,
+    installed_rocm_platform,
+)
 
 
 def preserve_installed_cuda(bundle, torch_platform, reinstall=False):
@@ -44,7 +46,7 @@ def preserve_installed_rocm(installed_rocm, torch_platform, reinstall=False):
     return torch_platform == installed_rocm_platform(installed_rocm)
 
 
-def torch_install_commands(torchruntime, torch_platform, os_platform, nightly=False):
+def torch_install_commands(torchruntime, torch_platform, nightly=False):
     if torch_platform == "xpu" and sys.version_info[:2] < bundle_for("xpu").python_min:
         raise RuntimeError("Intel XPU PyTorch wheels need Python 3.11 or newer.")
     if torch_platform in ("cpu", "xpu"):
@@ -58,10 +60,6 @@ def torch_install_commands(torchruntime, torch_platform, os_platform, nightly=Fa
                 bundle.index,
             ]
         ]
-    if torch_platform == "directml":
-        raise RuntimeError(
-            "PyTorch DirectML (torch-directml) has been removed. Use CUDA (NVIDIA), ROCm (AMD), XPU (Intel), or CPU."
-        )
     if torch_platform == "cu124" and not (3, 10) <= sys.version_info[:2] <= (3, 13):
         raise RuntimeError(
             "CUDA 12.4 requires Python 3.10–3.13 in RuinedFooocus. Use Python 3.10 or 3.12 for GTX 1080 Ti."
@@ -74,7 +72,7 @@ def torch_install_commands(torchruntime, torch_platform, os_platform, nightly=Fa
         validate_cuda_runtime,
     )
 
-    if os_platform not in ("Windows", "Linux") or torch_platform not in (*CUDA_PACKAGES, "cu134"):
+    if torch_platform not in CUDA_PACKAGES:
         return torchruntime.installer.get_install_commands(torch_platform, [])
     validate_cuda_runtime(torch_platform, nightly=nightly)
     if not cuda_wheels_available(torch_platform, nightly=nightly):
@@ -96,6 +94,4 @@ def torch_install_commands(torchruntime, torch_platform, os_platform, nightly=Fa
         ]
     torch, vision = CUDA_PACKAGES[torch_platform]
     packages = [f"torch=={torch}+{torch_platform}", f"torchvision=={vision}+{torch_platform}"]
-    commands = [packages + ["--index-url", f"https://download.pytorch.org/whl/{torch_platform}"]]
-    # Windows Triton is optional; an unbounded version breaks older torch builds.
-    return commands
+    return [[*packages, "--index-url", cuda_index(torch_platform)]]

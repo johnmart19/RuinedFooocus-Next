@@ -5,7 +5,6 @@ Built once from the One Button config CSV, as the generator expects them.
 
 from ruinedfooocus.features.prompting.one_button.csv_reader import load_config_csv
 
-insanitylevel = 5
 subjects = ["all"]
 subjectsubtypesobject = ["all"]
 subjectsubtypeshumanoid = ["all"]

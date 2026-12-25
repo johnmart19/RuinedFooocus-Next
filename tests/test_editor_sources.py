@@ -164,6 +164,25 @@ class EditorSourceTests(unittest.TestCase):
                 self.assertTrue(self.saved(snap).is_file())
                 self.assertIn("bins", self.editor.editor_histogram(snap.session_id, None))
 
+    def test_black_and_white_and_big_endian_pictures_open(self):
+        scan = self.root / "scan.png"
+        Image.new("1", (40, 24), 1).save(scan)
+        self.assertEqual(working_image(scan)[0].getpixel((3, 3)), (255, 255, 255, 255))
+        gray = self.deep[..., 0]
+        other = Image.frombytes("I;16B", (40, 24), gray.astype(">u2").tobytes())
+        other.save(self.root / "gray.tif")
+        shown = np.asarray(working_image(self.root / "gray.tif")[0])[..., 0]
+        np.testing.assert_array_equal(shown, (gray / 257).round().astype(np.uint8))
+
+    def test_a_result_records_the_comfyui_that_made_it(self):
+        from ruinedfooocus.packaging import native_sources
+
+        data = {"controlnet": {"type": "image-blur"}, "input_image": Image.new("RGB", (9, 9))}
+        with patch.dict(native_sources._active, {"ComfyUI": "a" * 40}):
+            data, _ = tools.capture_assets(data, None)
+            tools.process(None, data, None, lambda: None)
+        self.assertEqual(data["image_utility_source"]["native_revision"], "a" * 40)
+
     def test_saving_a_precise_picture_keeps_every_sample(self):
         for path in self.files():
             saved = self.saved(self.open(path))

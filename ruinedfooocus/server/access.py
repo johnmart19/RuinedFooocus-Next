@@ -1,14 +1,18 @@
 """Settings -> API & Security: who may connect, accounts, API keys, live connections, MCP."""
 
+import asyncio
 import base64
 import hashlib
+import io
+from ipaddress import ip_address
 import json
-from pathlib import Path
 import os
+from pathlib import Path
 import socket
+import sys
 import threading
 import time
-from ipaddress import ip_address
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -297,9 +301,6 @@ def _on_network(app) -> bool:
 
 def _launch_login() -> bool:
     """A sign-in given at the start (--auth) protects RF without the accounts."""
-    import os
-    import sys
-
     args = getattr(sys.modules.get("ruinedfooocus.app.arguments"), "args", None)
     return bool(getattr(args, "auth", None) or os.environ.get("RF_UI_AUTH"))
 
@@ -352,13 +353,13 @@ def change_account(username: str, body: AccountPatch, request: Request):
     if losing_owner and (data["require_login"] or data["desktop_lock"]):
         if _owners_left(data, without=username) == 0:
             raise HTTPException(400, "Keep at least one owner account while sign-in is on.")
+    if body.role is not None and body.role not in access_store.ROLES:
+        raise HTTPException(400, "Unknown role.")
     try:
         if body.password:
             access_store.set_password(username, body.password)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    if body.role is not None and body.role not in access_store.ROLES:
-        raise HTTPException(400, "Unknown role.")
 
     def change(stored):
         entry = stored["accounts"][username]
@@ -403,9 +404,9 @@ def delete_key(key_id: str, request: Request):
 
 @router.post("/blocked-ips")
 def block_ip(body: IpBody, request: Request):
-    ip = body.ip.strip()
     try:
-        ip_address(ip.strip("[]"))
+        # As connections give it: "[FE80::1]" was saved as typed and blocked nobody.
+        ip = str(ip_address(body.ip.strip().strip("[]")))
     except ValueError as exc:
         raise HTTPException(400, "Enter an IP address.") from exc
     if _loopback(ip):
@@ -613,12 +614,25 @@ def mcp_tools() -> list[dict]:
 MCP_IMAGE_MAX_BASE64 = 32 * 1024 * 1024
 
 
+def _keep_picture(encoded: str, target: Path) -> None:
+    """Save a base64 picture as PNG, upright (a phone photo only says how it is turned) and
+    in a mode PNG holds: a CMYK JPEG was refused."""
+    from PIL import Image, ImageOps
+
+    try:
+        raw = base64.b64decode(encoded.split(",", 1)[-1], validate=False)
+        with Image.open(io.BytesIO(raw)) as image:
+            picture = ImageOps.exif_transpose(image)
+            if picture.mode not in ("1", "L", "LA", "P", "RGB", "RGBA", "I", "I;16"):
+                picture = picture.convert("RGB")
+            picture.save(target, format="PNG")
+    except Exception as error:
+        target.unlink(missing_ok=True)
+        raise RuntimeError("image_base64 is not a picture.") from error
+
+
 async def _generate_media(request: Request, args: dict) -> list[dict]:
     """One media job through Chat's media tools, waited for (up to an hour)."""
-    import asyncio
-    import base64
-    import uuid
-
     from ruinedfooocus.features.chat import media_tools
     from ruinedfooocus.integrations import openai_api
     from ruinedfooocus.server.routes import generation
@@ -628,29 +642,14 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
         raise RuntimeError("Unknown media tool.")
     attached = []
     if args.get("image_base64"):
-        import io
-
         import ruinedfooocus.app.state as shared
-        from PIL import Image, ImageOps
-
         from ruinedfooocus.integrations.media_paths import upload_folder
 
         text = str(args["image_base64"])
         if len(text) > MCP_IMAGE_MAX_BASE64:
             raise RuntimeError("image_base64 is larger than 32 MB.")
-        try:
-            data = base64.b64decode(text.split(",", 1)[-1], validate=False)
-            # Only a real picture is kept, saved as PNG whatever was sent.
-            picture = Path(upload_folder(shared.path_manager)) / f"mcp-{uuid.uuid4().hex}.png"
-
-            def keep():
-                with Image.open(io.BytesIO(data)) as image:
-                    # A phone photo says how it is turned; the PNG has it turned already.
-                    ImageOps.exif_transpose(image).save(picture, format="PNG")
-
-            await asyncio.to_thread(keep)
-        except Exception:
-            raise RuntimeError("image_base64 is not a picture.") from None
+        picture = Path(upload_folder(shared.path_manager)) / f"mcp-{uuid.uuid4().hex}.png"
+        await asyncio.to_thread(_keep_picture, text, picture)
         attached.append(str(picture))
     owner = ("mcp", request.client.host if request.client else "local")
     try:
@@ -725,16 +724,12 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
 
 
 def _file_as_base64(path) -> str:
-    import base64
-
     return base64.b64encode(Path(path).read_bytes()).decode("ascii")
 
 
 async def _while_connected(request: Request, work):
     """The result of ``work``, or its end when the program that asked has gone: a picture
     nobody waits for must not hold the graphics card."""
-    import asyncio
-
     task = asyncio.ensure_future(work)
     try:
         while not task.done():
@@ -793,8 +788,9 @@ async def _call_api(request: Request, method: str, path: str, body=None):
     return reply.json()
 
 
-async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
-    import asyncio
+async def run_tool(request: Request, name: str, args: dict) -> list[dict]:
+    """One tool, for MCP and for the API's /v1/rf/tools/{name}."""
+    from ruinedfooocus.features.chat import media_tools
 
     tools = await asyncio.to_thread(mcp_tools)
     schema = next((t["inputSchema"] for t in tools if t["name"] == name), None)
@@ -859,10 +855,6 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         }
         return [{"type": "text", "text": json.dumps(summary, separators=(",", ":"))}]
     if name == "list_media_models":
-        import asyncio
-
-        from ruinedfooocus.features.chat import media_tools
-
         listed = await asyncio.to_thread(
             lambda: {media: media_tools.installed(media) for media in ("video", "3d", "audio")}
         )
@@ -877,8 +869,6 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
 
         listed = {media: [brief(item) for item in items] for media, items in listed.items()}
         return [{"type": "text", "text": json.dumps(listed, separators=(",", ":"))}]
-    from ruinedfooocus.features.chat import media_tools
-
     if name in media_tools.MEDIA_TOOLS:
         return await _generate_media(request, {**args, "tool": name})
     if name in ("upscale_image", "review_image", "edit_image", "process_image"):
@@ -908,13 +898,7 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
             if args.get("model"):
                 body["model"] = str(args["model"])
             data = await _call_api(request, "POST", "/v1/images/edits", body)
-            images = [d for d in data.get("data", []) if d.get("b64_json")]
-            if not images:
-                raise RuntimeError("The edit returned no image.")
-            return [
-                {"type": "image", "data": d["b64_json"], "mimeType": _image_mime(d["b64_json"])}
-                for d in images
-            ]
+            return _returned_images(data, "The edit returned no image.")
         if name == "review_image":
             body = {"model": str(args.get("model") or ""), "input_image": image}
             if args.get("prompt"):
@@ -927,13 +911,7 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
             "response_format": "b64_json",
         }
         data = await _call_api(request, "POST", "/tools/image_upscale", body)
-        images = [d for d in data.get("data", []) if d.get("b64_json")]
-        if not images:
-            raise RuntimeError("The upscale returned no image.")
-        return [
-            {"type": "image", "data": d["b64_json"], "mimeType": _image_mime(d["b64_json"])}
-            for d in images
-        ]
+        return _returned_images(data, "The upscale returned no image.")
     if name == "generate_image":
         body = {"prompt": str(args.get("prompt") or ""), "response_format": "b64_json", "n": 1}
         for key in ("model", "size", "negative_prompt"):
@@ -943,14 +921,16 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
             if args.get(key) is not None:
                 body[key] = args[key]
         data = await _call_api(request, "POST", "/v1/images/generations", body)
-        images = [d for d in data.get("data", []) if d.get("b64_json")]
-        if not images:
-            raise RuntimeError("The generation returned no image.")
-        return [
-            {"type": "image", "data": d["b64_json"], "mimeType": _image_mime(d["b64_json"])}
-            for d in images
-        ]
+        return _returned_images(data, "The generation returned no image.")
     raise UnknownTool(name)
+
+
+def _returned_images(data: dict, nothing: str) -> list[dict]:
+    """The API's pictures as MCP content; ``nothing`` is the error without any."""
+    images = [item["b64_json"] for item in data.get("data", []) if item.get("b64_json")]
+    if not images:
+        raise RuntimeError(nothing)
+    return [{"type": "image", "data": image, "mimeType": _image_mime(image)} for image in images]
 
 
 # MCP process_image operations, as the Editor's actions.
@@ -964,27 +944,19 @@ _PROCESS_ACTIONS = {
 async def _process_image(request: Request, image: str, operation: str, model: str) -> list[dict]:
     """An image utility as the Editor runs it (no Chat model involved): the picture
     opens an Editor session and the action runs on it with the chosen or first model."""
-    import asyncio
-    import io
-    import uuid
-
     action = _PROCESS_ACTIONS.get(operation)
     if action is None:
         raise RuntimeError("operation: upscale, remove_background or restore.")
 
     def run():
-        from PIL import Image, ImageOps
-
         from ruinedfooocus.core.cache_contract import configured_cache_root
         from ruinedfooocus.server.routes import editor
         from ruinedfooocus.server.schemas import EditorRunRequest, EditorSessionCreateRequest
 
-        raw = base64.b64decode(image.split(",", 1)[1] if image.startswith("data:") else image)
         root = configured_cache_root() / "editor-inputs"
         root.mkdir(parents=True, exist_ok=True)
         path = root / (uuid.uuid4().hex + ".png")
-        with Image.open(io.BytesIO(raw)) as picture:
-            ImageOps.exif_transpose(picture).save(path)  # Upright, as the photo shows.
+        _keep_picture(image, path)
         resource = model or None
         if resource is None:
             caps = editor.get_editor_capabilities()
@@ -1019,11 +991,6 @@ async def _process_image(request: Request, image: str, operation: str, model: st
     if not out:
         raise RuntimeError("The tool returned no image.")
     return out
-
-
-async def run_tool(request: Request, name: str, args: dict) -> list[dict]:
-    """One tool, as MCP runs it: for the API's /v1/rf/tools/{name}."""
-    return await _run_tool(request, name, args)
 
 
 def _image_mime(b64: str) -> str:
@@ -1081,12 +1048,10 @@ def install_mcp(app) -> None:
         if method == "ping":
             return _reply(msg_id, {})
         if method == "tools/list":
-            import asyncio
-
             return _reply(msg_id, {"tools": await asyncio.to_thread(mcp_tools)})
         if method == "tools/call":
             try:
-                content = await _run_tool(
+                content = await run_tool(
                     request, str(params.get("name")), params.get("arguments") or {}
                 )
                 return _reply(msg_id, {"content": content, "isError": False})

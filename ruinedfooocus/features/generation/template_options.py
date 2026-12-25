@@ -144,7 +144,6 @@ def audiocpp_options(settings):
                     "key": audiocpp_models.SWITCHING.format(slot=slot["name"]),
                 }
             )
-        if slot.get("switch_root"):
             # Only when the runtime declares it (Fish Drama 3 after v0.9.8).
             adapters.append(
                 dict(

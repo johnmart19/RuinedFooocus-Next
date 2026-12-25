@@ -9,8 +9,6 @@ from ruinedfooocus.core.paths import settings_path
 from ruinedfooocus.core.profile_store import (
     read_profile,
     profile_name,
-    profile_folder,
-    save_profile,
     ensure_profile_folder,
 )
 
@@ -108,19 +106,5 @@ class SettingsManager:
         with self._lock:
             save_json(self.settings_path, self.default_settings)
             self._storage_signature = self._signature()
-            if self._on_change:
-                self._on_change()
-
-    def save_profile(self, values, paths, *, profile=None, on_publish=None):
-        """Publish new memory/profile identity only after the paired disk commit."""
-        with self._lock:
-            profile = profile_name(profile)
-            save_profile(profile_folder(profile), values, paths)
-            self.default_settings = copy.deepcopy(values)
-            self.name = profile
-            self.set_settings_path(profile)
-            self._storage_signature = self._signature()
-            if on_publish:
-                on_publish()
             if self._on_change:
                 self._on_change()

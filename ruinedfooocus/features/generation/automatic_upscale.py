@@ -73,16 +73,23 @@ def registered_upscalers():
     return result
 
 
+# Records of files that turned out to be no upscaler: every list of upscalers read all their
+# weights again.
+_NO_UPSCALER = set()
+
+
+def _record_file(manager, identity):
+    from ruinedfooocus.core.cache_contract import configured_cache_root, record_key
+
+    name = record_key("native-upscaler", identity) + ".json"
+    return configured_cache_root(manager) / "upscaler-metadata" / name
+
+
 def native_metadata(name, manager=None):
     metadata = registered_upscalers().get(name)
     if metadata is not None:
         return dict(metadata)
-    from ruinedfooocus.core.cache_contract import (
-        configured_cache_root,
-        file_identity,
-        read_record,
-        record_key,
-    )
+    from ruinedfooocus.core.cache_contract import file_identity, read_record
 
     manager = manager or getattr(sys.modules.get("ruinedfooocus.app.state"), "path_manager", None)
     if manager is None:
@@ -94,17 +101,15 @@ def native_metadata(name, manager=None):
     if path is None:
         return None
     identity = file_identity(path)
-    cache = (
-        configured_cache_root(manager)
-        / "upscaler-metadata"
-        / (record_key("native-upscaler", identity) + ".json")
-    )
+    cache = _record_file(manager, identity)
     value = read_record(cache, "native-upscaler", identity)
-    if value is None and path.suffix.lower() == ".safetensors":
+    if value is None and path.suffix.lower() == ".safetensors" and cache not in _NO_UPSCALER:
         # A file the user added (Autodetect, by hand) that RF never ran: read its
         # weights once on the CPU, as the native loader would, so Hires Fix and
         # Automatic Upscale can offer it. Pickled .pth files wait for a first run.
         value = _inspect_safetensors(path, manager)
+        if value is None:
+            _NO_UPSCALER.add(cache)
     if (
         not isinstance(value, dict)
         or type(value.get("native_scale")) is not int
@@ -124,29 +129,18 @@ def _inspect_safetensors(path, manager):
         return None
     if not isinstance(model, ImageModelDescriptor):
         return None
-    remember_native_metadata(path, model, manager)
-    return {
-        "native_scale": int(model.scale),
-        "input_channels": int(model.input_channels),
-        "output_channels": int(model.output_channels),
-        "source": "native model inspection",
-    }
+    return remember_native_metadata(path, model, manager)
 
 
 def remember_native_metadata(path, model, manager):
     """Publish descriptor facts only after the native loader has inspected weights."""
-    from ruinedfooocus.core.cache_contract import (
-        configured_cache_root,
-        file_identity,
-        record_key,
-        write_record,
-    )
+    from ruinedfooocus.core.cache_contract import file_identity, write_record
 
     if any(
         type(getattr(model, key, None)) is not int
         for key in ("scale", "input_channels", "output_channels")
     ):
-        return
+        return None
     identity = file_identity(path)
     value = dict(
         native_scale=int(model.scale),
@@ -154,12 +148,8 @@ def remember_native_metadata(path, model, manager):
         output_channels=int(model.output_channels),
         source="native model inspection",
     )
-    cache = (
-        configured_cache_root(manager)
-        / "upscaler-metadata"
-        / (record_key("native-upscaler", identity) + ".json")
-    )
-    write_record(cache, "native-upscaler", identity, value)
+    write_record(_record_file(manager, identity), "native-upscaler", identity, value)
+    return value
 
 
 def choices(factor=None, *, advanced=True):

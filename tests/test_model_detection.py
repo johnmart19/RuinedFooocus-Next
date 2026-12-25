@@ -1,5 +1,6 @@
 """What RF says each model file is: moves, hidden copies, chat helpers, LoRA families."""
 
+import errno
 import json
 import os
 import struct
@@ -62,6 +63,27 @@ class MoveTests(unittest.TestCase):
             file_moves.move(self.target, self.source)
         self.assertTrue(self.target.is_file())
         self.assertFalse(self.source.exists())
+
+    def test_a_finished_file_never_takes_the_place_of_another(self):
+        def exfat(source, target):  # Such a drive has no hard links; Linux says EPERM.
+            raise PermissionError(errno.EPERM, "Operation not permitted")
+
+        for system, link in (("nt", None), ("posix", os.link), ("posix", exfat)):
+            with (
+                self.subTest(system=system, link=link),
+                patch.object(file_moves.os, "name", system),
+                patch.object(file_moves.os, "link", link),
+            ):
+                file_moves.publish(self.source, self.target)
+                self.assertEqual(os.listdir(self.folder), ["b.safetensors"])
+                with open(self.source, "wb") as other:
+                    other.write(b"other")
+                with self.assertRaises(FileExistsError):
+                    file_moves.publish(self.source, self.target)
+                with open(self.target, "rb") as kept:
+                    self.assertEqual(kept.read(), b"weights")
+                os.remove(self.source)
+                os.rename(self.target, self.source)
 
 
 class LibraryFileTests(unittest.TestCase):

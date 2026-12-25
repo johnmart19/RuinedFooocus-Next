@@ -1,13 +1,13 @@
-from ruinedfooocus.core.paths import data_path
-
 """Saved native compute options, applied before backend initialization."""
+
+import os
+
+from ruinedfooocus.core.paths import data_path
 from ruinedfooocus.core.settings_schema import (
     COMPUTE_CHOICES,
     COMPUTE_MEMORY_FIELDS,
     validate_known,
 )
-import os
-
 
 CHOICES = COMPUTE_CHOICES
 ADVANCED_CONTROLS = (

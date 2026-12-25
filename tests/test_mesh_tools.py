@@ -111,6 +111,18 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(_inputs(single, "tool")["width"], 776)
         self.assertEqual(_inputs(single, "tool")["mode"], "solid")
 
+    def test_rendered_views_leave_no_files_in_the_cache(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as folder:
+            views = [Path(folder) / f"{index}.png" for index in range(4)]
+            for index, path in enumerate(views):
+                Image.new("RGB", (8, 8), (index * 60, 0, 0)).save(path)
+            sheet = mt._stitch(views)
+            self.assertEqual(list(Path(folder).iterdir()), [])
+        self.assertEqual(sheet.size, (16, 16))
+        self.assertEqual(sheet.getpixel((12, 12)), (180, 0, 0))
+
     def test_small_studio_passes_supersample_then_return_the_requested_size(self):
         for shading in ("normal", "depth"):
             graph, _ = mt.graph("render", "m", {"view": "front", "size": 512, "shading": shading})

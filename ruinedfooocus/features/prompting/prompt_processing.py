@@ -46,6 +46,40 @@ def without_separator(before, after):
     return before, after
 
 
+# What __onebutton...__ writes: the first name that begins the wildcard counts.
+_ONE_BUTTON = (
+    ("onebuttonprompt", {"imagetype": "all"}),
+    ("onebuttonsubject", {}),
+    ("onebuttonhumanoid", {"forcesubject": "human - all"}),
+    ("onebuttonmale", {"forcesubject": "human - all", "gender": "male"}),
+    ("onebuttonfemale", {"forcesubject": "human - all", "gender": "female"}),
+    ("onebuttonanimal", {"forcesubject": "animal - all"}),
+    ("onebuttonobject", {"forcesubject": "object"}),
+    ("onebuttonlandscape", {"forcesubject": "landscape - all"}),
+    ("onebuttonconcept", {"forcesubject": "concept - all"}),
+    (
+        "onebutton1girl",
+        {"forcesubject": "human - all", "gender": "female", "base_model": "Anime Model"},
+    ),
+    (
+        "onebutton1boy",
+        {"forcesubject": "human - all", "gender": "male", "base_model": "Anime Model"},
+    ),
+    ("onebuttonfurry", {"forcesubject": "animal - all", "base_model": "Anime Model"}),
+)
+
+
+def _one_button(name, subject):
+    """A random text for a __onebutton...__ wildcard, about ``subject`` when one is given."""
+    options = {"insanitylevel": 5, "advancedprompting": False, "base_model": "SDXL"}
+    if name.startswith("onebuttonartist"):
+        return build_dynamic_prompt(**options, onlyartists=True, artists=subject or "all")
+    own = next((own for start, own in _ONE_BUTTON if name.startswith(start)), {"insanitylevel": 3})
+    return build_dynamic_prompt(
+        **{**options, "imagetype": "subject only mode", "givensubject": subject, **own}
+    )
+
+
 def process_wildcards(wildcard_text, directory=None, *, _stack=()):
     from ruinedfooocus.features.prompting.wildcards import wildcard_files, wildcard_choices
 
@@ -85,137 +119,8 @@ def process_wildcards(wildcard_text, directory=None, *, _stack=()):
 
         # Some one button prompt specials
         if placeholder.startswith("onebutton"):
-            subjectoverride = ""
-            placeholdersplit = placeholder.split(":", 1)
-            if len(placeholdersplit) > 1:
-                subjectoverride = placeholdersplit[1]
-
-            if placeholder.startswith("onebuttonprompt"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    givensubject=subjectoverride,
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
-            elif placeholder.startswith("onebuttonsubject"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
-            elif placeholder.startswith("onebuttonhumanoid"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    forcesubject="human - all",
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
-            elif placeholder.startswith("onebuttonmale"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    forcesubject="human - all",
-                    gender="male",
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
-            elif placeholder.startswith("onebuttonfemale"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    forcesubject="human - all",
-                    gender="female",
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
-            elif placeholder.startswith("onebuttonanimal"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    forcesubject="animal - all",
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
-            elif placeholder.startswith("onebuttonobject"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    forcesubject="object",
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
-            elif placeholder.startswith("onebuttonlandscape"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    forcesubject="landscape - all",
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
-            elif placeholder.startswith("onebuttonconcept"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    forcesubject="concept - all",
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
-            elif placeholder.startswith("onebuttonartist"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    onlyartists=True,
-                    artists=subjectoverride or "all",
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
-            elif placeholder.startswith("onebutton1girl"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    forcesubject="human - all",
-                    gender="female",
-                    advancedprompting=False,
-                    base_model="Anime Model",
-                )
-            elif placeholder.startswith("onebutton1boy"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    forcesubject="human - all",
-                    gender="male",
-                    advancedprompting=False,
-                    base_model="Anime Model",
-                )
-            elif placeholder.startswith("onebuttonfurry"):
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=5,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    forcesubject="animal - all",
-                    advancedprompting=False,
-                    base_model="Anime Model",
-                )
-            # failover
-            else:
-                random_choice = build_dynamic_prompt(
-                    insanitylevel=3,
-                    imagetype="subject only mode",
-                    givensubject=subjectoverride,
-                    advancedprompting=False,
-                    base_model="SDXL",
-                )
+            name, _, subject = placeholder.partition(":")
+            random_choice = _one_button(name, subject)
 
         # Regular wildcards
         else:

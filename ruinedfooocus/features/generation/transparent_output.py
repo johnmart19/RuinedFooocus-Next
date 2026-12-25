@@ -78,10 +78,7 @@ def cut_out(owner, images, data, manager, check_cancelled, report=None):
             else:
                 # Arrays, as the pipelines return them: the worker reads their shape.
                 results.append(np.asarray(cut).copy())
-    except Exception as error:
-        # Stop is an exception too; it must end the run, not keep the image.
-        if type(error).__name__ == "InterruptProcessingException":
-            raise
+    except Exception as error:  # Not Stop: ComfyUI's interrupt is no Exception.
         logging.warning("Transparent background was not applied: %s", error)
         if report is not None:
             report("The background was not removed: " + " ".join(str(error).split())[:200])

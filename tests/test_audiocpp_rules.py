@@ -62,6 +62,41 @@ class RuleTestCase(unittest.TestCase):
         return {option["name"]: option for option in settings["options"]}
 
 
+class PackageTests(RuleTestCase):
+    def test_a_sanotts_voice_is_asked_for_its_own_language_only(self):
+        for package, code in (("sanotts_de_orig", "de"), ("sanotts_heart_nano_orig", "en")):
+            spec = _spec("sanotts", ["tts"], [], ["en", "vi", "de"], package=package)
+            option = self.options(spec, "tts")["language"]
+            self.assertEqual((option["choices"], option["default"]), ([code], code))
+
+    def test_greek_pockettts_has_no_default_voice(self):
+        spec = _spec("pocket_tts", ["tts", "clone"], package="pocket_tts_greek_q8_0")
+        self.assertEqual(models.package_tasks(spec, spec["packages"][0]), ["clone"])
+
+    def test_a_model_downloaded_again_is_converted_again(self):
+        spec = _spec("vibeasr", ["asr"])
+        self.specs = [spec]
+        package = spec["packages"][0]
+        weights = models.package_files(package)[0]
+        build = models.models_root() / "build"
+        tool = build / "tools" / "gguf" / "vibeasr_convert.py"
+        tool.parent.mkdir(parents=True)
+        tool.touch()
+        done = SimpleNamespace(returncode=0, stdout="", stderr="")
+        with (
+            patch.object(runtime, "installed", return_value={"directory": str(build)}),
+            patch("subprocess.run", return_value=done) as run,
+        ):
+            for expected in (2, 4):  # --check and --in-place, for each download.
+                weights.parent.mkdir(exist_ok=True)
+                weights.write_bytes(b"gguf")
+                for _ in range(2):
+                    models.convert_downloaded(package["id"], report=lambda _text: None)
+                self.assertEqual(run.call_count, expected)
+                models.remove(package["id"])
+                self.assertFalse(weights.parent.exists())
+
+
 class LanguageRuleTests(RuleTestCase):
     def test_a_model_that_needs_the_language_sends_the_one_the_page_shows(self):
         spec = _spec("crisperwhisper", ["asr"], [{**LANGUAGE, "default": "en"}], ["en", "ru"])

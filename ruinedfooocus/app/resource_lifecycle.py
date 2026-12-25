@@ -15,145 +15,6 @@ _CURRENT = ContextVar("rf_current_job", default=None)
 _REQUEST_OWNER = ContextVar("rf_request_owner", default=None)
 
 
-@dataclass
-class UIRequest:
-    owner: tuple
-    channel: str
-    version: int
-    cancelled: threading.Event = field(default_factory=threading.Event)
-    started: bool = False
-    finished: bool = False
-    preparation: object = None
-    source: object = None
-    reason: str | None = None
-
-
-class LatestUIRequests:
-    """Per-owner latest-input fencing, independent of the serial compute domain."""
-
-    def __init__(self, capacity=256):
-        self.capacity = capacity
-        self._lock = threading.RLock()
-        self._requests = OrderedDict()
-
-    @staticmethod
-    def _cancel(request):
-        request.cancelled.set()
-        if request.preparation is not None:
-            request.preparation.cancel()
-
-    def begin(self, owner, channel, version):
-        if owner is None:
-            raise ValueError("A UI request needs an authenticated session owner")
-        if type(version) is not int or not 0 < version < 2**53:
-            raise ValueError("Invalid UI request version")
-        key = (owner, channel)
-        with self._lock:
-            previous = self._requests.get(key)
-            request = UIRequest(owner, channel, version)
-            if previous is not None and version <= previous.version:
-                request.cancelled.set()
-                return request
-            if previous is None and len(self._requests) >= self.capacity:
-                # A cancelled request can never publish, so it frees a slot like a
-                # finished one; its browser tab may be gone and never finish it.
-                expired = next(
-                    (
-                        key
-                        for key, value in self._requests.items()
-                        if value.finished or value.cancelled.is_set()
-                    ),
-                    None,
-                )
-                if expired is None:
-                    raise RuntimeError("UI preparation queue is full; retry later")
-                self._requests.pop(expired)
-            if previous is not None:
-                self._cancel(previous)
-            self._requests[key] = request
-            self._requests.move_to_end(key)
-            return request
-
-    def current(self, request):
-        with self._lock:
-            return (
-                not request.cancelled.is_set()
-                and self._requests.get((request.owner, request.channel)) is request
-            )
-
-    def get(self, owner, channel, version, *, start=False):
-        with self._lock:
-            request = self._requests.get((owner, channel))
-            if request is None or request.version != version or not self.current(request):
-                raise CancelledError("A newer UI request replaced this result")
-            if start:
-                if request.started:
-                    raise CancelledError("This UI request is already being prepared")
-                request.started = True
-            return request
-
-    def attach(self, request, future):
-        """Return a superseded waiting preparation's bounded slot promptly."""
-        with self._lock:
-            if not self.current(request):
-                future.cancel()
-                raise CancelledError("A newer UI request replaced this work")
-            request.preparation = future
-        return future
-
-    def publish(self, request, function):
-        """Check and publish/commit under the same lock as invalidation."""
-        with self._lock:
-            if not self.current(request):
-                raise CancelledError("A newer UI request replaced this result")
-            return function()
-
-    def cancel(self, owner, channel):
-        with self._lock:
-            request = self._requests.get((owner, channel))
-            if request is None:
-                return False
-            self._cancel(request)
-            return True
-
-    def stop(self, owner, channel_prefix):
-        """A user's Stop before a job exists: cancel that tab's unfinished requests."""
-        with self._lock:
-            matching = [
-                request
-                for (request_owner, channel), request in self._requests.items()
-                if request_owner == owner
-                and channel.startswith(channel_prefix)
-                and not request.finished
-                and not request.cancelled.is_set()
-            ]
-            for request in matching:
-                request.reason = "stopped"
-                self._cancel(request)
-            return len(matching)
-
-    def cancel_owner(self, prefix):
-        """Invalidate all tabs/channels for the server-authenticated login prefix."""
-        with self._lock:
-            matching = [
-                request
-                for request in self._requests.values()
-                if request.owner[: len(prefix)] == prefix
-            ]
-            for request in matching:
-                self._cancel(request)
-                request.finished = True
-            return len(matching)
-
-    def finish(self, request):
-        with self._lock:
-            request.finished = True
-            request.preparation = None
-
-
-latest_ui_requests = LatestUIRequests()
-
-
 def current_job():
     return _CURRENT.get()
 
@@ -598,10 +459,6 @@ def _release_service(service):
         if service == "image":
             # audio.cpp jobs run in the image service; its server holds VRAM too.
             release_audio_runtime()
-    elif service == "rembg":
-        from ruinedfooocus.features.image_processing.auxiliary_resources import release_except
-
-        release_except()
 
 
 # Services a nested job must not release: their models were found to fit beside it.
@@ -643,7 +500,7 @@ def service_scope(service, state, *, item=None):
         if _RESIDENT is not None and _RESIDENT != service:
             from ruinedfooocus.features.image_processing.auxiliary_resources import release_except
 
-            release_except("rembg" if service == "rembg" else None)
+            release_except()
             if _RESIDENT not in _KEPT.get():
                 _release_service(_RESIDENT)
         _RESIDENT = service
@@ -676,7 +533,7 @@ def service_scope(service, state, *, item=None):
                         release_except,
                     )
 
-                    release_except("rembg" if previous_service == "rembg" else None)
+                    release_except()
                     _release_service(service)
                     _RESIDENT = previous_service
                 state["pipeline"] = previous_pipeline

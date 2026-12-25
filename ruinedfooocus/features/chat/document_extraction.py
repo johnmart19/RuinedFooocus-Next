@@ -109,7 +109,7 @@ def page_pictures(raw, numbers, words=(), *, small=False, check_cancelled=None):
     }
 
 
-def extract_document(raw, suffix, check_cancelled=None):
+def extract_document(raw, suffix):
     if (
         suffix not in DOCUMENT_SUFFIXES
         or not isinstance(raw, bytes)
@@ -126,7 +126,6 @@ def extract_document(raw, suffix, check_cancelled=None):
             raw,
             max_output=2 * MAX_DOCUMENT_TEXT + 1024 * 1024,
             deadline=deadline,
-            check_cancelled=check_cancelled,
         )
         if not isinstance(result, dict) or set(result) != {"text", "pages"}:
             raise ValueError("The document parser returned an invalid result.")

@@ -239,7 +239,7 @@ def huggingface_recommendations(repository, sha256, *, revision="", offline=Fals
     """
     if (
         not isinstance(repository, str)
-        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", repository)
+        or not re.fullmatch(_REPOSITORY, repository)
         or not isinstance(sha256, str)
         or not re.fullmatch(r"[a-fA-F0-9]{64}", sha256)
     ):
@@ -301,8 +301,6 @@ def huggingface_recommendations(repository, sha256, *, revision="", offline=Fals
 
 
 def civitai_metadata(endpoint):
-    import time
-
     for host in ("civitai.com", "civitai.red"):
         key = (host, endpoint)
         if time.monotonic() - _civitai_not_found.get(key, -float("inf")) < 300:

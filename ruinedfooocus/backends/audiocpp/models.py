@@ -239,7 +239,7 @@ EXTRA_TASKS = {
 # Speech that needs a voice: audio.cpp refuses these models' text to speech without a
 # reference clip ("requires reference voice audio"), found by running each one. They
 # are offered as Voice Cloning (the Editor, with a voice clip) instead; the markers
-# narrow it to the packages without built-in voices (PocketTTS's English has them).
+# narrow it to the packages without the family's default voice (PocketTTS: only English).
 TTS_NEEDS_VOICE = {
     "zipvoice": (),
     "sopro_tts": (),
@@ -247,7 +247,7 @@ TTS_NEEDS_VOICE = {
     "chatterbox": (),
     "xtts_v2": (),
     "vieneu_v3_turbo": (),
-    "pocket_tts": ("_french_", "_german_", "_italian_", "_portuguese_", "_spanish_"),
+    "pocket_tts": ("_french_", "_german_", "_italian_", "_portuguese_", "_spanish_", "_greek_"),
     "echo_tts": (),
     "index_tts2": (),
     "glm_tts": (),
@@ -280,8 +280,6 @@ TASK_INPUTS = {
     # MuLaCover covers a song ("requires reference audio or melody_file and
     # chord_file"): the source clip, with the style in the prompt.
     ("mulacover", "music"): dict(source="audio"),
-    # LFM D1 answers questions about a clip: the prompt gives yes/no questions, one a
-    # line (its questions JSON stays for choice, score and number questions).
     # LiveAvatar animates from a prompt as well as the speech ("requires a
     # non-empty prompt").
     ("liveavatar", "talking"): dict(text="prompt"),
@@ -295,6 +293,8 @@ TASK_INPUTS = {
             "everything else, and output audio of the same length."
         ),
     ),
+    # LFM D1 answers questions about a clip: the prompt gives yes/no questions, one a
+    # line (its questions JSON stays for choice, score and number questions).
     ("lfm_d1_omni", "classify"): dict(
         text="prompt",
         prompt_hint="One yes/no question about the clip per line, e.g. Does someone speak?",
@@ -363,7 +363,8 @@ PACKAGE_LANGUAGES = {
     "sanotts_amy": ("en",),
     "sanotts_hfc": ("en",),
     "sanotts_kristin": ("en",),
-    "sanotts_vi": ("vi",),
+    # The others are named by their language ("this sanoTTS voice supports language 'de' only").
+    **{f"sanotts_{code}_": (code,) for code in "vi id cs de es fr it pt ro ru tr ne hi".split()},
     # Kokoro Q8_0 has every language's voices but not Japanese's dictionary ("UniDic
     # resources are not bundled in this GGUF"); the others spoke correctly.
     "kokoro_82m_q8_0": ("en", "en-gb", "es", "fr-fr", "hi", "it", "pt-br", "zh"),
@@ -785,6 +786,14 @@ CONVERT_AFTER_DOWNLOAD = {"vibeasr": "vibeasr_convert.py"}
 _CONVERTED = ".rf-converted"
 
 
+def _converted_files(package) -> str:
+    """What the marker says of a package's files: a file downloaded again is another one."""
+    found = [
+        (path, path.stat()) for path in package_files(package) if path.suffix.lower() == ".gguf"
+    ]
+    return "".join(f"{path.name} {info.st_size} {info.st_mtime_ns}\n" for path, info in found)
+
+
 def convert_downloaded(package_id: str, report=print) -> None:
     """Run audio.cpp's converter on a package that needs it, once."""
     import subprocess
@@ -795,7 +804,7 @@ def convert_downloaded(package_id: str, report=print) -> None:
     if tool_name is None or not is_installed(package):
         return
     marker = package_directory(package) / _CONVERTED
-    if marker.is_file():
+    if marker.is_file() and marker.read_text(encoding="utf-8") == _converted_files(package):
         return
     directory = (runtime.installed() or {}).get("directory")
     tool = Path(directory or "") / "tools" / "gguf" / tool_name
@@ -821,7 +830,7 @@ def convert_downloaded(package_id: str, report=print) -> None:
             raise RuntimeError(
                 f"Converting {path.name} failed: {(done.stderr or done.stdout)[-300:]}"
             )
-    marker.write_text("converted\n", encoding="utf-8")
+    marker.write_text(_converted_files(package), encoding="utf-8")
 
 
 def companion_session(spec) -> dict:
@@ -1010,23 +1019,18 @@ def rf_task(spec, task: str) -> str:
     return task
 
 
-# Families that run only on the CPU with a given GPU backend, as audio.cpp's builds
-# stand: SheetSage2's encoder reserves one 4.1 GB buffer, above Vulkan's largest
-# single allocation, whatever its tiling options (on the CPU it runs).
-# VibeVoice-ASR BitNet's ternary I2_S and INT8 I8_S operations exist only on the CPU
-# ("Offline, CPU only" in audio.cpp's catalogue): "*" means every GPU backend.
 # Families the Vulkan build cannot run that audio.cpp's ROCm build runs on AMD GPUs
 # (RX 7900 XTX: AuK speaks instead of noise; Ditto, SoulX FlashHead and LiveAvatar
 # have IM2COL_3D and their buffers there; SheetSage2 runs on the GPU in 16 s instead
 # of 2.5 minutes on the CPU). LatentSync stays on Vulkan, which is faster for it.
 ROCM_FAMILIES = {"auk", "deformer", "ditto", "soulx_flashhead", "liveavatar", "sheetsage2"}
+# Families that run only on the CPU with a given GPU backend, as audio.cpp's builds
+# stand: SheetSage2's encoder reserves one 4.1 GB buffer, above Vulkan's largest
+# single allocation, whatever its tiling options (on the CPU it runs).
+# VibeVoice-ASR BitNet's ternary I2_S and INT8 I8_S operations exist only on the CPU
+# ("Offline, CPU only" in audio.cpp's catalogue): "*" means every GPU backend.
 # Chotu: "currently supports the CPU backend only".
 CPU_ON_BACKEND = {("sheetsage2", "vulkan"), ("vibeasr", "*"), ("chotu_tts", "*")}
-# Families a GPU backend lacks an operation for, with the reason shown: SoulX
-# FlashHead's LTX video VAE uses IM2COL_3D, which audio.cpp's Vulkan backend has
-# not got (on the CPU a five-second clip takes over ten minutes).
-# Request options a family needs on a GPU backend, unless the job sets them:
-# LatentSync's U-Net fits Vulkan only one frame at a time (4 crashed the server).
 # Request options a task needs unless the job sets them. AuK speaks the text only
 # with a voice description in "instruct"; without one it reads the text as its full
 # upstream instruction and returns noise (audio.cpp's AuK docs).
@@ -1050,7 +1054,11 @@ DURATION_FROM_SOURCE = {("stable_audio", "edit"): "duration_sec"}
 # as their full instruction: AuK's zero-shot cloning (the AuK cookbook, section 1.1).
 # With a voice description instead, AuK repeats the reference clip's words.
 PROMPT_TEMPLATES = {("auk", "clone"): 'Say the following with the same voice: "{text}"'}
+# Request options a family needs on a GPU backend, unless the job sets them:
+# LatentSync's U-Net fits Vulkan only one frame at a time (4 crashed the server).
 BACKEND_DEFAULTS = {("latentsync", "vulkan"): {"frames_per_chunk": 1}}
+# Families a GPU backend lacks an operation for, with the reason shown (on the CPU a
+# five-second clip of SoulX FlashHead takes over ten minutes).
 BACKEND_LIMITS = {
     # Every AuK output on Vulkan is clipped full-scale noise (RMS 32767): Q8 and F16
     # models, BF16 and Q8 Qwen, with or without guidance, audio.cpp's own example
@@ -1210,8 +1218,6 @@ def data_file_problem(path: Path, accept: str) -> str | None:
         except (UnicodeDecodeError, OSError):
             return "The file is not UTF-8 text."
         if suffix == ".json":
-            import json
-
             try:
                 json.loads(text)
             except ValueError:
@@ -1441,7 +1447,6 @@ def adapter_info(family: str, name: str) -> dict:
     SHA-256 of a tower descriptor's exact bytes (the id per-request switching
     uses); ``problem`` says why the loader would refuse it, or is None."""
     import hashlib
-    import json
 
     path = adapters_root(family) / name
     try:
@@ -1617,6 +1622,7 @@ def _estimated_vram_bytes(spec, package, spec_packages, sizes_by_id):
     return weight_bytes + companion + overhead
 
 
+@lru_cache(maxsize=1)
 def _verification() -> dict:
     """RF's record of which families it verified and how (resources)."""
     try:
@@ -1628,6 +1634,7 @@ def _verification() -> dict:
 
 
 def _gpu_total() -> int | None:
+    """The GPU's total memory as ComfyUI sees it, or None (CPU, or not loaded)."""
     try:
         import comfy.model_management as mm
 
@@ -1736,6 +1743,7 @@ def catalogue(category: str | None = None) -> list[dict]:
         suggested = ((spec.get("ui") or {}).get("recommended_package")) or next(
             (package["id"] for package in packages if package["default"]), None
         )
+        status, note = support(spec, packages, reason)
         rows.append(
             dict(
                 family=spec["family"],
@@ -1748,13 +1756,13 @@ def catalogue(category: str | None = None) -> list[dict]:
                 backends=[
                     tag
                     for tag in (spec.get("runtime") or {}).get("tags") or []
-                    if tag in ("cpu", "cuda", "vulkan", "metal", "rocm", "hip")
+                    if tag in ("cpu", "cuda", "vulkan", "rocm", "hip")
                 ],
                 adapters=bool(adapter_slots(spec)),
                 limitation=reason or _note(spec),
                 recommended=suggested if suggested in ids else None,
-                support=support(spec, packages, reason)[0],
-                support_note=support(spec, packages, reason)[1],
+                support=status,
+                support_note=note,
                 verified=verified(spec),
                 runs_on=runs_on(spec),
                 packages=packages,
@@ -2923,6 +2931,8 @@ def remove(package_id: str):
         for path in package_files(package):
             if path.resolve() not in shared:
                 path.unlink(missing_ok=True)
+        if spec["family"] in CONVERT_AFTER_DOWNLOAD and not is_installed(package):
+            (package_directory(package) / _CONVERTED).unlink(missing_ok=True)
         # Drop folders the package left empty.
         for folder in sorted({path.parent for path in package_files(package)}, reverse=True):
             _drop_empty(folder)

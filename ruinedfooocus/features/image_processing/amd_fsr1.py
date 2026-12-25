@@ -30,7 +30,8 @@ THE SOFTWARE.
 """
 
 SOURCE = "AMD FSR 1 (EASU + RCAS), tensor port of ffx_fsr1.h from AMD FSR SDK 2.4.0"
-# EASU is designed for up to 2x per axis; larger targets take several passes.
+# EASU is designed for up to 2x per axis, and FSR 2 to 4 (up to 3x) look best there; larger
+# targets take several passes.
 MAX_PASS_SCALE = 2.0
 # RCAS sharpness is in stops of reduction: 0 is maximum sharpening.
 DEFAULT_SHARPNESS = 0.2
@@ -189,14 +190,14 @@ def rcas(pixels, sharpness=DEFAULT_SHARPNESS):
     return ((lobe * (b + d + h + f) + e) / (4 * lobe + 1)).clamp(0, 1)
 
 
-def pass_sizes(source, target):
+def pass_sizes(source, target, label="AMD FSR 1"):
     """Intermediate (width, height) steps of at most 2x per axis, ending at target."""
     import math
 
     (width, height), (target_width, target_height) = source, target
     if target_width < width or target_height < height:
         raise ValueError(
-            "AMD FSR 1 only enlarges. Choose a target at least as large as the source in "
+            f"{label} only enlarges. Choose a target at least as large as the source in "
             "both dimensions, or another interpolation."
         )
     passes = max(

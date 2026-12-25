@@ -147,7 +147,7 @@ class WorkflowTests(unittest.TestCase):
             with (
                 patch.object(ct, "template_kind", return_value="3d"),
                 patch.object(ct, "_input_loaders", return_value=["LoadImage"] * 4),
-                patch.object(ct, "takes_views", return_value=multi_view),
+                patch.object(ct, "_shape", return_value={"views": multi_view}),
             ):
                 specs = ct.media_loader_specs("four_sides")
             self.assertEqual(specs and specs["images"], images)

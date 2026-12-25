@@ -55,6 +55,19 @@ class LoraFitTests(unittest.TestCase):
             self.assertEqual(lora_compat.fit(self.model, lora), lora_compat.FITS)
             self.assertEqual(lora_compat.fit(anima, lora), lora_compat.FITS)
 
+    def test_an_adapter_kept_in_several_parts_fits_too(self):
+        for name, parts in (
+            ("lokr", ("lokr_w1", "lokr_w2_a", "lokr_w2_b", "alpha")),
+            ("loha", ("hada_w1_a", "hada_w1_b", "hada_w2_a", "hada_w2_b", "hada_t1", "hada_t2")),
+            ("glora", ("a1.weight", "a2.weight", "b1.weight", "b2.weight")),
+            ("oft", ("oft_blocks", "rescale")),
+        ):
+            lora = _write(
+                self.tmp / f"{name}.safetensors",
+                [f"lora_unet_blocks_{i}_attn_qkv.{part}" for i in range(4) for part in parts],
+            )
+            self.assertEqual(lora_compat.fit(self.model, lora), lora_compat.FITS, name)
+
     def test_a_lora_for_other_layers_does_not(self):
         lora = _write(
             self.tmp / "other.safetensors",

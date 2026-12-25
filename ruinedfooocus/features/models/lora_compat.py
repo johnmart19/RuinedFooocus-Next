@@ -21,9 +21,12 @@ FITS, NO, UNKNOWN = "fits", "no", "unknown"
 THRESHOLD = 0.5
 
 _SUFFIX = re.compile(
-    r"\.(lora_up|lora_down|lora_A|lora_B|lora\.up|lora\.down|lora_mid|alpha|diff|diff_b|"
-    r"dora_scale|hada_w1_a|hada_w1_b|hada_w2_a|hada_w2_b|lokr_w1|lokr_w2|on_input|"
-    r"reshape_weight|weight|bias|set_weight)(\.default)?(\.weight)?$"
+    # Every part ComfyUI's comfy/weight_adapter reads: a part left on counts as a layer of
+    # its own, and a LoKr stored in several parts was called unfitting for its own model.
+    r"\.(lora_up|lora_down|lora_A|lora_B|lora\.up|lora\.down|lora_linear_layer\.up|"
+    r"lora_linear_layer\.down|lora_mid|alpha|diff|diff_b|dora_scale|hada_w[12]_[ab]|hada_t[12]|"
+    r"lokr_w[12](_[ab])?|lokr_t2|[ab][12](?=\.weight$)|oft_blocks|rescale|w_norm|b_norm|"
+    r"on_input|reshape_weight|weight|bias|set_weight)(\.default)?(\.weight)?$"
 )
 _TEXT_ENCODER = ("lora_te", "text_encoders.", "te_", "text_encoder", "te1_", "te2_")
 _PREFIXES = (
@@ -160,5 +163,7 @@ def fit(checkpoint_path, lora_path, *, checkpoint_class=None, lora_metadata=None
             pass
     family = lora_family(lora_path, lora_metadata)
     if family and checkpoint_class:
-        return FITS if family == checkpoint_class else NO
+        from ruinedfooocus.features.models.popular_models import made_for
+
+        return FITS if made_for(family, checkpoint_class) else NO
     return UNKNOWN

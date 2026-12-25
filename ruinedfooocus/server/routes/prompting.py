@@ -206,21 +206,15 @@ def rewrite_prompt(payload: RewriteRequest):
 @router.post("/qwen-rewrite", dependencies=[Depends(require_owner_mode)])
 def qwen_rewrite(payload: QwenRewriteRequest):
     """Rewrite for Qwen Image 2.1 (the first use downloads its 9.47 GB rewriter)."""
-    from PIL import Image
-
     from ruinedfooocus.features.prompting.qwen_image21_enhancement import (
         reference_images,
         rewrite_prompt,
     )
 
+    from ruinedfooocus.server.routes.generation import _load_pil
+
+    images = [_load_pil(path) for path in payload.image_paths]
     try:
-        images = []
-        for raw in payload.image_paths:
-            path = Path(raw).expanduser().resolve()
-            if not path.is_file():
-                raise ValueError(f"Reference image not found: {path.name}")
-            with Image.open(path) as image:
-                images.append(image.copy())
         references = reference_images(images[0], images[1:]) if images else ()
         result = rewrite_prompt(payload.prompt, references, max_tokens=payload.max_tokens)
     except ValueError as error:

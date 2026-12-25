@@ -83,14 +83,3 @@ def prepare_reference(image, target_size, mode="preserve", *, multiple=16, prese
         pixels.movedim(-1, 1), (left, right, top, bottom), mode="replicate"
     ).movedim(1, -1)
     return pixels, plan
-
-
-def restore_reference_frame(pixels, plan):
-    if plan is None:
-        return pixels
-    if tuple(pixels.shape[1:3]) != (plan["canvas_height"], plan["canvas_width"]):
-        raise ValueError(
-            "Decoded image does not match its reference canvas; refusing to stretch it."
-        )
-    top, left = plan["top"], plan["left"]
-    return pixels[:, top : top + plan["height"], left : left + plan["width"], :]

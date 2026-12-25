@@ -1,7 +1,5 @@
 """Small operation dispatcher for generation-independent still-image utilities."""
 
-from copy import deepcopy
-
 from ruinedfooocus.features.image_processing import (
     depth_utilities,
     image_filters,
@@ -147,24 +145,3 @@ def process(owner, data, manager, check_cancelled):
 
 def output_metadata(data):
     return _handler(kind_from(data)).output_metadata(data)
-
-
-def replay_values(data):
-    resets = {
-        **deepcopy(image_filters.DEFAULTS),
-        **deepcopy(image_shaders.DEFAULTS),
-        **depth_utilities.REPLAY_RESETS,
-        **deepcopy(wevisone.DEFAULTS),
-        "wevisone_model": None,
-        **deepcopy(ADJUSTMENT_DEFAULTS),
-        **dict.fromkeys(ADJUSTMENT_IMAGES),
-    }
-    kind = kind_from(data)
-    result = {**resets, **_handler(kind).replay_values(data)}
-    if kind in ADJUSTMENT_KINDS:
-        result.update(
-            cn_selection=ADJUSTMENT_LABEL, cn_type=kind.capitalize(), _native_main_source=None
-        )
-        result.pop("prompt", None)
-        result.pop("negative", None)
-    return result

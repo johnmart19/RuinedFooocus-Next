@@ -344,7 +344,6 @@ class PrivateResponses:
         from ruinedfooocus.app.resource_lifecycle import (
             _REQUEST_OWNER,
             registry,
-            latest_ui_requests,
         )
         from ruinedfooocus.core.translation_manager import (
             _REQUEST_LOCALE,
@@ -389,7 +388,6 @@ class PrivateResponses:
                     and message.get("status", 500) < 400
                 ):
                     registry.cancel_owner(owner)
-                    latest_ui_requests.cancel_owner(owner)
             await send(message)
 
         try:

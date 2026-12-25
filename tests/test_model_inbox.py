@@ -98,21 +98,16 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(inbox._local_category(path), "upscale_models")
 
     def test_a_text_encoder_is_found_before_comfyuis_runtime_is_loaded(self):
-        # At startup only the passive detector can run; it must not be limited to
-        # the few types other callers review (Qwen3-VL 4B stayed in Autodetect).
+        # At startup only the passive detector can run (Qwen3-VL 4B stayed in Autodetect).
         path = self.write("te.safetensors", {"model.layers.0.mlp.up_proj.weight": (8, 4)})
         with (
-            patch(
-                "ruinedfooocus.features.models.component_candidates.classify_shapes",
-                return_value={},
-            ),
+            patch.dict("sys.modules", {"comfy.sd": None}),
             patch(
                 "ruinedfooocus.features.models.native_text_identity.passive_native_text_type",
                 return_value="QWEN3VL_4B",
-            ) as passive,
+            ),
         ):
             self.assertEqual(inbox._local_category(path), "text_encoders")
-        self.assertIsNone(passive.call_args.kwargs["allowed_types"])
 
     def test_an_rgba_layer_autoencoder_is_called_a_vae(self):
         path = self.write(

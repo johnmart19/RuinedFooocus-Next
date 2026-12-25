@@ -1,8 +1,10 @@
 """Image component inventory and explicit catalog downloads; no tensor runtime."""
 
+import json
 from pathlib import Path
 
 from ruinedfooocus.features.models.resource_defaults import resource_name
+from ruinedfooocus.core.model_cache import cache_file, relative_name
 from ruinedfooocus.core.model_folders import model_folders
 from ruinedfooocus.core.model_formats import image_vae_format_error, is_safetensors
 from ruinedfooocus.core.model_formats import NATIVE_TORCH_SUFFIXES
@@ -213,12 +215,18 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None, *, 
     verified_source = None
     if tensors is None and checkpoint.suffix.lower() in NATIVE_TORCH_SUFFIXES:
         from ruinedfooocus.features.models.model_identity import verified_native_source
-        import json
 
         cache_root = getattr(paths, "model_paths", {}).get("cache_path")
         if cache_root is not None:
             try:
-                cached = (Path(cache_root) / "checkpoints" / checkpoint.name).with_suffix(".json")
+                roots = [
+                    root
+                    for kind in ("checkpoints", "diffusion_models")
+                    for root in model_folders(paths.paths, kind, paths.get_abspath)
+                ]
+                cached = cache_file(
+                    Path(cache_root) / "checkpoints", relative_name(checkpoint, roots)
+                ).with_suffix(".json")
                 metadata = json.loads(cached.read_text(encoding="utf-8"))
                 verified_source = verified_native_source(checkpoint, metadata)
                 if verified_source is not None:
@@ -490,7 +498,9 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None, *, 
         inspected = (
             {"compatibility": "incompatible", "reason": format_error}
             if format_error
-            else inspect_local_component(key, found)
+            else inspect_local_component(
+                key, found, template_files[0]["name"] if template_files else None
+            )
             if found
             else {}
         )

@@ -739,7 +739,7 @@ def _size(data, controls, resolutions, replay, *, processing=False):
     )
 
 
-def _recipe(data, family, performance, replay, facts):
+def _recipe(data, replay):
     from ruinedfooocus.features.models.performance import MODEL_DEFAULT_SELECTIONS
 
     selected = data.get("performance_selection")
@@ -766,15 +766,12 @@ def _recipe(data, family, performance, replay, facts):
     ):
         if key in data:
             sampling[key] = data[key]
-    provenance = {"selection": selected}
-    if kind == "native-workflow-example":
-        provenance["template_example"] = (facts.get("family") or {}).get("example_recipe")
     return ImagePlanRecipe(
         "automatic" if automatic else "replay" if replay else "manual",
         kind,
         label,
         _json(sampling),
-        _json(provenance),
+        _json({"selection": selected}),
     )
 
 
@@ -957,7 +954,7 @@ def capture_effective_image_plan(
         if str(controls.get("type") or "").lower() in ("", "none")
         else str(controls["type"]).lower(),
         components,
-        _recipe(result, family, performance, replay, facts),
+        _recipe(result, replay),
         _size(result, controls, resolutions, replay),
         _json(facts),
         intent,

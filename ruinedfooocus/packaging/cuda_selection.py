@@ -229,11 +229,6 @@ def nvidia_devices():
             return (), driver
 
 
-def nvidia_info():
-    capabilities, driver = nvidia_devices()
-    return min(capabilities) if capabilities else None, driver
-
-
 def cuda_candidates(capability, driver_cuda=None):
     if capability < 5:
         return []
@@ -271,7 +266,7 @@ def validate_cuda_runtime(runtime, nightly=False):
         )
 
 
-def select_cuda(gpus):
+def select_cuda():
     capabilities, driver = nvidia_devices()
     if not capabilities or any(capability == 0 for capability in capabilities):
         raise RuntimeError(

@@ -58,6 +58,28 @@ class CheckpointConvertRouteTests(unittest.TestCase):
         self.assertEqual(record["baseModel"], "SDXL 1.0")
         self.assertEqual(self.updated, [True])
 
+    def test_a_copy_in_a_subfolder_keeps_its_record(self):
+        from ruinedfooocus.core.model_cache import model_cache_file
+
+        inner = self.folder / "sub"
+        inner.mkdir()
+        source = inner / "tiny.safetensors"
+        source.write_bytes(self.source.read_bytes())
+        record = model_cache_file(self.models, "checkpoints", source, source=source)
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.with_suffix(".json").write_text(json.dumps({"baseModel": "Pony"}))
+        self.models.get_file = lambda kind, name: source
+        reply = self.convert("sub/tiny.safetensors", "fp16")
+        self.assertEqual(reply.status_code, 200, reply.text)
+        copy = inner / "tiny.fp16.safetensors"
+        kept = model_cache_file(self.models, "checkpoints", copy, source=copy)
+        saved = json.loads(kept.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["baseModel"], "Pony")
+
+    def test_an_unknown_type_makes_no_copy(self):
+        self.assertEqual(self.convert("tiny.safetensors", "int4").status_code, 400)
+        self.assertEqual(list(self.folder.iterdir()), [self.source])
+
     def test_no_copy_reports_why(self):
         self.convert("tiny.safetensors", "fp16")
         reduced = self.folder / "tiny.fp16.safetensors"

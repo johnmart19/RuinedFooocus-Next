@@ -260,7 +260,7 @@ def verified_sampling_profile(source):
     return {}
 
 
-def _refresh_sampling_source(path, *, offline=None, force=False, cache_dir=None):
+def _refresh_sampling_source(path, *, offline=None, cache_dir=None):
     """Explicit import/load preparation I/O; never call from generation/rendering.
 
     Registered identities and exact content found in a reviewed immutable variant
@@ -282,11 +282,7 @@ def _refresh_sampling_source(path, *, offline=None, force=False, cache_dir=None)
         in ("reviewed", "reviewed_update", "reviewed_variant", "source_unverified")
         else 300
     )
-    if (
-        cached
-        and not force
-        and (offline or (type(checked) in (int, float) and 0 <= time.time() - checked < ttl))
-    ):
+    if cached and type(checked) in (int, float) and 0 <= time.time() - checked < ttl:
         return cached
     signature = file_signature(path)
     try:
@@ -403,7 +399,7 @@ def _refresh_sampling_source(path, *, offline=None, force=False, cache_dir=None)
     return value
 
 
-def refresh_sampling_source(path, *, offline=None, force=False, cache_dir=None):
+def refresh_sampling_source(path, *, offline=None, cache_dir=None):
     """Serialize one cache identity using the existing artifact lease service.
 
     The exclusive lease is on metadata, not the active model's weight file.
@@ -413,7 +409,7 @@ def refresh_sampling_source(path, *, offline=None, force=False, cache_dir=None):
     from ruinedfooocus.core.preparation import preparation_service
 
     with preparation_service.artifact_lease(_cache_file(path, cache_dir), write=True):
-        return _refresh_sampling_source(path, offline=offline, force=force, cache_dir=cache_dir)
+        return _refresh_sampling_source(path, offline=offline, cache_dir=cache_dir)
 
 
 def prepare_sampling_source(path, **options):

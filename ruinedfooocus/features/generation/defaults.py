@@ -1,6 +1,6 @@
 """Save deliberate startup choices without storing uploads or generation state."""
 
-from ruinedfooocus.features.image_processing.depth_utilities import EXTRA_UTILITY_DEFAULTS
+from ruinedfooocus.features.image_processing.depth_utilities import FACE_OUTPUT_DEFAULTS
 from ruinedfooocus.features.image_editing import native_control_recipes
 from ruinedfooocus.features.image_editing import lora_hooks
 from ruinedfooocus.features.image_editing import krea_style
@@ -41,7 +41,7 @@ STARTUP_DEFAULTS = {
     **lora_hooks.DEFAULTS,
     **wevisone.DEFAULTS,
     **ADJUSTMENT_DEFAULTS,
-    **EXTRA_UTILITY_DEFAULTS,
+    **FACE_OUTPUT_DEFAULTS,
     "lora_1_model": "None",
     "lora_1_weight": 0.5,
     "lora_2_model": "None",

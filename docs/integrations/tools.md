@@ -11,7 +11,7 @@ file from WSL does not qualify the other checkout or its model runtime.
 Run the app with `--backend-only` or the full server (`--api` enables OpenAI `/v1`
 routes). The Python helper in `tools/api_examples.py` sends HTTP requests directly
 to `/api/v1/gallery`, `/api/v1/chat/completions`, and `/v1/images/generations`
-with optional `RF_SESSION_TOKEN` / `RF_API_KEY` header authentication (`X-RF-Token`):
+with `RF_SESSION_TOKEN` as the `X-RF-Token` header or `RF_API_KEY` as a Bearer token:
 
 ```powershell
 venv/Scripts/python.exe tools/api_examples.py search "all: mountains" --max-results 5 --base-url http://127.0.0.1:7860

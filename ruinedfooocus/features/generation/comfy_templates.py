@@ -5,13 +5,13 @@ its tensor header) and the class of each template's model file
 (`backends/comfy/template_classes.py`), so new ComfyUI models need no RF names. The
 template runs as ComfyUI ships it: RF fills in prompts, seed, size, sampling values
 and model files, adds LoRAs as standard LoRA nodes, and hands the graph to ComfyUI's
-executor. Requests the template path does not cover yet (image tools, inpainting,
-hires fix) keep the native pipeline.
+executor. A request no template can run is refused with the reason.
 """
 
+from concurrent.futures import TimeoutError  # Python 3.10 has another one of its own.
 from contextlib import contextmanager
 from dataclasses import replace
-from functools import lru_cache, cache
+from functools import cache, lru_cache, wraps
 import copy
 import json
 import logging
@@ -40,6 +40,36 @@ PROMPT_INPUTS = ("prompt", "positive_prompt", "text")
 # text encode -> KSampler -> VAE decode). A single-file checkpoint whose own class has
 # no official template (SD 1.5, SD 2.0, SSD-1B, ...) runs this graph.
 BASIC_GRAPH_CLASS = "SDXL"
+
+
+_failed = [0]
+
+
+def _could_not_tell():
+    """An answer given without a workflow being read. Before ComfyUI's nodes are there it is
+    no answer to keep (``_kept``): a video model stayed "not runnable" until a restart."""
+    if not workflow_runner.nodes_ready():
+        _failed[0] += 1
+
+
+def _kept(function):
+    """``functools.cache`` for answers read from the workflows, except those of a call in
+    which one could not be read yet."""
+    answers = {}
+
+    @wraps(function)
+    def answer(*args, **named):
+        key = (args, tuple(sorted(named.items())))
+        if key in answers:
+            return answers[key]
+        before = _failed[0]
+        value = function(*args, **named)
+        if _failed[0] == before:
+            answers[key] = value
+        return value
+
+    answer.cache_clear = answers.clear
+    return answer
 
 
 @lru_cache(maxsize=1)
@@ -81,10 +111,9 @@ def text_to_image(template_id):
         document = template_document(template_id)
     except (OSError, ValueError):
         return False
-    nodes = list(document.get("nodes", []))
-    for subgraph in document.get("definitions", {}).get("subgraphs", []):
-        nodes.extend(subgraph.get("nodes", []))
-    return not any(node.get("type") in ("LoadImage", "LoadImageMask") for node in nodes)
+    return not any(
+        node.get("type") in ("LoadImage", "LoadImageMask") for node in _doc_nodes(document)
+    )
 
 
 # Kinds of result Create runs, decided from ComfyUI save nodes (``wt.output_kind``).
@@ -226,15 +255,20 @@ def _frame_pair(prompt):
     return (sides["first"], sides["last"]) if set(sides) == {"first", "last"} else None
 
 
-@cache
+def _frame_loaders(template_id):
+    if template_kind(template_id) != "video":
+        return None
+    flow = workflow(template_id)
+    return _frame_pair(wt.prune(flow.prompt, result_outputs(flow.prompt, flow.outputs)))
+
+
+@_kept
 def frame_loaders(template_id):
     """``_frame_pair`` of a video template."""
     try:
-        if template_kind(template_id) != "video":
-            return None
-        flow = workflow(template_id)
-        return _frame_pair(wt.prune(flow.prompt, result_outputs(flow.prompt, flow.outputs)))
+        return _frame_loaders(template_id)
     except Exception:  # ComfyUI not loaded or a node missing: not runnable here.
+        _could_not_tell()
         return None
 
 
@@ -257,9 +291,9 @@ def _media_loader_specs(template_id):
     images = loaders.count("LoadImage")
     videos = loaders.count("LoadVideo")
     audios = loaders.count("LoadAudio")
-    if images > 1 and takes_views(template_id):
+    if images > 1 and _shape(template_id)["views"]:
         images = 1
-    end_image = images == 2 and frame_loaders(template_id) is not None
+    end_image = images == 2 and _frame_loaders(template_id) is not None
     if end_image:
         images = 1  # The start picture; the end picture is an input of its own.
     if images > 1 or videos > 1 or audios > 1:
@@ -281,7 +315,7 @@ def _media_loader_specs(template_id):
     }
 
 
-@cache
+@_kept
 def media_loader_specs(template_id):
     """Input requirements for a video, audio or 3D template Create can run, else None.
 
@@ -293,10 +327,11 @@ def media_loader_specs(template_id):
     try:
         return _media_loader_specs(template_id)
     except Exception:  # ComfyUI not loaded or a node missing: not runnable here.
+        _could_not_tell()
         return None
 
 
-@cache
+@_kept
 def media_inputs(template_id):
     """(kind, images, optional image) for a video, audio or 3D template Create can
     run, else None."""
@@ -306,7 +341,7 @@ def media_inputs(template_id):
     return specs["kind"], specs["images"], specs["optional_image"]
 
 
-@cache
+@_kept
 def edit_inputs(template_id):
     """What a workflow run as shipped takes and makes, for the Editor: the kind it
     makes and how many images, videos, audio clips and 3D models it loads; None when
@@ -315,6 +350,7 @@ def edit_inputs(template_id):
         loaders = _input_loaders(template_id)
         kind = template_kind(template_id)
     except Exception:  # ComfyUI not loaded or a node missing: not runnable here.
+        _could_not_tell()
         return None
     counts = {
         "images": loaders.count("LoadImage"),
@@ -327,7 +363,7 @@ def edit_inputs(template_id):
     return {"kind": kind, **counts}
 
 
-@lru_cache(maxsize=1024)
+@_kept
 def runs_here(template_id):
     """Whether a page of RF can run the workflow. Not one that needs several references for
     a video or two recordings: its files would be downloaded for nothing."""
@@ -375,6 +411,7 @@ def _loaded_files(template_id):
         files = _files_of(template_id)
         return None if files is None else set(files)
     except Exception:  # ComfyUI not loaded here: the caller counts the listed files.
+        _could_not_tell()
         return None
 
 
@@ -405,12 +442,8 @@ def _rank_template_models(include):
 @remembered("listed models")
 def _listed_models(template_id):
     """The model files a template names: (those of its main loaders, all of them)."""
-    document = template_document(template_id)
-    nodes = list(document.get("nodes", []))
-    for subgraph in document.get("definitions", {}).get("subgraphs", []):
-        nodes.extend(subgraph.get("nodes", []))
     loaded, listed = {}, {}
-    for node in nodes:
+    for node in _doc_nodes(template_document(template_id)):
         for model in node.get("properties", {}).get("models") or []:
             listed[model.get("name")] = True
             if node.get("type") in MODEL_LOADERS:
@@ -418,7 +451,7 @@ def _listed_models(template_id):
     return [list(loaded), list(listed)]
 
 
-@lru_cache(maxsize=1)
+@_kept
 def _file_kinds():
     """{model file name: what the most used workflow that ships it makes}."""
     index, best = template_index(), {}
@@ -427,6 +460,7 @@ def _file_kinds():
             item = _main_file(template_id)
             kind = template_kind(template_id)
         except Exception:
+            _could_not_tell()
             continue
         usage = int(entry.get("usage") or 0)
         if item and usage > best.get(item, (-1, ""))[0]:
@@ -442,7 +476,7 @@ def _main_file(template_id):
     return (model_file(template_document(template_id)) or {}).get("name")
 
 
-@lru_cache(maxsize=8)
+@_kept
 def _defaults(kind=None):
     """{model file name: template id} for the default models of templates that run
     from a prompt (text to image, text to video).
@@ -457,7 +491,7 @@ def _defaults(kind=None):
     )
 
 
-@lru_cache(maxsize=8)
+@_kept
 def _media_defaults(kind=None):
     """{model file name: template id} for runnable non-image templates that need input media."""
     return _rank_template_models(
@@ -879,6 +913,7 @@ def safe_template_kind(template_id):
     try:
         return template_kind(template_id)
     except Exception:
+        _could_not_tell()
         return "image"
 
 
@@ -891,6 +926,7 @@ def takes_views(template_id):
     try:
         return _shape(template_id)["views"]
     except Exception:
+        _could_not_tell()
         return False
 
 
@@ -939,12 +975,13 @@ def media_image(data):
 EDIT_KEY = "_comfy_edit_images"
 
 
-@cache
+@_kept
 def image_loaders(template_id):
     """The template's active LoadImage nodes in graph order (source first)."""
     try:
         return tuple(_image_loaders(template_id))
     except Exception:  # A template the converter cannot run has no usable inputs.
+        _could_not_tell()
         return ()
 
 
@@ -2375,7 +2412,7 @@ def mode_templates(model):
 WORKFLOW_KEY = "comfy_workflow"
 
 
-@lru_cache(maxsize=64)
+@_kept
 def _class_workflows(model_class, kind="image"):
     from ruinedfooocus.backends.comfy import template_classes
 
@@ -2387,6 +2424,7 @@ def _class_workflows(model_class, kind="image"):
             if kind != "image" and media_inputs(template_id) is None:
                 continue  # Needs a video or audio input RF does not fill yet.
         except Exception:  # Not runnable here (missing node, no result output).
+            _could_not_tell()
             continue
         entry = template_index().get(template_id, {})
         found.append(
@@ -2455,7 +2493,7 @@ def own_model(template_id, model_path) -> str | None:
     return own
 
 
-@lru_cache(maxsize=128)
+@_kept
 def class_samples_without_cfg(model_class) -> bool:
     """True when the class's ComfyUI text-to-image template samples through
     BasicGuider (no CFG), e.g. Flux 2 and Krea 2."""
@@ -2468,6 +2506,7 @@ def class_samples_without_cfg(model_class) -> bool:
         try:
             facts = _run_facts(template_id)
         except Exception:  # Not runnable here; try the class's next template.
+            _could_not_tell()
             continue
         if facts:
             return facts["without_cfg"]
@@ -2560,15 +2599,33 @@ def _loaded_supported_model(model_class):
     return None
 
 
+def _map_state():
+    """Part of what is remembered about a class: right after a ComfyUI update the class map is
+    an earlier one, which knows no templates of a new class."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    return template_classes.freshness()
+
+
+def forget_classes():
+    """The class map was built again: work out anew what was read from the earlier one."""
+    for known in (
+        *(basic_template, runs_here, _class_workflows, class_samples_without_cfg),
+        *(_class_template_docs, class_node_types, class_template_components),
+        _text_edit_workflows,
+    ):
+        known.cache_clear()
+
+
 def class_is_pixel_space(model_class) -> bool:
     try:
-        return _is_pixel_space(str(model_class or ""))
+        return _is_pixel_space(str(model_class or ""), _map_state())
     except ImportError:  # No ComfyUI: may be different once it is there.
         return False
 
 
 @remembered("pixel space")
-def _is_pixel_space(model_class):
+def _is_pixel_space(model_class, _map):
     for _tid, doc in _class_template_docs(model_class):
         for node in _doc_nodes(doc):
             if (
@@ -2588,13 +2645,13 @@ def _is_pixel_space(model_class):
 
 def class_shift_node(model_class) -> str | None:
     try:
-        return _shift_node(str(model_class or ""))
+        return _shift_node(str(model_class or ""), _map_state())
     except ImportError:
         return None
 
 
 @remembered("shift node")
-def _shift_node(model_class):
+def _shift_node(model_class, _map):
     nodes = class_node_types(model_class)
     if "ModelSamplingAuraFlow" in nodes:
         return "ModelSamplingAuraFlow"
@@ -2622,16 +2679,12 @@ def class_supports_native_edit(model_class) -> bool:
     return False
 
 
-def class_supports_multiple_refs(model_class) -> bool:
-    return class_supports_native_edit(model_class)
-
-
 _CLIP_LOADER_TYPES = frozenset(
     ("CLIPLoader", "DualCLIPLoader", "TripleCLIPLoader", "QuadrupleCLIPLoader")
 )
 
 
-@lru_cache(maxsize=128)
+@_kept
 def class_template_components(model_class, template_id=None) -> dict | None:
     """Text encoders and VAE declared by ``template_id`` (the model's own template),
     else by the primary ComfyUI template for `model_class`."""
@@ -3974,15 +4027,14 @@ def roles(flow):
 def template_roles(model, picked=""):
     """The inputs RF fills when Create runs this model's template, or None (native).
 
-    None when the image engine setting keeps the native pipeline or the model has no
-    official template. Otherwise a set such as {"positive", "negative", "seed",
+    None when the model has no template that can run. Otherwise a set such as {"positive", "negative", "seed",
     "width", "steps", "cfg"}: Create shows only the controls the template takes.
     """
     try:
         template = picked or template_for(model)
         facts = _run_facts(template) if template else None
         return frozenset(facts["roles"]) if facts else None
-    except Exception:  # No template data or ComfyUI not initialised: native controls.
+    except Exception:  # No template data or ComfyUI not initialised: every control stays.
         return None
 
 
@@ -4557,6 +4609,12 @@ OPTION_HELP = {
 }
 
 
+# The same texts under the names PLAIN_LABELS shows ("mask expand" -> "Grow the mask").
+_RENAMED_HELP = {
+    PLAIN_LABELS[key].lower(): text for key, text in OPTION_HELP.items() if key in PLAIN_LABELS
+}
+
+
 def _described(result):
     """Each option without its template's tooltip gets RF's description of it."""
     for option in result:
@@ -4564,8 +4622,9 @@ def _described(result):
             continue
         label = str(option.get("label") or option.get("name") or "")
         key = label.split(":")[-1].strip().lower()
+        key = re.sub(r"\s+\d+/\d+$", "", key)  # "Strength 1/2" -> "strength"
         key = re.sub(r"\s*\(.*\)$", "", key)  # "Steps (Turbo mode on)" -> "steps"
-        help_text = OPTION_HELP.get(key)
+        help_text = OPTION_HELP.get(key) or _RENAMED_HELP.get(key)
         if help_text:
             option["info"] = help_text
     return result
@@ -5350,7 +5409,7 @@ def _valid_choice(node, widget, value):
 
 
 # Key prefixes of a LoRA's text-encoder half (kohya te/te1/te2, diffusers, PEFT).
-_TEXT_ENCODER_LORA_PREFIXES = ("lora_te", "text_encoder", "lora_te1_", "lora_te2_", "te_")
+_TEXT_ENCODER_LORA_PREFIXES = ("lora_te", "text_encoder", "te_")
 
 
 def _clip_source(prompt):
@@ -5578,6 +5637,8 @@ def turbo_by_lora(template_id, loras, data):
 
 def tell_unfitting_loras(model_path, loras, data):
     """ComfyUI loads a LoRA of another model family without a word and it changes nothing."""
+    if not loras:
+        return
     import folder_paths
 
     from ruinedfooocus.core.translation_manager import localize
@@ -6281,7 +6342,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
     if not media and few_steps:
         _use_early_negative(prompt)
     if str(data.get("sampler_name") or "") == "lcm":
-        _use_lcm_noise(prompt, data, guidance)
+        _use_lcm_noise(prompt, guidance)
     if media and template_kind(template_id) == "video":
         _use_video_decode(prompt)
     elif guidance.get("vae_tiled"):
@@ -6540,7 +6601,7 @@ def _use_early_negative(prompt):
         inputs["model"] = [f"rf:early-cfg:{key}", 0]
 
 
-def _use_lcm_noise(prompt, data, values):
+def _use_lcm_noise(prompt, values):
     """LCM's noise settings through ComfyUI's SamplerLCM."""
     from ruinedfooocus.features.generation.image_sampling import lcm_options
 
@@ -6774,7 +6835,7 @@ def _use_alimama(prompt, source):
 
 
 def eligible(data):
-    """Why ``data`` needs the native pipeline, or None when a template can run it."""
+    """Why no template can run ``data``, or None when one may."""
     from ruinedfooocus.features.image_editing import controlnet
 
     kind = str(controlnet.get_settings(data).get("type") or "").strip()

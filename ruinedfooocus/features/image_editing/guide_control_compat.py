@@ -1,4 +1,4 @@
-"""Source-bound consumers for owned or explicitly declared geometry guides.
+"""The SDXL ControlNets that read an uploaded geometry guide of a declared convention.
 
 Planning may verify a selected file once through the existing SHA cache. A frozen
 request rechecks its signature and native header contract, never hashes weights
@@ -44,45 +44,36 @@ _SPEC_FIELDS = (
     "width",
     "height",
 )
-_DEPTH_CONVENTIONS = frozenset(
-    ("white-near", "white-near; invalid-black", "white-near; uncovered-native-far-fill")
-)
 
 
 def _spec_values(spec):
     values = tuple(getattr(spec, name, None) for name in _SPEC_FIELDS)
     kind, convention, projection, producer, source_id, guide_id, width, height = values
-    if producer not in ("depth-map", "explicit-upload") or not source_id or not guide_id:
-        raise ValueError("Choose an owned depth or normal guide with its original source.")
+    if producer != "explicit-upload":
+        raise ValueError("Upload the depth or normal guide with its original source.")
     if type(width) is not int or type(height) is not int or min(width, height) <= 0:
         raise ValueError("The guide must retain its exact positive source dimensions.")
     if projection != "perspective":
         raise ValueError(
             "This SDXL guide route requires a perspective map; panorama conditioning is unqualified."
         )
-    if producer == "explicit-upload":
-        if not all(
-            isinstance(identity, str)
-            and len(identity) == 64
-            and all(char in "0123456789abcdef" for char in identity)
-            for identity in (source_id, guide_id)
-        ):
-            raise ValueError(
-                "Capture uploaded source and guide pixels with their exact content hashes."
-            )
-        if (kind == "depth" and convention == "white-near") or (
-            kind == "normal"
-            and convention in ("native-opengl", "native-directx", "normalbae-scannet-camera")
-        ):
-            return values
+    if not all(
+        isinstance(identity, str)
+        and len(identity) == 64
+        and all(char in "0123456789abcdef" for char in identity)
+        for identity in (source_id, guide_id)
+    ):
         raise ValueError(
-            "Declare the uploaded map's supported depth or camera-normal convention explicitly."
+            "Capture uploaded source and guide pixels with their exact content hashes."
         )
-    if kind == "depth" and convention in _DEPTH_CONVENTIONS:
+    if (kind == "depth" and convention == "white-near") or (
+        kind == "normal"
+        and convention in ("native-opengl", "native-directx", "normalbae-scannet-camera")
+    ):
         return values
-    if kind == "normal":
-        raise ValueError("Upload a normal map with its declared camera convention.")
-    raise ValueError("The selected result has no supported white-near depth convention.")
+    raise ValueError(
+        "Declare the uploaded map's supported depth or camera-normal convention explicitly."
+    )
 
 
 def _resolved(manager, family, controls):
@@ -183,21 +174,12 @@ class GuideControlReceipt:
 
     def metadata(self):
         normal = self.spec_values[0] == "normal"
-        uploaded = self.spec_values[3] == "explicit-upload"
         conversion = (
-            (
-                "caller_declared_normalbae_passthrough"
-                if normal and not self.invert_channels
-                else "caller_declared_moge_axes_with_source_derived_framenet_conversion"
-                if normal
-                else "caller_declared_white_near_disparity"
-            )
-            if uploaded
-            else (
-                "inferred_from_pinned_moge_and_bae_dsine_shared_framenet_labels"
-                if normal
-                else "native_white_near_disparity"
-            )
+            "caller_declared_normalbae_passthrough"
+            if normal and not self.invert_channels
+            else "caller_declared_moge_axes_with_source_derived_framenet_conversion"
+            if normal
+            else "caller_declared_white_near_disparity"
         )
         return dict(
             family=self.family,
@@ -207,10 +189,8 @@ class GuideControlReceipt:
             source=self.source_label,
             guide=dict(zip(_SPEC_FIELDS, self.spec_values, strict=True)),
             semantic_convention="normalbae-scannet-camera" if normal else "white-near-disparity",
-            provenance="caller-declared-upload" if uploaded else "owned-producer-execution",
-            convention_qualification="caller-declared axes; content hashes bind pixels, not their geometric correctness"
-            if uploaded
-            else "source-qualified native producer convention",
+            provenance="caller-declared-upload",
+            convention_qualification="caller-declared axes; content hashes bind pixels, not their geometric correctness",
             invert_channels=list(self.invert_channels),
             conversion_evidence=conversion,
             preprocessing="none",

@@ -12,14 +12,7 @@ from PIL import Image
 def search_for_words(searchfor, prompt):
     searchfor = searchfor.lower()
     prompt = prompt.lower()
-    words = searchfor.split(",")
-    result = True
-    for word in words:
-        word = word.strip()
-        if word not in prompt:
-            result = False
-            break
-    return result
+    return all(word.strip() in prompt for word in searchfor.split(","))
 
 
 def _saved_prompt(file):

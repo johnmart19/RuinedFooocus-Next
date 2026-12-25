@@ -168,7 +168,8 @@ def _pdf_text(raw, pdfium):
 
 def _places(page, words, bitmap):
     """Where ``words`` stand on a page, as one box in the bitmap's pixels, or None. Names of
-    parts (R4706) come first; other words count when the page has them once or twice."""
+    parts (R4706) come first; other words count when the page has them once or twice. Their
+    box is as wide as the page: "value" stands in one column of a table, the answer in all."""
     text, position = page.get_textpage(), bitmap.get_posconv(page)
     names = [word for word in words if any(c.isdigit() or c == "_" for c in word)]
     for group, most in ((names, 6), ([word for word in words if word not in names], 2)):
@@ -183,6 +184,8 @@ def _places(page, words, bitmap):
                 boxes += [point for box in found for point in box]
         if boxes:
             across, down = zip(*boxes, strict=True)
+            if group is not names:
+                across = 0, bitmap.width
             return min(across), min(down), max(across), max(down)
     return None
 

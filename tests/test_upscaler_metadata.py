@@ -60,6 +60,16 @@ class UnrunUpscalerTests(unittest.TestCase):
         save_file({"x": torch.zeros(2, 2)}, str(self.folder / "my_4x.safetensors"))
         self.assertIsNone(automatic_upscale.native_metadata("my_4x.safetensors", self.manager))
 
+    def test_a_file_that_is_not_an_upscaler_is_read_once(self):
+        # Every list of upscalers read all its weights again.
+        save_file({"x": torch.zeros(2, 3)}, str(self.folder / "my_4x.safetensors"))
+        with patch("spandrel.ModelLoader") as loader:
+            loader.return_value.load_from_state_dict.side_effect = ValueError("unknown")
+            for _ in range(3):
+                self.assertNotIn("my_4x.safetensors", automatic_upscale.choices())
+                automatic_upscale.native_metadata("my_4x.safetensors", self.manager)
+        self.assertEqual(loader.call_count, 1)
+
     def test_a_pickled_upscaler_waits_for_its_first_run(self):
         (self.folder / "old.pth").write_bytes(b"not read")
         with patch.object(automatic_upscale, "_inspect_safetensors") as inspect:

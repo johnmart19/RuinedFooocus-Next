@@ -412,7 +412,7 @@ class UnpromotedRoleTests(unittest.TestCase):
             CUSTOM_PERFORMANCE="Own settings",
             MODEL_PERFORMANCE="Model Defaults",
             performance_options={},
-            control_options=lambda *a, **k: {},
+            get_perf_options=lambda *a, **k: {},
             model_recommendations=SimpleNamespace(details=lambda *a, **k: {}),
         )
         with patch.object(

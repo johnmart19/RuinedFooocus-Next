@@ -39,6 +39,7 @@ _NAME_KEYS = {
     "general.architecture",
     "general.name",
     "general.basename",
+    "general.size_label",
     "general.base_model.0.name",
 }
 
@@ -150,36 +151,32 @@ def _drafter_targets(path):
     return {target for target in targets if len(target) >= 4}
 
 
-def drafters_for(model, folders=()):
-    """Every drafter for a chat model, best first: [(path, spec type), ...]."""
+def drafters_for(model):
+    """Every drafter beside a chat model, best first: [(path, spec type), ...]."""
     model = Path(model)
-    roots = list(dict.fromkeys([model.parent, *(Path(folder) for folder in folders)]))
     names = _model_names(model)
     found = {}
-    for root in roots:
-        try:
-            files = sorted(root.glob("*.gguf"))
-        except OSError:
+    try:
+        files = sorted(model.parent.glob("*.gguf"))
+    except OSError:
+        return []
+    for path in files:
+        kind = spec_type(path) if path.name != model.name else None
+        if not kind:
             continue
-        for path in files:
-            if path.name == model.name:
-                continue
-            kind = spec_type(path)
-            if not kind:
-                continue
-            exact = path.name.lower().endswith("-" + model.name.lower())
-            if exact or names & _drafter_targets(path):
-                found[path.resolve()] = (0 if exact else 1, PREFERENCE.index(kind), kind)
+        exact = path.name.lower().endswith("-" + model.name.lower())
+        if exact or names & _drafter_targets(path):
+            found[path.resolve()] = (0 if exact else 1, PREFERENCE.index(kind), kind)
     ranked = sorted(found.items(), key=lambda item: (item[1][0], item[1][1], item[0].name))
     return [(path, kind) for path, (_, _, kind) in ranked]
 
 
-def drafter_for(model, folders=(), choice=None):
+def drafter_for(model, choice=None):
     """(drafter path, spec type) for a chat model, or None. ``choice`` is the user's
     pick for this model: a drafter's file name, or "None" for no drafter."""
     if choice == "None":
         return None
-    found = drafters_for(model, folders)
+    found = drafters_for(model)
     if choice and choice != "Auto":
         found = [item for item in found if item[0].name == choice] or found
     elif is_moe(model):
@@ -265,7 +262,7 @@ def ngram_arguments(settings):
     ]
 
 
-def drafter_arguments(model, *, gpu, folders=(), backend=None, settings=None):
+def drafter_arguments(model, *, gpu, backend=None, settings=None):
     """llama-server arguments for speculative decoding: the model's own MTP head when
     it has one (llama.cpp skips that head unless asked), else its drafter (the user's
     pick, else the best match), plus n-gram self-speculation when it is on. Depths
@@ -285,7 +282,7 @@ def drafter_arguments(model, *, gpu, folders=(), backend=None, settings=None):
         kinds.append(MTP_SPEC)
         arguments += ["--spec-draft-n-max", str(depth or depths["mtp"])]
     else:
-        found = drafter_for(model, folders, None if choice == "Built-in" else choice)
+        found = drafter_for(model, None if choice == "Built-in" else choice)
         if found is not None:
             path, kind = found
             if kind == MTP_SPEC:

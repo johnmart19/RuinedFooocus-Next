@@ -14,8 +14,8 @@ for 8192 tokens.
 
 from pathlib import Path
 
-# Bytes per cached value: f16, and llama.cpp's q8_0 / q4_0 blocks (34 and 18 bytes
-# per 32 values).
+# Bytes per cached value of the types Settings offers: f16, and llama.cpp's q8_0 / q4_0
+# blocks (34 and 18 bytes per 32 values).
 _BYTES = {"f16": 2.0, "q8_0": 34 / 32, "q4_0": 18 / 32}
 MIN_CONTEXT = 4096
 # Room for an image job is left only while at least this much context remains (more for

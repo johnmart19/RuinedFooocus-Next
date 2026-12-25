@@ -1854,54 +1854,47 @@ def create_apps(backend, key=None):
                     files.extend(str(name) for name in value)
             if result is None:
                 raise HTTPException(499, "Client disconnected.")
-        if result is not None:
-            value = result
-            data = []
-            for filename in value:
-                path = Path(filename)
+        data = []
+        for filename in result:
+            path = Path(filename)
+            if body.response_format == "b64_json":
+                data.append({"b64_json": await asyncio.to_thread(_encoded_file, path)})
+            else:
+                token = publish_asset(path)
+                # Both apps live on the same host; media is served by /v1.
+                url = str(request.url.replace(path="/v1/images/" + token, query=""))
+                data.append({"url": url})
+        reply = {"created": int(time.time()), "data": data}
+        if getattr(job, "editor_result", None) is not None:
+            reply["editor"] = job.editor_result
+        from ruinedfooocus.features.image_processing.wevisone import WeVisOneArtifacts
+
+        if isinstance(result, WeVisOneArtifacts):
+            reply["wevisone"] = result.wevisone
+        tensor_files = getattr(result, "tensor_files", ())
+        if tensor_files:
+            from ruinedfooocus.features.models.model_identity import file_signature
+
+            tensors = []
+            for artifact in tensor_files:
+                if tuple(file_signature(artifact.path)) != artifact.signature:
+                    raise HTTPException(400, "A generated native tensor changed before download.")
+                path = Path(artifact.path)
+                entry = {
+                    "kind": artifact.kind,
+                    "family": artifact.family,
+                    "sha256": artifact.sha256,
+                    "seed": artifact.seed,
+                    "generation_index": artifact.generation_index,
+                }
                 if body.response_format == "b64_json":
-                    data.append({"b64_json": await asyncio.to_thread(_encoded_file, path)})
+                    entry["b64_json"] = await asyncio.to_thread(_encoded_file, path)
                 else:
                     token = publish_asset(path)
-                    # Both apps live on the same host; media is served by /v1.
-                    url = str(request.url.replace(path="/v1/images/" + token, query=""))
-                    data.append({"url": url})
-            reply = {"created": int(time.time()), "data": data}
-            if getattr(job, "editor_result", None) is not None:
-                reply["editor"] = job.editor_result
-            from ruinedfooocus.features.image_processing.wevisone import WeVisOneArtifacts
-
-            if isinstance(value, WeVisOneArtifacts):
-                reply["wevisone"] = value.wevisone
-            tensor_files = getattr(value, "tensor_files", ())
-            if tensor_files:
-                from ruinedfooocus.features.models.model_identity import file_signature
-
-                tensors = []
-                for artifact in tensor_files:
-                    if tuple(file_signature(artifact.path)) != artifact.signature:
-                        raise HTTPException(
-                            400, "A generated native tensor changed before download."
-                        )
-                    path = Path(artifact.path)
-                    entry = {
-                        "kind": artifact.kind,
-                        "family": artifact.family,
-                        "sha256": artifact.sha256,
-                        "seed": artifact.seed,
-                        "generation_index": artifact.generation_index,
-                    }
-                    if body.response_format == "b64_json":
-                        entry["b64_json"] = await asyncio.to_thread(_encoded_file, path)
-                    else:
-                        token = publish_asset(path)
-                        entry["url"] = str(
-                            request.url.replace(path="/v1/images/" + token, query="")
-                        )
-                    tensors.append(entry)
-                reply["native_tensors"] = tensors
-            return reply
-        raise HTTPException(499, "Client disconnected.")
+                    entry["url"] = str(request.url.replace(path="/v1/images/" + token, query=""))
+                tensors.append(entry)
+            reply["native_tensors"] = tensors
+        return reply
 
     @api.post("/images/generations")
     async def image_generations(body: ImageRequest, request: Request):
@@ -2125,37 +2118,8 @@ def create_apps(backend, key=None):
                 for name, value in form.items()
                 if name not in ("image", "image[]", "mask")
             }
-            for name in (
-                "styles",
-                "loras",
-                "controlnet",
-                "reference_images",
-                "borders",
-                "inpaint_denoise",
-                "inpaint_mask_grow",
-                "filter_radius",
-                "seedvr2_scale",
-                "wevisone_max_length",
-                "filter_sigma",
-                "filter_strength",
-                "filter_factor",
-                "curve_master",
-                "curve_red",
-                "curve_green",
-                "curve_blue",
-                "shader_amount",
-                "shader_levels",
-                "shader_black",
-                "shader_white",
-                "shader_gamma",
-            ):
-                if name in values:
-                    try:
-                        values[name] = json.loads(values[name])
-                    except (TypeError, ValueError) as error:
-                        raise HTTPException(400, f"{name} must be JSON.") from error
-            # A form carries text only. Every other option that is not text by type
-            # (numbers, switches, lists) is read as JSON, so the strict fields accept it.
+            # A form carries text only. Every option that is not text by type (numbers,
+            # switches, lists) is read as JSON, so the strict fields accept it.
             for name, value in list(values.items()):
                 field = ImageRequest.model_fields.get(name)
                 if isinstance(value, str) and field is not None and not _takes_text(field):

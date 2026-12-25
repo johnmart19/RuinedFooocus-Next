@@ -6,7 +6,6 @@ so the page can show the meter and compact the conversation before it overflows.
 """
 
 import copy
-import json
 import re
 
 # Characters per token when no model is loaded to count with.
@@ -188,10 +187,6 @@ def system_prompt(base, memories="", summary="") -> str:
             "Summary of the earlier conversation (older messages were compacted):\n" + summary
         )
     return "\n\n".join(part for part in parts if part)
-
-
-def dumps(value) -> str:
-    return json.dumps(value, ensure_ascii=False)
 
 
 # At this context or less the image tools leave out their optional model lists (16

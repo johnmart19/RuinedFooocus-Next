@@ -20,14 +20,12 @@ const DEFAULTS: Record<Vendor, Row> = {
   amd: { drafter: 3, mtp: 2 },
   nvidia: { drafter: 0, mtp: 2 },
   intel: { drafter: 3, mtp: 2 },
-  apple: { drafter: 3, mtp: 2 },
   cpu: { drafter: 3, mtp: 2 },
 };
 const LABELS: Record<Vendor, string> = {
   amd: "AMD",
   nvidia: "NVIDIA",
   intel: "Intel",
-  apple: "Apple",
   cpu: "CPU",
 };
 const CONTEXTS = ["0", "8192", "16384", "32768", "65536", "131072"];
@@ -250,35 +248,33 @@ export function ChatSpeedSettings({
                 </tr>
               </thead>
               <tbody>
-                {(Object.keys(DEFAULTS) as Vendor[])
-                  .filter((vendor) => vendor !== "apple")
-                  .map((vendor) => {
-                    const row = { ...DEFAULTS[vendor], ...saved[vendor] };
-                    return (
-                      <tr key={vendor}>
-                        <td className="py-1 pr-6">
-                          {LABELS[vendor]}
-                          {vendor === current && (
-                            <span className="ml-1.5 text-[var(--rf-accent-text)]">
-                              {t("(this PC)")}
-                            </span>
-                          )}
+                {(Object.keys(DEFAULTS) as Vendor[]).map((vendor) => {
+                  const row = { ...DEFAULTS[vendor], ...saved[vendor] };
+                  return (
+                    <tr key={vendor}>
+                      <td className="py-1 pr-6">
+                        {LABELS[vendor]}
+                        {vendor === current && (
+                          <span className="ml-1.5 text-[var(--rf-accent-text)]">
+                            {t("(this PC)")}
+                          </span>
+                        )}
+                      </td>
+                      {(["drafter", "mtp"] as const).map((key) => (
+                        <td key={key} className="py-1 pr-6">
+                          <NumberField
+                            label={`${LABELS[vendor]} ${key === "mtp" ? t("Built-in MTP") : t("Drafter")}`}
+                            min={key === "mtp" ? 1 : 0}
+                            max={key === "mtp" ? 8 : 32}
+                            value={row[key]}
+                            onCommit={(value) => setRow(vendor, key, value)}
+                            className="w-20"
+                          />
                         </td>
-                        {(["drafter", "mtp"] as const).map((key) => (
-                          <td key={key} className="py-1 pr-6">
-                            <NumberField
-                              label={`${LABELS[vendor]} ${key === "mtp" ? t("Built-in MTP") : t("Drafter")}`}
-                              min={key === "mtp" ? 1 : 0}
-                              max={key === "mtp" ? 8 : 32}
-                              value={row[key]}
-                              onCommit={(value) => setRow(vendor, key, value)}
-                              className="w-20"
-                            />
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
+                      ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </SettingRow>

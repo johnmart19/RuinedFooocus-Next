@@ -745,6 +745,7 @@ class pipeline:
                     raise RuntimeError(
                         "No notes were found in this clip: it needs music with a melody."
                     )
+                report()
                 if callback is not None:
                     callback(1, 0, 0, 1, None)
                 return [

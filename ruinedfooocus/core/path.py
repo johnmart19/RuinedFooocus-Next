@@ -269,9 +269,6 @@ class PathManager:
         paths = copy.deepcopy(self.DEFAULT_PATHS)
         if self.settings_path.exists():
             paths.update(read_object(self.settings_path))
-        for key in self.DEFAULT_PATHS:
-            if key not in paths:
-                paths[key] = self.DEFAULT_PATHS[key]
         for key, (old, new) in MOVED_DEFAULTS.items():
             paths[key] = self._moved_default(paths.get(key), old, new)
         # Fix paths
@@ -473,29 +470,22 @@ class PathManager:
         )
         return self.upscaler_filenames
 
-    def get_model_filenames(self, folder_path, cache=None, isLora=False, *, extensions=None):
+    def get_model_filenames(self, folder_path, *, extensions=None):
         if isinstance(folder_path, (list, tuple)):
             # Several roots (a type's media folders and its old flat folder): each name once.
-            merged = []
-            for folder in folder_path:
-                for name in self.get_model_filenames(folder, cache, isLora, extensions=extensions):
-                    if name not in merged:
-                        merged.append(name)
-            return merged
+            found = (
+                self.get_model_filenames(folder, extensions=extensions) for folder in folder_path
+            )
+            return list(dict.fromkeys(name for names in found for name in names))
         folder_path = ensure_model_root(folder_path)
         if not folder_path.is_dir():
             return []
         extensions = self.EXTENSIONS if extensions is None else extensions
-        filenames = []
-        for path in folder_path.rglob("*"):
-            if path.is_file() and path.suffix.lower() in extensions:
-                if isLora:
-                    txtcheck = path.with_suffix(".txt")
-                    if txtcheck.exists():
-                        fstats = txtcheck.stat()
-                        if fstats.st_size > 0:
-                            path = path.with_suffix(f"{path.suffix}")
-                filenames.append(str(path.relative_to(folder_path)))
+        filenames = [
+            str(path.relative_to(folder_path))
+            for path in folder_path.rglob("*")
+            if path.suffix.lower() in extensions and path.is_file()
+        ]
         # Return a sorted list, prepend names with 0 if they are in a folder or 1
         # if it is a plain file. This will sort folders above files in the dropdown
         return sorted(

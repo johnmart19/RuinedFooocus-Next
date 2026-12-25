@@ -89,8 +89,6 @@ def get_settings():
     from ruinedfooocus.core.settings_schema import (
         COMPUTE_CHOICES,
         ENUM_FIELDS,
-        RAG_EMBEDDING_DEVICES,
-        RAG_EMBEDDING_MODELS,
     )
 
     return {
@@ -101,9 +99,7 @@ def get_settings():
         "locales": _available_locales(),
         "compute_choices": _compute_choices(COMPUTE_CHOICES),
         "compute_fields": _compute_fields(),
-        "rag_embedding_models": list(RAG_EMBEDDING_MODELS),
         **_document_search(shared.settings.default_settings.get("rag_embedding_model")),
-        "rag_embedding_devices": list(RAG_EMBEDDING_DEVICES),
         "reasoning_choices": {
             "chat_mode": list(ENUM_FIELDS["llm_chat_reasoning_mode"]),
             "chat_effort": list(ENUM_FIELDS["llm_chat_reasoning_effort"]),
@@ -329,7 +325,6 @@ def get_paths():
         "folders": describe(shared.path_manager),
         "resolved_paths": resolved,
         "editable_paths": {k: _fmt_path_value(v) for k, v in shared.path_manager.paths.items()},
-        "model_paths": {k: _fmt_path_value(v) for k, v in shared.path_manager.model_paths.items()},
         "archive_folders": list(shared.settings.default_settings.get("archive_folders", [])),
     }
 
@@ -337,7 +332,6 @@ def get_paths():
 def _use_folders(shared):
     """Find models in the path manager's current folders."""
     from ruinedfooocus.backends.comfy.model_paths import register_image_model_paths
-    from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
     shared.path_manager.model_paths = shared.path_manager.get_model_paths()
     shared.path_manager.refresh_upscalers()
@@ -347,7 +341,6 @@ def _use_folders(shared):
         print(f"Could not hand the model folders to ComfyUI: {error}")
     shared.models.set_folders(shared.path_manager)
     shared.models.update_all_models()
-    invalidate_model_catalogue()
 
 
 @router.put("/paths", dependencies=[Depends(require_owner_mode)])

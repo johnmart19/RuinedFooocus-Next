@@ -10,7 +10,7 @@ VERSIONS = ("fsr4", "fsr3", "fsr2", "fsr1")
 
 def check(version, *, dtype, color_space, source_size, target_size, cpu):
     """Refuse an unsuitable request before queueing, with the reason."""
-    from ruinedfooocus.features.image_processing import amd_fsr1, amd_fsr4
+    from ruinedfooocus.features.image_processing import amd_fsr1
 
     if version not in VERSIONS:
         raise ValueError("Choose FSR 4, 3, 2 or 1.")
@@ -22,7 +22,7 @@ def check(version, *, dtype, color_space, source_size, target_size, cpu):
         amd_fsr1.pass_sizes(source_size, target_size)
         return
     check_runtime(version, cpu=cpu, dtype=dtype)
-    amd_fsr4.pass_sizes(source_size, target_size)
+    amd_fsr1.pass_sizes(source_size, target_size, "AMD FSR")
 
 
 def check_runtime(version, *, cpu, dtype="uint8"):

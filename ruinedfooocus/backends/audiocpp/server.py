@@ -133,26 +133,13 @@ def too_large(package_id: str) -> str | None:
     which takes far too long for these models). None when it fits or is unknown."""
     if backend() == "cpu":
         return None
-    estimate, total = models.vram_estimate(package_id), _gpu_memory()
+    estimate, total = models.vram_estimate(package_id), models._gpu_total()
     if estimate and total and estimate > total:
         return (
             f"This model needs about {estimate / 1024**3:.0f} GB of VRAM; "
             f"this GPU has {total / 1024**3:.0f} GB."
         )
     return None
-
-
-def _gpu_memory() -> int | None:
-    """The GPU's total memory as ComfyUI sees it, or None (CPU, or not loaded)."""
-    try:
-        import comfy.model_management as mm
-
-        device = mm.get_torch_device()
-        if getattr(device, "type", str(device)) == "cpu":
-            return None
-        return int(mm.get_total_memory(device))
-    except Exception:
-        return None
 
 
 def _threads() -> int:
@@ -742,6 +729,8 @@ def _mux_audio(container, source, stream, incoming, rate, seconds):
     limit = int(seconds * rate)
     written = 0
     for frame in source.decode(incoming):
+        if written >= limit:
+            break  # The rest of a long recording is not read.
         for chunk in resampler.resample(frame):
             if written >= limit:
                 break

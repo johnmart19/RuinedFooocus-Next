@@ -17,7 +17,6 @@ DEFAULT_PROFILES = {
     "amd": {"drafter": 3, "mtp": 2},
     "nvidia": {"drafter": 0, "mtp": 2},
     "intel": {"drafter": 3, "mtp": 2},
-    "apple": {"drafter": 3, "mtp": 2},
     "cpu": {"drafter": 3, "mtp": 2},
 }
 VENDORS = tuple(DEFAULT_PROFILES)
@@ -30,6 +29,8 @@ def validate_profiles(value):
         raise ValueError("llm_spec_profiles: a table of GPU vendors.")
     result = {}
     for vendor, row in value.items():
+        if vendor == "apple":  # Saved by an earlier version; RF does not run on macOS.
+            continue
         if vendor not in VENDORS or not isinstance(row, dict):
             raise ValueError(f"llm_spec_profiles: unknown GPU vendor {vendor!r}.")
         clean = {}
@@ -51,12 +52,9 @@ def profile(settings, vendor):
     return {**DEFAULT_PROFILES.get(vendor, DEFAULT_PROFILES["cpu"]), **(row or {})}
 
 
-def runtime_vendor(backend, system=None):
+def runtime_vendor(backend):
     """The GPU vendor llama.cpp runs on for a backend: CUDA, ROCm and SYCL name it;
     Vulkan and Auto run on the first discrete GPU, else the integrated one."""
-    import platform
-
-    system = system or platform.system()
     backend = str(backend or "Auto")
     if backend == "CPU":
         return "cpu"
@@ -66,8 +64,6 @@ def runtime_vendor(backend, system=None):
         return "amd"
     if backend.startswith("SYCL"):
         return "intel"
-    if system == "Darwin":
-        return "apple"
     try:
         from ruinedfooocus.packaging.hardware_inventory import detect_gpus
 

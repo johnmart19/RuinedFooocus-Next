@@ -10,7 +10,6 @@ from ruinedfooocus.features.image_processing import depth_utilities as common
 from ruinedfooocus.features.models.model_identity import cached_safetensors_header, file_signature
 
 KINDS = ("wevisone-detect", "wevisone-matte")
-LABELS = {"wevisone-detect": "WeVisOne detection", "wevisone-matte": "WeVisOne matting"}
 KEY = "_wevisone_request"
 DEFAULTS = {"wevisone_query": "person", "wevisone_max_length": 4096, "wevisone_output": "cutout"}
 FIELDS = ("wevisone_model", *DEFAULTS)
@@ -85,36 +84,8 @@ def validate_model(path):
 
 
 def model_choices(manager):
-    choices, seen, visited = [], set(), set()
-    scanned = 0
-    for root in common.roots(manager, ("clip",)):
-        pending = [root]
-        while pending:
-            folder = pending.pop()
-            try:
-                current = folder.resolve()
-                if not current.is_relative_to(root) or current in visited:
-                    continue
-                visited.add(current)
-                for path in sorted(folder.iterdir()):
-                    scanned += 1
-                    if scanned > 16384:
-                        return sorted(choices)
-                    if path.is_dir():
-                        pending.append(path)
-                    elif path.suffix.lower() in (".safetensors", ".sft"):
-                        resolved, name = common.selected_file(manager, str(path), ("clip",))
-                        if resolved in seen:
-                            continue
-                        seen.add(resolved)
-                        try:
-                            native_type = validate_model(resolved)
-                        except (OSError, ValueError, TypeError, KeyError):
-                            continue
-                        choices.append((f"{name} · {native_type}", str(resolved)))
-            except (OSError, ValueError):
-                continue
-    return sorted(choices)
+    found = common.installed_models(common.roots(manager, ("clip",)), validate_model)
+    return sorted((f"{name} · {native_type}", str(file)) for name, file, native_type in found)
 
 
 def capture_assets(data, manager, models=None):
@@ -427,29 +398,4 @@ def output_metadata(data):
         height=request.size[1],
         image_utility_source=deepcopy(data["image_utility_source"]),
         **dict(request.parameters),
-    )
-
-
-def replay_values(data):
-    return dict(
-        DEFAULTS,
-        **parameters(data),
-        wevisone_model=None,
-        input_image=None,
-        image_source=None,
-        inpaint_toggle=False,
-        cn_selection=LABELS[common.kind_from(data)],
-        prompt="",
-        negative="",
-        automatic_upscale="Off",
-        automatic_upscale_target="Generated image",
-        model_recipe_path="",
-        reference_adapter="none",
-        native_latent_input=None,
-        native_positive_input=None,
-        native_negative_input=None,
-        native_export_latent=False,
-        native_export_conditioning=False,
-        native_export_handoff=False,
-        control_recipe="ordinary",
     )

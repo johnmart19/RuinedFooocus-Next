@@ -63,7 +63,7 @@ def _category(value) -> str:
 
 def _parse(path: Path) -> dict | None:
     try:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")  # Some editors put a mark in front.
     except (OSError, ValueError):  # Not UTF-8: one such file must not hide the others.
         return None
     if "\0" in text:  # Zeros where a power cut lost the text.
@@ -511,11 +511,11 @@ def read_size(context=None) -> int:
     return max(1200, int(context or 8192) * 7 // 8)
 
 
-def prompt_block(scope=None, rows=None, context=None, fresh=()) -> str:
+def prompt_block(scope=None, context=None, fresh=()) -> str:
     """What the system prompt carries: user and preference notes in full (one line
     each), then titles of project and reference notes while the budget allows; "+"
     marks a note with details to read."""
-    rows = load(scope) if rows is None else rows
+    rows = load(scope)
     room = budget(context)
     always = [row for row in reversed(rows) if row["category"] in ALWAYS]
     later = [row for row in reversed(rows) if row["category"] in ON_DEMAND]
@@ -658,14 +658,14 @@ def _unasked(row, request) -> bool:
     return bool(asked) and not asked & noted
 
 
-def apply(
-    arguments, scope=None, source="chat", context=None, request=None
-) -> tuple[str, str | None]:
+def apply(arguments, scope=None, context=None, request=None) -> tuple[str, str | None]:
     """Run one memory tool call: (line for the reply, text the model reads next or
     None)."""
     try:
         args = json.loads(arguments) if isinstance(arguments, str) else dict(arguments or {})
     except (ValueError, TypeError):
+        args = {}
+    if not isinstance(args, dict):  # A list or a number is valid JSON too.
         args = {}
     # LFM3 sent "forget>" and "forget\"likes cozy...": the leading action word counts.
     known = re.match(
@@ -723,7 +723,7 @@ def apply(
                 else split_facts(item.get("text"), _category(item.get("category")))
             )
             for text, category in facts:
-                row = add(text, source, scope, item.get("details") or "", category)
+                row = add(text, "chat", scope, item.get("details") or "", category)
                 if row:
                     print(f"[Chat] Tool call: memory add ({row['category']})")
                     lines.append(f"*Remembered: {row['text']}*")

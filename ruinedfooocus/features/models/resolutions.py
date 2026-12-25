@@ -104,18 +104,17 @@ class ResolutionSettings:
         self.base_ratios = {}
 
         data = load_json(self.RESOLUTIONS_FILE, {})
-        # Ignore obsolete recipes while preserving the original saved entries.
-        self._obsolete_resolutions = {
+        # Entries of earlier versions for video models; the file keeps them.
+        data = {
             key: value
             for key, value in data.items()
-            if value.get("video_models") and not value.get("image_models")
+            if not value.get("video_models") or value.get("image_models")
         }
-        data = {key: value for key, value in data.items() if key not in self._obsolete_resolutions}
 
         # Append new defaults without replacing the user's saved resolutions.
-        with self.DEFAULT_RESOLUTIONS_FILE.open() as f:
-            for ratio, res in json.load(f).items():
-                data.setdefault(ratio, res)
+        built_in = json.loads(self.DEFAULT_RESOLUTIONS_FILE.read_text(encoding="utf-8"))
+        self.builtin_names = set(built_in)
+        data = built_in | data
 
         self.profile_custom = {}
         try:
@@ -134,8 +133,6 @@ class ResolutionSettings:
             )
             self.profile_custom[name] = (entry["name"], entry["family"])
         self.image_models = {name: res.get("image_models", []) for name, res in data.items()}
-        with self.DEFAULT_RESOLUTIONS_FILE.open() as f:
-            self.builtin_names = set(json.load(f))
 
         # Square, landscape, portrait; then ratio and pixel area within each group.
         def order(item):
@@ -170,10 +167,7 @@ class ResolutionSettings:
                 and self.is_custom(f"{width}x{height} ({name})")
             )
         ]
-        recommended, _source, recipe = self._recommendation(
-            family, checkpoint, performance, workflow
-        )
-        publisher = set(recipe.get("publisher", ()))
+        recommended, publisher = self._recommendation(checkpoint, performance, workflow)
         from ruinedfooocus.features.models.native_resolutions import aspect_ratio_label
 
         for width, height in recommended:
@@ -192,12 +186,8 @@ class ResolutionSettings:
         choices.sort(key=lambda value: self.aspect_ratios[value] not in recommended)
         return choices + [self.CUSTOM_RESOLUTION]
 
-    def recommendation(self, family, checkpoint=None, performance=None, workflow=""):
-        sizes, source, _ = self._recommendation(family, checkpoint, performance, workflow)
-        return sizes, source
-
-    def _recommendation(self, family, checkpoint=None, performance=None, workflow=""):
-        """The model's sizes from ComfyUI: its template's canvas, the other aspect
+    def _recommendation(self, checkpoint=None, performance=None, workflow=""):
+        """(all recommended sizes, the ones only its publisher lists): the model's sizes from ComfyUI: its template's canvas, the other aspect
         ratios ComfyUI's ResolutionSelector gives at that pixel budget, then any sizes
         the model's publisher lists. A model without a template gets the 1 MP grid."""
         from ruinedfooocus.features.generation.comfy_templates import template_size
@@ -205,20 +195,15 @@ class ResolutionSettings:
 
         found = template_size(checkpoint, workflow) if checkpoint else None
         if found is not None:
-            template, size, step = found
-            source = f"ComfyUI template {template}"
+            _template, size, step = found
         else:
-            size, step, source = (1024, 1024), 64, "ComfyUI aspect presets"
+            size, step = (1024, 1024), 64
         ordered = [tuple(size)]
         for other in aspect_presets(*size, step):
             if tuple(other) not in ordered:
                 ordered.append(tuple(other))
         publisher = [s for s in self._publisher_sizes(checkpoint, performance) if s not in ordered]
-        recipe = {
-            "provenance": {"kind": "native_workflow", "label": source},
-            "publisher": publisher,
-        }
-        return ordered + publisher, source, recipe
+        return ordered + publisher, publisher
 
     def _publisher_sizes(self, checkpoint, performance):
         """Sizes the model's own page lists (Civitai or Hugging Face), if cached."""
@@ -252,9 +237,6 @@ class ResolutionSettings:
         except (OSError, ValueError, TypeError):
             return False
 
-    def recommended_sizes(self, family, checkpoint=None, performance=None, workflow=""):
-        return self.recommendation(family, checkpoint, performance, workflow)[0]
-
     def model_selection(
         self,
         family,
@@ -272,7 +254,7 @@ class ResolutionSettings:
         # Library setup replay restores dimensions through Custom, independently
         # of the previous session's automatic-size checkbox.
         automatic = automatic is True and (force or current != self.CUSTOM_RESOLUTION)
-        sizes = self.recommended_sizes(family, checkpoint, performance, workflow)
+        sizes = self._recommendation(checkpoint, performance, workflow)[0]
         if automatic:
             current = (
                 next(value for value in choices if self.aspect_ratios.get(value) == sizes[0])

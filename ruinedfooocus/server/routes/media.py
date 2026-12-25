@@ -1,5 +1,7 @@
 """Authenticated local media serving and bounded file uploads."""
 
+import asyncio
+import os
 from pathlib import Path
 import uuid
 
@@ -33,7 +35,6 @@ ALLOWED_UPLOAD_EXTENSIONS = (
         ".txt",
         ".pdf",
         ".docx",
-        ".rag",
         ".md",
         ".csv",
         ".json",
@@ -111,11 +112,8 @@ def get_media_file(
     request: Request,
     path: str = Query(..., description="Absolute path inside allowed media roots"),
     thumb: bool = Query(False),
-    max_side: int = Query(512, ge=64, le=2048),
 ):
     resolved = _resolve_allowed_file(path)
-    from ruinedfooocus.core import media_files
-
     if thumb and resolved.suffix.lower() in media_files.VIDEO_SUFFIXES:
         # A video's thumbnail is its first frame.
         import ruinedfooocus.app.state as shared
@@ -217,28 +215,40 @@ def model_view_file(path: str = Query(...)):
     return FileResponse(str(light), media_type="model/gltf-binary")
 
 
-@router.post("/model-view", dependencies=[Depends(require_auth)])
-async def save_model_view(request: Request, path: str = Query(...)):
-    """Keep the light copy the page made of a large GLB. The file itself never changes."""
-    import os
-
-    source, cache = _model_file(path)
-    if source.suffix.lower() != ".glb":
-        raise HTTPException(400, "Light copies are kept only for GLB files.")
+async def read_body(request: Request, limit: int, too_large: str) -> bytes:
+    """A request's body, refused as soon as it is longer than ``limit``."""
     data = bytearray()
     async for chunk in request.stream():
         data += chunk
-        if len(data) > MAX_UPLOAD_BYTES:
-            raise HTTPException(413, "This light copy is too large.")
+        if len(data) > limit:
+            raise HTTPException(413, too_large)
+    return bytes(data)
+
+
+def _publish(target: Path, write) -> None:
+    """Write a cache file whole or not at all, also with two windows open."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        write(temporary)
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+@router.post("/model-view", dependencies=[Depends(require_auth)])
+async def save_model_view(request: Request, path: str = Query(...)):
+    """Keep the light copy the page made of a large GLB. The file itself never changes."""
+    source, cache = await asyncio.to_thread(_model_file, path)
+    if source.suffix.lower() != ".glb":
+        raise HTTPException(400, "Light copies are kept only for GLB files.")
+    data = await read_body(request, MAX_UPLOAD_BYTES, "This light copy is too large.")
     if data[:4] != b"glTF" or int.from_bytes(data[8:12], "little") != len(data):
         raise HTTPException(400, "This is not a whole GLB file.")
     target = media_files.model3d_view_path(source, cache)
     if target is None:
         raise HTTPException(404, "File not found.")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex}.tmp")
-    temporary.write_bytes(data)
-    os.replace(temporary, target)
+    await asyncio.to_thread(_publish, target, lambda temporary: temporary.write_bytes(data))
     return {"saved": True}
 
 
@@ -253,17 +263,10 @@ def save_model_poster(body: PosterRequest):
     """Keep the still picture the window rendered of a 3D model, for Gallery cards."""
     import base64
     import io
-    import os
 
-    import ruinedfooocus.app.state as shared
     from PIL import Image
 
-    from ruinedfooocus.core import media_files
-    from ruinedfooocus.core.cache_contract import configured_cache_root
-
-    resolved = _resolve_allowed_file(body.path)
-    if resolved.suffix.lower() not in media_files.MODEL_3D_SUFFIXES:
-        raise HTTPException(400, "Pictures are kept only for 3D models.")
+    resolved, cache = _model_file(body.path)
     header, _, data = body.image.partition(",")
     if header not in ("data:image/webp;base64", "data:image/png;base64"):
         raise HTTPException(400, "Send a WebP or PNG data URL.")
@@ -273,11 +276,10 @@ def save_model_poster(body: PosterRequest):
     except Exception as error:
         raise HTTPException(400, "The picture could not be read.") from error
     image.thumbnail((512, 512))
-    target = media_files.model3d_poster_path(resolved, configured_cache_root(shared.path_manager))
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(target.name + ".tmp")
-    image.save(temporary, format="WEBP", quality=85)
-    os.replace(temporary, target)
+    target = media_files.model3d_poster_path(resolved, cache)
+    if target is None:
+        raise HTTPException(404, "File not found.")
+    _publish(target, lambda temporary: image.save(temporary, format="WEBP", quality=85))
     return {"saved": True}
 
 
@@ -397,7 +399,7 @@ def export_mesh(body: MeshExportRequest):
 
 
 @router.post("/upload", dependencies=[Depends(require_auth)])
-async def upload_media_file(request: Request, file: UploadFile = File(...)):
+async def upload_media_file(file: UploadFile = File(...)):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.integrations.media_paths import media_file_url, upload_folder
 

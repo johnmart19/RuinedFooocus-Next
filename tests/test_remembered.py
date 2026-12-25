@@ -61,6 +61,18 @@ class RememberedTests(unittest.TestCase):
         self.answer("a")
         self.assertEqual(self.calls, ["a", "a"])
 
+    def test_the_code_behind_every_answer_is_a_source(self):
+        # An answer worked out by changed code must not come from the last start.
+        package = Path(remembered.__file__).resolve().parents[1]
+        sources = {Path(file) for file in remembered.sources()}
+        for file in package.rglob("*.py"):
+            if "\n@remembered(" in file.read_text(encoding="utf-8"):
+                self.assertIn(file, sources)
+        comfy = package.parent / "repositories" / "ComfyUI"
+        for name in ("comfy/samplers.py", "comfy_extras/nodes_resolution.py"):
+            if (comfy / name).is_file():
+                self.assertIn(comfy / name, sources)
+
     def test_a_failure_is_not_kept(self):
         self.start()
         for _ in range(2):

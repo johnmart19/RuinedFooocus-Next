@@ -27,12 +27,12 @@ def forget():
 
 
 class LlamaIndex:
-    def __init__(self, prepared, *, content=False, check=None):
-        self.prepared, self.content = prepared, content
+    def __init__(self, prepared, *, check=None):
+        self.prepared = prepared
         self.check = check  # Stops reading; a later search belongs to another request.
         self.encoder = prepared.settings["encoder"]
         self._model = hashlib.sha256(json.dumps(self.encoder, sort_keys=True).encode()).digest()
-        self.keys, self.texts, self.matrix = [], [], None
+        self.keys, self.matrix = [], None
 
     def _embed(self, texts, prefix, check=None):
         from ruinedfooocus.backends.llama import embedding_server
@@ -93,26 +93,19 @@ class LlamaIndex:
                     _vectors.popitem(last=False)
             read += len(part)
         rows = [
-            (key, text, found[name])
-            for name, (key, text) in zip(names, pairs, strict=True)
-            if name in found
+            (key, found[name]) for name, (key, _) in zip(names, pairs, strict=True) if name in found
         ]
-        self.keys = [key for key, _, _ in rows]
-        self.texts = [text for _, text, _ in rows] if self.content else []
-        self.matrix = numpy.stack([vector for _, _, vector in rows]) if rows else None
+        self.keys = [key for key, _ in rows]
+        self.matrix = numpy.stack([vector for _, vector in rows]) if rows else None
         return len(rows) / len(pairs) if pairs else 1.0
 
     def search(self, question, limit=3):
-        """[(key, score)], best first; with ``content`` [{"id", "text", "score"}]."""
+        """[(key, score)], best first."""
         if self.matrix is None:
             return []
         scores = self.matrix @ self._embed([question], self.encoder["query_prefix"])[0]
         best = numpy.argsort(-scores, kind="stable")[:limit]
-        if self.content:
-            return [
-                {"id": self.keys[i], "text": self.texts[i], "score": float(scores[i])} for i in best
-            ]
         return [(self.keys[i], float(scores[i])) for i in best]
 
     def close(self):
-        self.keys, self.texts, self.matrix = [], [], None
+        self.keys, self.matrix = [], None

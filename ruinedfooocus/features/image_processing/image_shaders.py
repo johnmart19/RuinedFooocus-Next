@@ -5,7 +5,6 @@ occur only on an accelerated request with installed GL packages. CPU/source
 validation must not execute the native GL module.
 """
 
-from copy import deepcopy
 from dataclasses import dataclass
 import hashlib
 
@@ -14,7 +13,6 @@ from ruinedfooocus.features.image_processing import image_histogram
 from ruinedfooocus.features.image_processing.native_vision import _number
 
 KINDS = ("image-curves", "glsl-effect")
-LABELS = {"image-curves": "RGB curves", "glsl-effect": "GLSL image effect"}
 EFFECTS = {
     "invert": "Invert colors",
     "bt709-grayscale": "Black and white",
@@ -362,7 +360,7 @@ def process(owner, data, manager, check_cancelled):
         "operators": operators,
         "execution_backend": backend,
         "acceleration_fallback": fallback,
-        "native_revision": image_histogram.NATIVE_REVISION,
+        "native_revision": image_histogram.native_revision(),
         "curve_node": "CurveEditor" if curves else None,
         "curve_lut_size": 256 if curves else 0,
         "shader_recipe": request.recipe,
@@ -389,27 +387,3 @@ def output_metadata(data):
     from ruinedfooocus.features.image_processing import image_filters
 
     return image_filters.output_metadata({**data, image_filters.KEY: data[KEY]})
-
-
-def replay_values(metadata):
-    from ruinedfooocus.features.image_processing.depth_utilities import kind_from
-
-    kind = kind_from(metadata)
-    options = parameters(kind, metadata)
-    for field in CURVE_FIELDS:
-        if field in options:
-            options[field] = [list(pair) for pair in options[field]]
-    return {
-        **deepcopy(DEFAULTS),
-        **options,
-        "input_image": None,
-        "image_source": None,
-        "inpaint_toggle": False,
-        "cn_selection": LABELS[kind],
-        "prompt": "",
-        "negative": "",
-        "automatic_upscale": "Off",
-        "automatic_upscale_target": "Generated image",
-        "model_recipe_path": "",
-        "reference_adapter": "none",
-    }

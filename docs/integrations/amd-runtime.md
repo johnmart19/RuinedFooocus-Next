@@ -225,12 +225,7 @@ bounded workload, output/retention policy, cancellation and power-state authorit
 ### Chat runtime diagnostic
 
 **Settings → Hardware & Runtime → Chat → Refresh chat runtime** reads package and build metadata
-only (`llama_runtime_info.runtime_metadata`); **Chat model diagnostics** shows it. The device query
-`llama_runtime_info.runtime_info` is separate, and no button calls it. It runs each installed native
-binary's `--version` and `--list-devices`. Each query, including Windows SDK metadata for this
-action, has a 15-second timeout and 16 KiB combined stdout/stderr cap. No model is loaded or acquired by
-this action. The query uses the same active SDK as native serving. Malformed SDK metadata reports an unavailable build
-instead of aborting the complete refresh.
+only (`llama_runtime_info.runtime_metadata`); **Chat model diagnostics** shows it. It asks no device and loads no model.
 
 **Refresh hardware** (Processor tab) routes `/api/v1/hardware` requests safely with
 owner-mode authorization without probing or mutating GPU driver state during

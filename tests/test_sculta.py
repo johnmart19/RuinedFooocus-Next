@@ -127,7 +127,6 @@ class RuntimeInstallTests(unittest.TestCase):
         self.assertEqual(runtime.asset_name("Windows", "ARM64"), "sculta-windows-x86_64.zip")
         self.assertEqual(runtime.asset_name("Linux", "x86_64"), "sculta-linux-x86_64-musl.tar.gz")
         self.assertEqual(runtime.asset_name("Linux", "aarch64"), "sculta-linux-aarch64-musl.tar.gz")
-        self.assertEqual(runtime.asset_name("Darwin", "arm64"), "sculta-macos-aarch64.tar.gz")
         self.assertIsNone(runtime.asset_name("FreeBSD", "amd64"))
 
     def test_a_verified_archive_is_installed_and_recorded(self):

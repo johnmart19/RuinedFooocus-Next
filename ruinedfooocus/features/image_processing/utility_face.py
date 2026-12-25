@@ -2,6 +2,7 @@
 
 from ruinedfooocus.features.models.model_identity import cached_safetensors_header
 from ruinedfooocus.features.image_processing.depth_utilities import (
+    FACE_OUTPUT_DEFAULTS,
     cached_model,
     clear_model,
     native_call,
@@ -10,11 +11,6 @@ from ruinedfooocus.features.image_processing.native_vision import _number
 
 
 MASK_REGIONS = ("face_oval", "lips", "left_eye", "right_eye", "irises")
-FACE_MASK_DEFAULTS = {
-    "face_output": "overlay",
-    "face_mask_regions": "all",
-    **{"face_mask_" + region: region == "face_oval" for region in MASK_REGIONS},
-}
 
 
 def validate_model(path):
@@ -58,7 +54,7 @@ def parameters(data):
     variant = data.get("face_detector_variant", "short")
     if variant not in ("short", "full", "both"):
         raise ValueError("Choose short, full or both face detector ranges.")
-    options = {key: data.get(key, default) for key, default in FACE_MASK_DEFAULTS.items()}
+    options = {key: data.get(key, default) for key, default in FACE_OUTPUT_DEFAULTS.items()}
     if options["face_output"] not in ("overlay", "region-mask"):
         raise ValueError("Choose a facial landmark overlay or a face-region selection mask.")
     if options["face_mask_regions"] not in ("all", "custom"):

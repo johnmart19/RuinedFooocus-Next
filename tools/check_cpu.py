@@ -20,6 +20,8 @@ os.environ.update(CUDA_VISIBLE_DEVICES=hidden, HIP_VISIBLE_DEVICES=hidden, ROCR_
 # --offline keeps background refreshes (template classes, catalogues) off the network.
 sys.argv = [sys.argv[0], '--cpu', '--offline']
 import torch
+# Compiled parts load once per process: a test that puts sys.modules back would unload them.
+import numpy.fft, numpy.random
 
 def prohibit_gpu(*args, **kwargs):
     raise RuntimeError('CPU tests must not initialize a GPU')

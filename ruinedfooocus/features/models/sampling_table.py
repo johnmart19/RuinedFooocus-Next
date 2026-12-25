@@ -99,13 +99,6 @@ def _row_source(key, is_custom, details, model_options, family_default, safe_url
             sourceUrl=safe_url,
         )
     if key in details.get("recommended", {}):
-        if details.get("native_recipe"):
-            return dict(
-                sourceKind="network",
-                sourceLabel=localize("Model", locale),
-                sourceTitle=details.get("source") or localize("Model", locale),
-                sourceUrl=safe_url,
-            )
         return dict(
             sourceKind="cached",
             sourceLabel=localize("Cached", locale),
@@ -153,10 +146,9 @@ def build_sampling_table_payload(
     workflow="",
 ):
     """Build the localized JSON payload for the unified inline-editable Sampling table."""
-    model_options = performance_settings.control_options(
+    model_options = performance_settings.get_perf_options(
         performance_settings.MODEL_PERFORMANCE, checkpoint, family
     )
-    recipe_unavailable = model_options.get("_recipe_unavailable") or ""
     details = performance_settings.model_recommendations.details(checkpoint, samplers, schedulers)
     family_default = FAMILY_PRESETS.get(family, family) in performance_settings.performance_options
     safe_url = _safe_source_url(details.get("source_url"))
@@ -179,7 +171,7 @@ def build_sampling_table_payload(
             label=localize("CFG", locale),
             kind="number",
             min=0.0,
-            max=20.0,
+            max=_NUMERIC_BOUNDS["cfg"][1],
             step=0.1,
         ),
         dict(
@@ -238,20 +230,14 @@ def build_sampling_table_payload(
     rows = []
     for spec in specs:
         key = spec["key"]
-        default_val = None if recipe_unavailable else model_options.get(key)
-        raw_current = (
-            values.get(key)
-            if (is_custom_mode or recipe_unavailable or default_val is None)
-            else default_val
-        )
+        default_val = model_options.get(key)
+        raw_current = values.get(key) if (is_custom_mode or default_val is None) else default_val
         current_val = _format_numeric(key, raw_current)
         default_formatted = _format_numeric(key, default_val)
-        diverged = (
-            not recipe_unavailable
-            and default_formatted is not None
-            and not _values_equal(key, current_val, default_formatted)
+        diverged = default_formatted is not None and not _values_equal(
+            key, current_val, default_formatted
         )
-        row_is_custom = is_custom_mode and (bool(recipe_unavailable) or diverged)
+        row_is_custom = is_custom_mode and diverged
         source = (
             dict(
                 sourceKind="maker",
@@ -286,34 +272,12 @@ def build_sampling_table_payload(
         )
         rows.append(row)
 
-    if not recipe_unavailable and "sampling_shift" in model_options:
-        rows.append(
-            dict(
-                key="sampling_shift",
-                label=localize("Sampling shift", locale),
-                kind="text",
-                value=model_options["sampling_shift"],
-                defaultValue=model_options["sampling_shift"],
-                canReset=False,
-                **_row_source(
-                    "sampling_shift",
-                    False,
-                    details,
-                    model_options,
-                    family_default,
-                    safe_url,
-                    locale,
-                ),
-            )
-        )
-
     return dict(
         headers=dict(
             setting=localize("Setting", locale),
             value=localize("Value", locale),
             source=localize("Source", locale),
         ),
-        notice=recipe_unavailable,
         resetLabel=localize("Reset to default", locale),
         context=[str(checkpoint or ""), str(family or "")],
         rows=rows,
@@ -350,13 +314,11 @@ def apply_sampling_table_action(
     ]:
         return selection, updated
 
-    model_options = performance_settings.control_options(
+    model_options = performance_settings.get_perf_options(
         performance_settings.MODEL_PERFORMANCE, checkpoint, family
     )
-    recipe_available = not model_options.get("_recipe_unavailable")
     if defaults:
         model_options = {**model_options, **defaults}
-        recipe_available = True
 
     applied = False
     for field in SAMPLING_FIELDS:
@@ -364,7 +326,7 @@ def apply_sampling_table_action(
         if not isinstance(edit, dict):
             continue
         action = edit.get("action")
-        if action == "reset_field" and recipe_available and field in model_options:
+        if action == "reset_field" and field in model_options:
             updated[field] = _format_numeric(field, model_options[field])
             applied = True
         elif action == "edit":
@@ -375,7 +337,7 @@ def apply_sampling_table_action(
     if not applied:
         return selection, updated
 
-    if recipe_available and all(
+    if all(
         _values_equal(k, updated.get(k), model_options.get(k))
         for k in (defaults or SAMPLING_FIELDS)
         if model_options.get(k) is not None

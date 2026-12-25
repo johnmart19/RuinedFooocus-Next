@@ -1,16 +1,10 @@
-"""Persistent native installations and explicit non-destructive cache migration.
-
-Call migration only while native workers/installers are stopped. Discovery never
-migrates; a lock cannot stop an older app writing its legacy cache.
-"""
+"""Where the engines RF installs (llama.cpp, audio.cpp...) are kept."""
 
 from pathlib import Path
 
 from ruinedfooocus.core.paths import data_path
 
 FAMILIES = ("llama.cpp", "audio.cpp", "onnx", "sdcpp", "sculta")
-MAX_ENTRIES = 100_000
-MAX_BYTES = 64 * 1024**3
 
 
 def native_runtime_root(name, *parts, data_root=None):

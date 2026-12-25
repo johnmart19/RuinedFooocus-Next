@@ -38,9 +38,15 @@ class MemoryTests(unittest.TestCase):
     def test_a_note_written_by_hand_is_read(self):
         (self.root / "general").mkdir(parents=True)
         (self.root / "general" / "hand-note.md").write_text(
-            "---\ndescription: Works on RuinedFooocus\n---\nDetails.\n", encoding="utf-8"
+            # With the mark some editors put at the start of a file.
+            "---\ndescription: Works on RuinedFooocus\n---\nDetails.\n",
+            encoding="utf-8-sig",
         )
         self.assertEqual(memories.find("hand-note")["text"], "Works on RuinedFooocus")
+
+    def test_arguments_that_are_no_object_change_nothing(self):
+        self.assertEqual(memories.apply("[1]"), ("", None))
+        self.assertEqual(memories.load(), [])
 
     def test_the_model_reads_adds_updates_and_deletes_by_id(self):
         shown, note = memories.apply(

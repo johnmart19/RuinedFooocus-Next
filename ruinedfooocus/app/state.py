@@ -18,17 +18,10 @@ from ruinedfooocus.app.resource_lifecycle import RuntimeState
 
 state = RuntimeState(
     {
-        "preview_image": None,
-        "ctrls_name": [],
-        "ctrls_obj": [],
-        "setting_name": [],
-        "setting_obj": [],
         "pipeline": None,
         "last_config": 0.0,
     }
 )
-
-wildcards = None
 
 
 def update_cfg():

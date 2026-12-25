@@ -122,7 +122,7 @@ def capabilities(family):
         or family == "HiDreamO1",
         "sampling_shift": shift_node_for(family) is not None,
         "cfg_norm": has_templates or family in IMAGE_COMPONENTS,
-        "multiple_refs": comfy_templates.class_supports_multiple_refs(family),
+        "multiple_refs": comfy_templates.class_supports_native_edit(family),
     }
 
 

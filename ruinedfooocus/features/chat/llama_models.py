@@ -2,7 +2,6 @@
 
 from pathlib import Path
 import re
-import threading
 from ruinedfooocus.app.state import path_manager, settings
 from ruinedfooocus.core.remembered import remembered
 from ruinedfooocus.features.chat import gguf_split
@@ -10,41 +9,25 @@ from ruinedfooocus.features.chat.draft_models import is_drafter_name
 from ruinedfooocus.features.chat.gguf_metadata import is_projector
 
 DEFAULT_MODEL = "LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf"
-_catalogue_revision = 0
-_catalogue_lock = threading.Lock()
 
 
-def invalidate_model_catalogue():
-    """Known file writes invalidate browsing snapshots, never model verification."""
-    global _catalogue_revision
-    with _catalogue_lock:
-        _catalogue_revision += 1
+def _folders(kind):
+    """The folders of "path_llm" or "path_vision"; Settings may hold one or several."""
+    folders = path_manager.paths.get(kind) or []
+    folders = [folders] if isinstance(folders, str) else folders
+    return [path_manager.get_abspath(folder) for folder in folders]
 
 
 def local_models():
-    folders = path_manager.paths["path_llm"]
-    if isinstance(folders, str):
-        folders = [folders]
-    roots = [path_manager.get_abspath(folder) for folder in folders]
     files = {}
     hidden = set(settings.default_settings.get("llama_hidden_models", []))
-    for root in roots:
-        for path in sorted(root.rglob("*.gguf")):
-            if path.is_file() and not is_projector(path) and _whole_model(path):
-                filename = str(path.resolve())
-                if filename not in hidden:
-                    files.setdefault(filename, path.name)
     # Imported vision-language GGUF variants belong here too, not just catalogue names.
-    vision_folders = path_manager.paths.get("path_vision", [])
-    if isinstance(vision_folders, str):
-        vision_folders = [vision_folders]
-    for folder in vision_folders:
-        root = path_manager.get_abspath(folder)
+    for root in (*_folders("path_llm"), *_folders("path_vision")):
         for path in sorted(root.rglob("*.gguf")):
             filename = str(path.resolve())
             if (
-                path.is_file()
-                and filename not in hidden
+                filename not in hidden
+                and path.is_file()
                 and not is_projector(path)
                 and _whole_model(path)
             ):
@@ -104,20 +87,15 @@ def catalogue_bytes(key):
     return sum(sizes)
 
 
-def _vram_hint(name, value, installed, registry=None, known=None):
+def _vram_for(size):
+    """About what a model file of ``size`` bytes takes on the card."""
+    return f"~{max(0.5, round(size / 1024**3 * 1.2 + 0.5, 1)):g} GiB VRAM"
+
+
+def _vram_hint(name, value, installed, known=None):
     """Return concise approximate VRAM label for a Chat/Vision GGUF without opening weights.
     ``known`` is the registry's language models by file name (see _by_file_name)."""
-    entry = None
-    if registry is not None:
-        base = Path(name).name
-        for key in (f"llm/{base}", f"vision/{base}"):
-            entry = (
-                registry.by_catalogue_key(key) if hasattr(registry, "by_catalogue_key") else None
-            )
-            if entry is not None:
-                break
-        if entry is None:
-            entry = (known or {}).get(base)
+    entry = (known or {}).get(Path(name).name)
     if entry is not None:
         from collections.abc import Mapping
 
@@ -135,8 +113,7 @@ def _vram_hint(name, value, installed, registry=None, known=None):
                 return f"~{text} GiB VRAM"
         size = (entry.get("artifact") or {}).get("bytes")
         if isinstance(size, (int, float)) and size > 0:
-            est = max(0.5, round((size / (1024**3)) * 1.2 + 0.5, 1))
-            return f"~{est:g} GiB VRAM"
+            return _vram_for(size)
     if installed:
         try:
             from ruinedfooocus.features.chat.draft_models import lookup_table_arguments
@@ -149,15 +126,11 @@ def _vram_hint(name, value, installed, registry=None, known=None):
                 parts = parts[:1]
             size = sum((folder / part).stat().st_size for part in parts)
             if size > 1024**2:
-                est = max(0.5, round((size / (1024**3)) * 1.2 + 0.5, 1))
-                return f"~{est:g} GiB VRAM"
+                return _vram_for(size)
         except OSError:
             pass
     size = catalogue_bytes(f"llm/{Path(name).name}")
-    if size:
-        est = max(0.5, round((size / (1024**3)) * 1.2 + 0.5, 1))
-        return f"~{est:g} GiB VRAM"
-    return ""
+    return _vram_for(size) if size else ""
 
 
 def _by_file_name(entries):
@@ -169,15 +142,14 @@ def _by_file_name(entries):
     return found
 
 
-def model_catalogue(source=None):
+def model_catalogue():
     local = local_models()
     downloadable = path_manager.get_folder_list("llm")
     from ruinedfooocus.features.models.model_registry import load_registry, RegistryError
 
-    registry, known = None, {}
+    known = {}
     try:
-        registry = load_registry()
-        languages = registry.entries(role="language_model")
+        languages = load_registry().entries(role="language_model")
         known = _by_file_name(languages)
         downloadable = list(downloadable) + [
             row["catalogue_key"].removeprefix("vision/")
@@ -190,11 +162,7 @@ def model_catalogue(source=None):
         pass
     from ruinedfooocus.features.chat.model_browser import catalogue_local_file
 
-    roots = {}
-    for kind in ("path_llm", "path_vision"):
-        folders = path_manager.paths.get(kind, [])
-        folders = [folders] if isinstance(folders, str) else folders
-        roots[kind] = [path_manager.get_abspath(folder) for folder in folders]
+    roots = {kind: _folders(kind) for kind in ("path_llm", "path_vision")}
     records = [(name, value, True) for name, value in local.items()]
     records += [
         (name, name, False)
@@ -220,10 +188,6 @@ def model_catalogue(source=None):
             continue
         if name in hidden_names and not installed:
             continue
-        if source == "Local models" and not installed:
-            continue
-        if source == "Downloadable" and installed:
-            continue
         split = gguf_split.part(name)
         match = re.fullmatch(
             r"(.+?)[.-]((?:(?:UD-)?I?Q\d|MXFP\d|BF16|F16|F32)[A-Za-z0-9_]*)",
@@ -234,12 +198,12 @@ def model_catalogue(source=None):
         status = "Local" if installed else "Download"
         if not installed:
             # What the download takes (with a vision model's projector it is a little more).
-            size = _download_size(name, registry, sizes, unsized)
+            size = _download_size(name, known, sizes, unsized)
             if size:
                 status += f" ({_format_size(size)})"
         if installed and name != Path(name).name:
             status += " · " + str(Path(value).parent)
-        vram = _vram_hint(name, value, installed, registry, known)
+        vram = _vram_hint(name, value, installed, known)
         parts = [quant.upper(), vram, status] if vram else [quant.upper(), status]
         # What the model can do, as LM Studio marks it: tools, pictures, reasoning.
         parts += _capability_tags(name, value, installed)
@@ -258,7 +222,7 @@ def _offline():
         return True
 
 
-def _download_size(name, registry, sizes, unsized):
+def _download_size(name, known, sizes, unsized):
     """A downloadable chat model's size: the catalogue's, the registry's, or a looked-up
     one; an unknown one's address is added to unsized."""
     base = Path(name).name
@@ -266,12 +230,9 @@ def _download_size(name, registry, sizes, unsized):
         size = catalogue_bytes(key)
         if size:
             return size
-    if registry is not None and hasattr(registry, "by_catalogue_key"):
-        for key in (f"llm/{base}", f"vision/{base}"):
-            entry = registry.by_catalogue_key(key)
-            size = ((entry or {}).get("artifact") or {}).get("bytes")
-            if isinstance(size, int) and size > 0:
-                return size
+    size = ((known.get(base) or {}).get("artifact") or {}).get("bytes")
+    if isinstance(size, int) and size > 0:
+        return size
     for key in (f"llm/{base}", f"vision/{base}"):
         url = (path_manager.DOWNLOADABLE_FILES.get(key) or {}).get("url")
         if url:

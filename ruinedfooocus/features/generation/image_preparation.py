@@ -25,6 +25,13 @@ CONTROL_MODELS = {
 }
 
 
+def _offline_environment():
+    return any(
+        os.environ.get(key, "").upper() in ("1", "TRUE", "YES", "ON")
+        for key in ("RF_OFFLINE", "HF_HUB_OFFLINE")
+    )
+
+
 def _not_installed(name):
     return (
         f"{Path(str(name)).name} is not installed, and RF is offline. Choose another model, or "
@@ -249,7 +256,7 @@ def capture_pending_image_selection(
         return None
     # Public intent and source images are request-owned; runtime job objects stay references.
     result = {key: value if key.startswith("_") else deepcopy(value) for key, value in data.items()}
-    for stale in (KEY, "_effective_image_plan", "_sdcpp_snapshot", "_sdcpp_prepared"):
+    for stale in (KEY, "_effective_image_plan"):
         result.pop(stale, None)
     primary = ImageArtifact(
         "primary", str(request.destination), request, None, receipt_required=True
@@ -269,11 +276,7 @@ def capture_pending_image_selection(
     )
     result[KEY] = ImageAssets(
         (primary,),
-        bool(offline)
-        or any(
-            os.environ.get(key, "").upper() in ("1", "TRUE", "YES", "ON")
-            for key in ("RF_OFFLINE", "HF_HUB_OFFLINE")
-        ),
+        bool(offline) or _offline_environment(),
         reserve_gib=reserve_gib,
         allow_unknown_size=allow_unknown_size,
         cache_root=Path(manager.model_paths["cache_path"]).resolve()
@@ -847,7 +850,6 @@ def omit_generation_conditioning(data):
         "native_layered_conditioning",
         "native_component_layout",
         "_native_layered_plan",
-        "_native_component_layout",
         "gligen_model",
         "gligen_model_signature",
         "gligen_layout",
@@ -859,13 +861,12 @@ def omit_generation_conditioning(data):
         "hypernetwork_guidance",
         "_native_hypernetwork",
         "native_minimax_image",
-        "_native_minimax_image",
     ):
         result.pop(key, None)
     from ruinedfooocus.features.image_editing import native_control_recipes
 
     feature = native_control_recipes
-    for key in (*feature.FIELDS, *feature.IMAGE_FIELDS, feature.KEY, feature.SOURCE_KEY):
+    for key in (*feature.FIELDS, *feature.IMAGE_FIELDS, feature.KEY):
         result.pop(key, None)
     result.pop("native_control_recipe", None)
     from ruinedfooocus.features.image_editing import lora_hooks
@@ -1021,10 +1022,7 @@ def capture_image_assets(
     if "_image_preparation_policy" in data:
         reserve_gib, allow_unknown_size = data["_image_preparation_policy"]
     _validate_policy(reserve_gib, allow_unknown_size)
-    offline = bool(offline) or any(
-        os.environ.get(key, "").upper() in ("1", "TRUE", "YES", "ON")
-        for key in ("RF_OFFLINE", "HF_HUB_OFFLINE")
-    )
+    offline = bool(offline) or _offline_environment()
     cache_root = getattr(manager, "model_paths", {}).get("cache_path")
 
     def captured(artifacts, *options):

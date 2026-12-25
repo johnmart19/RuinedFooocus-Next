@@ -1,13 +1,10 @@
-"""What each component can use on this PC, and what is installed for it.
+"""Which processors ComfyUI and llama.cpp can use on this PC, and why not the others.
 
-One row per component option: ComfyUI (PyTorch) and llama.cpp. Rows
-are built from the GPU scan, the operating system (Windows, WSL or Linux) and installed package metadata or saved install records.
-Nothing here imports PyTorch, loads a model or probes a device.
+Built from the GPU scan, the operating system (Windows, WSL or Linux) and the installed
+packages. Nothing here imports PyTorch, loads a model or probes a device.
 """
 
 from ruinedfooocus.packaging import hardware_inventory as inventory
-
-COMPONENTS = ("ComfyUI (PyTorch)", "llama.cpp")
 
 # Vendor each option needs; None means any machine (CPU) and "gpu" any GPU vendor.
 IMAGE_VENDORS = {"cuda": "nvidia", "rocm": "amd", "xpu": "intel", "openvino": "intel", "cpu": None}
@@ -30,8 +27,8 @@ VENDOR_NEEDS = {
 }
 
 
-def _row(component, option, status, note=""):
-    return {"component": component, "option": option, "status": status, "note": note}
+def _row(option, status, note=""):
+    return {"option": option, "status": status, "note": note}
 
 
 def _vendor_ok(gpus, vendor):
@@ -71,34 +68,6 @@ def image_unavailable_note(gpus, backend, os_name):
     return _unavailable_note(gpus, IMAGE_VENDORS[backend], os_name, ("Windows", "Linux", "WSL"))
 
 
-def image_rows(gpus, system, os_name, installed, machine):
-    kind = installed.get("kind")
-    choices = set(inventory.image_backend_choices(gpus, system, installed, machine))
-    rows = []
-    for value in IMAGE_LABELS:
-        label = IMAGE_LABELS[value]
-        if value in choices:
-            version = installed.get("openvino" if value == "openvino" else "torch")
-            active = bool(version) if value == "openvino" else kind == value
-            if value == "cpu" and not active:
-                rows.append(
-                    _row(COMPONENTS[0], label, "Available", "Any installed build runs on CPU")
-                )
-            else:
-                rows.append(
-                    _row(
-                        COMPONENTS[0],
-                        label,
-                        "Installed" if active else "Available",
-                        (version or "") if active else "",
-                    )
-                )
-        else:
-            note = image_unavailable_note(gpus, value, os_name)
-            rows.append(_row(COMPONENTS[0], label, "Not available", note))
-    return rows
-
-
 def llama_rows(gpus, system, os_name, machine):
     from ruinedfooocus.backends.llama import llama_installer
 
@@ -119,19 +88,13 @@ def llama_rows(gpus, system, os_name, machine):
     for choice in official:
         vendor = "nvidia" if "CUDA" in choice else LLAMA_VENDORS.get(choice)
         if choice == "SYCL" and choice not in usable and _vendor_ok(gpus, "intel"):
-            rows.append(_row(COMPONENTS[1], choice, "Not available", XPU_DEVICE_NOTE))
+            rows.append(_row(choice, "Not available", XPU_DEVICE_NOTE))
             continue
         if choice in usable:
             note = WSL_VULKAN_NOTE if choice == "Vulkan" and os_name == "WSL" else ""
-            rows.append(
-                _row(COMPONENTS[1], choice, "Installed" if choice in cached else "Available", note)
-            )
+            rows.append(_row(choice, "Installed" if choice in cached else "Available", note))
         else:
-            rows.append(
-                _row(
-                    COMPONENTS[1], choice, "Not available", _unavailable_note(gpus, vendor, os_name)
-                )
-            )
+            rows.append(_row(choice, "Not available", _unavailable_note(gpus, vendor, os_name)))
     if not official:
-        rows.append(_row(COMPONENTS[1], "CPU", "Not available", "No official build for this CPU"))
+        rows.append(_row("CPU", "Not available", "No official build for this CPU"))
     return rows

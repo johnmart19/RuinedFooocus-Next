@@ -67,8 +67,6 @@ def asset_name(system=None, machine=None) -> str | None:
         return "sculta-windows-x86_64.zip"
     if system == "Linux":
         return f"sculta-linux-{'aarch64' if arm else 'x86_64'}-musl.tar.gz"
-    if system == "Darwin":
-        return f"sculta-macos-{'aarch64' if arm else 'x86_64'}.tar.gz"
     return None
 
 
@@ -113,10 +111,6 @@ def latest_tag(max_age=6 * 3600) -> str | None:
 def status() -> dict:
     with _LOCK:
         return dict(_STATE)
-
-
-def busy() -> bool:
-    return status()["phase"] in _BUSY
 
 
 def claim() -> bool:

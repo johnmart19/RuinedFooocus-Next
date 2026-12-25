@@ -161,7 +161,6 @@ class ImageToolContext:
     edit_operations: tuple = ()
     process_operations: tuple = ()
     inspect_available: bool = False
-    grounded: bool = False
     permissions: ChatToolPermissions | None = None
 
     def __post_init__(self):
@@ -448,7 +447,6 @@ def image_tool_schemas(context, capability):
     """Only the initialized template and this selected context expose tools."""
     if (
         not isinstance(context, ImageToolContext)
-        or context.grounded
         or not isinstance(capability, Mapping)
         or capability.get("available") is not True
         or not capability.get("binding")

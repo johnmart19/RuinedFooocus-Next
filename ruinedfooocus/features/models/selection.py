@@ -163,15 +163,6 @@ def primary_checkpoint_selection(selected, metadata=None, *, names=(), require_i
     return selected
 
 
-def selected_checkpoint(records, index, caption):
-    if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(records):
-        raise ValueError("The model list changed. Select the checkpoint again.")
-    selected = records[index]
-    if selected["caption"] != caption:
-        raise ValueError("The model list changed. Select the checkpoint again.")
-    return selected["name"]
-
-
 def clean_trigger_words(words):
     """A LoRA's trigger words as Civitai lists them, without the stray spaces and
     commas authors leave around them (" hanfu, long sleeves", "D-ART Style, ")."""

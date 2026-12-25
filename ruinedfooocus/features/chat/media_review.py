@@ -73,7 +73,7 @@ def preview(path, folder):
     return out
 
 
-def video_strip(path, count=3):
+def video_strip(path):
     """Frames at 10%, 50% and 90% of a video, side by side."""
     import av
     from PIL import Image
@@ -86,7 +86,7 @@ def video_strip(path, count=3):
         if not container.streams.video:
             raise ValueError("This file has no video track.")
         total = sum(1 for packet in container.demux(video=0) if packet.size)
-    places = [min(total - 1, int(total * f)) for f in (0.1, 0.5, 0.9)][:count]
+    places = [min(total - 1, int(total * f)) for f in (0.1, 0.5, 0.9)]
     kept, last = {}, None
     with av.open(str(path)) as container:
         for index, last in enumerate(container.decode(video=0)):
@@ -193,25 +193,19 @@ def mesh_views(path):
         if not len(faces):
             continue
         corners = np.asarray(primitive.positions, dtype=np.float64)[faces]  # (F, 3, 3)
-        area = 0.5 * np.linalg.norm(
-            np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1
-        )
-        shapes.append((primitive, faces, corners, area * pixel_area * 3.0))
+        normal = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+        length = np.linalg.norm(normal, axis=1)
+        normal /= np.maximum(length, 1e-12)[:, None]
+        shapes.append((primitive, faces, corners, normal, 0.5 * length * pixel_area * 3.0))
     wanted = sum(float(np.ceil(np.maximum(w, 1)).sum()) for *_, w in shapes)
     thin = min(1.0, MAX_SAMPLES / max(wanted, 1.0))
-    for primitive, faces, corners, want in shapes:
+    for primitive, faces, corners, normal, want in shapes:
         counts = np.clip(np.ceil(want * thin), 1, 20000).astype(np.int64)
         index = np.repeat(np.arange(len(faces)), counts)
         bary = rng.dirichlet((1.0, 1.0, 1.0), size=len(index))
         first = np.concatenate(([0], np.cumsum(counts)[:-1]))
         bary[first] = 1 / 3  # The centroid of every triangle.
-        corners_rep = corners[index]
-        points = np.einsum("nk,nkd->nd", bary, corners_rep)
-        normal = np.cross(
-            corners_rep[:, 1] - corners_rep[:, 0], corners_rep[:, 2] - corners_rep[:, 0]
-        )
-        normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12)
-        triangles.append((points, normal))
+        triangles.append((np.einsum("nk,nkd->nd", bary, corners[index]), normal[index]))
         colors.append(_face_colors(document, primitive, faces[index], bary))
     points = np.concatenate([t[0] for t in triangles])
     normals = np.concatenate([t[1] for t in triangles])
@@ -240,12 +234,12 @@ def mesh_views(path):
         inside = (column >= 0) & (column < VIEW) & (row >= 0) & (row < VIEW)
         pixel = np.where(inside, row * VIEW + column, -1)
         depth = np.where(inside, p[:, 2], -np.inf)
-        # The nearest sample (largest z, the camera looks down -z) wins each pixel.
-        order = np.lexsort((-depth, pixel))
-        first = np.ones(len(order), dtype=bool)
-        first[1:] = pixel[order][1:] != pixel[order][:-1]
-        winners = order[first]
-        winners = winners[pixel[winners] >= 0]
+        # The nearest sample (largest z, the camera looks down -z) wins each pixel: it is
+        # written last. The extra place at the end takes the samples outside.
+        order = np.argsort(-depth, kind="stable")[::-1]
+        nearest_sample = np.full(VIEW * VIEW + 1, -1)
+        nearest_sample[pixel[order]] = order
+        winners = nearest_sample[:-1][nearest_sample[:-1] >= 0]
         image = np.full((VIEW * VIEW, 3), 0.12)
         image[pixel[winners]] = colors[winners] * shade[winners, None]
         nearest = np.full(VIEW * VIEW, -np.inf)

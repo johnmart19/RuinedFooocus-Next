@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from ruinedfooocus.features.chat import gguf_split
+
 
 def catalogue_local_file(value, downloads, roots):
     """Existing declared destination only; a custom same-named file is separate."""
@@ -12,12 +14,13 @@ def catalogue_local_file(value, downloads, roots):
         if not isinstance(entry, dict):
             continue
         for folder in (roots or {}).get(entry.get("path"), ()):
-            root = Path(folder).resolve()
-            target = (root / entry.get("filename", "")).resolve()
-            if target.is_relative_to(root) and target.is_file():
-                # A split GGUF counts only with every part beside it.
-                from ruinedfooocus.features.chat import gguf_split
-
-                if not gguf_split.missing_parts(target):
-                    return target
+            target = Path(folder) / entry.get("filename", "")
+            if not target.is_file():  # First: finding a path's final name takes much longer.
+                continue
+            target = target.resolve()
+            # A split GGUF counts only with every part beside it.
+            if target.is_relative_to(Path(folder).resolve()) and not gguf_split.missing_parts(
+                target
+            ):
+                return target
     return None

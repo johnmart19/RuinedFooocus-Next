@@ -31,10 +31,12 @@ def tonal_range(pixels):
 
 
 def _range(values):
+    import numpy as np
+
     count = values.numel()
-    ordered = values.flatten().float().sort().values
-    low = float(ordered[min(count - 1, int(count * 0.005))])
-    high = float(ordered[max(0, min(count - 1, int(count * 0.995)))])
+    places = int(count * 0.005), min(count - 1, int(count * 0.995))
+    ordered = np.partition(values.flatten().float().numpy(), places)
+    low, high = (float(ordered[place]) for place in places)
     return (low, high) if high - low > 1e-5 else (0.0, 1.0)
 
 
@@ -44,46 +46,46 @@ def channel_ranges(pixels):
     return tuple(low for low, _ in ranges), tuple(high for _, high in ranges)
 
 
-def median3(torch, pixels):
+def median3(pixels):
     """3x3 per-channel median with replicated edges, as the Reduce noise recipe computes it."""
-    from torch.nn.functional import pad
+    import cv2
+    import numpy as np
+    import torch
 
-    padded = pad(pixels.movedim(-1, 1), (1, 1, 1, 1), mode="replicate")
-    windows = (
-        padded.unfold(2, 3, 1).unfold(3, 3, 1).reshape(*padded.shape[:2], *pixels.shape[1:3], 9)
-    )
-    return windows.median(dim=-1).values.movedim(1, -1)
+    return torch.from_numpy(cv2.medianBlur(np.ascontiguousarray(pixels[0].numpy()), 3))[None]
 
 
-def _saturation(torch, pixels, amount):
+def _saturation(pixels, amount):
     luminance = _luminance(pixels)
     return luminance + (pixels - luminance) * (1 + amount)
 
 
-def _vibrance(torch, pixels, amount):
+def _vibrance(pixels, amount):
     luminance = _luminance(pixels)
     spread = pixels.amax(dim=-1, keepdim=True) - pixels.amin(dim=-1, keepdim=True)
     return luminance + (pixels - luminance) * (1 + amount * (1 - spread))
 
 
-def _exposure(torch, pixels, amount):
+def _exposure(pixels, amount):
     return pixels * 2 ** (2 * amount)
 
 
-def _midtones(torch, pixels, amount):
+def _midtones(pixels, amount):
     return pixels.clamp(0, 1) ** (2**-amount)
 
 
-def _temperature(torch, pixels, amount):
+def _temperature(pixels, amount):
     return pixels * pixels.new_tensor([1 + 0.25 * amount, 1, 1 - 0.25 * amount])
 
 
-def _tint(torch, pixels, amount):
+def _tint(pixels, amount):
     return pixels * pixels.new_tensor([1 + 0.125 * amount, 1 - 0.25 * amount, 1 + 0.125 * amount])
 
 
-def _hue(torch, pixels, amount):
+def _hue(pixels, amount):
     import math
+
+    import torch
 
     angle = math.pi * amount
     axis = pixels.new_full((3,), 0.57735026918963)
@@ -92,14 +94,18 @@ def _hue(torch, pixels, amount):
     return pixels * math.cos(angle) + turned * math.sin(angle) + along * (1 - math.cos(angle))
 
 
-def _sepia(torch, pixels, amount):
+def _sepia(pixels, amount):
+    import torch
+
     matrix = pixels.new_tensor(
         [[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]]
     )
     return torch.lerp(pixels, (pixels @ matrix.T).clamp(0, 1), amount)
 
 
-def _vignette(torch, pixels, amount):
+def _vignette(pixels, amount):
+    import torch
+
     height, width = pixels.shape[1:3]
     rows = (torch.arange(height, dtype=pixels.dtype) + 0.5) / height - 0.5
     columns = (torch.arange(width, dtype=pixels.dtype) + 0.5) / width - 0.5
@@ -185,8 +191,8 @@ def render(request, pixels, curves, check_cancelled):
         check_cancelled()
         operators = ["torch(RF levels recipe)", "ImageBlend"]
     elif request.recipe == "denoise":
-        effect = native_call(check_cancelled, median3, torch, pixels)
-        operators = ["torch.median(RF 3x3 recipe)", "ImageBlend"]
+        effect = native_call(check_cancelled, median3, pixels)
+        operators = ["cv2.medianBlur(RF 3x3 recipe)", "ImageBlend"]
     elif request.recipe == "rcas-sharpen":
         from ruinedfooocus.features.image_processing import amd_fsr1
 
@@ -195,7 +201,7 @@ def render(request, pixels, curves, check_cancelled):
     elif request.recipe in ADJUSTMENTS:
         # These recipes are their own arithmetic; amount is the adjustment, not an opacity.
         check_cancelled()
-        result = ADJUSTMENTS[request.recipe](torch, pixels, float(options["shader_amount"]))
+        result = ADJUSTMENTS[request.recipe](pixels, float(options["shader_amount"]))
         check_cancelled()
         return result.clamp(0, 1), [f"torch(RF {request.recipe} recipe)"]
     else:

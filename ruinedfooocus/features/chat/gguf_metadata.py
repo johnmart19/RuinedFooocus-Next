@@ -40,10 +40,9 @@ def is_projector(path):
         OverflowError,
     ):
         return False
-    return (
-        metadata.get("general.architecture") in ("clip", "mmproj")
-        or metadata.get("general.type") == "projector"
-    )
+    return metadata.get("general.architecture") in ("clip", "mmproj") or metadata.get(
+        "general.type"
+    ) in ("mmproj", "projector")
 
 
 # Chat model families as their publishers write them: (name pattern, family). A number

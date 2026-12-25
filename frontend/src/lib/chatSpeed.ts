@@ -1,9 +1,9 @@
-export type Vendor = "amd" | "nvidia" | "intel" | "apple" | "cpu";
+export type Vendor = "amd" | "nvidia" | "intel" | "cpu";
 export interface Adapter {
   vendor?: string;
   integrated?: boolean | null;
 }
-const VENDORS = new Set(["amd", "nvidia", "intel", "apple", "cpu"]);
+const VENDORS = new Set(["amd", "nvidia", "intel", "cpu"]);
 
 /** The vendor llama.cpp runs on, as the backend decides it (speculation.runtime_vendor):
  * CUDA, ROCm and SYCL name it; Vulkan and Auto use the first discrete GPU. */

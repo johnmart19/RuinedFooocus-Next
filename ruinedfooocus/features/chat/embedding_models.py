@@ -19,7 +19,7 @@ from ruinedfooocus.core.settings_schema import (
     TXTAI_EMBEDDING_MODELS,
 )
 
-# llama.cpp's architectures that only make vectors (b13701, src/llama-arch.cpp).
+# llama.cpp's architectures that only make vectors (b13712, src/llama-arch.cpp).
 ENCODERS = frozenset(
     (
         "bert",

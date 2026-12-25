@@ -56,6 +56,7 @@ _VAES = tuple(
         (r"minimax_h3_image_vae", "vae_minimax_h3_image"),
         (r"ming_image", "vae_ming_image"),
         (r"mage_flow", "vae_mage_flow"),
+        (r"qwen_image_layered", "vae_qwen_image_layered"),
         (r"qwen_image", "vae_qwen_image"),
         (r"wan_?2_1_vae", "vae_wan"),
         (r"lumina_?2", "vae_lumina2"),
@@ -89,6 +90,8 @@ _ENCODER_SLOT = {
     "GPT_OSS_20B": "clip_lens_gpt_oss",
     "MING_IMAGE": "clip_ming_image",
 }
+# Qwen Image Layered runs in Qwen Image's slots with a VAE that keeps transparency.
+_SHARED_SLOT = {"vae_qwen_image_layered": "vae_qwen_image"}
 _TEMPLATE_KEY = re.compile(r"template_(clip|vae)(_\d+)?")
 
 
@@ -102,11 +105,17 @@ def encoder_type(name):
     return next((kind for pattern, kind in _ENCODERS if pattern.search(stem)), None)
 
 
+def _vae_slot(name):
+    stem = _stem(name)
+    return next((slot for pattern, slot in _VAES if pattern.search(stem)), None)
+
+
 def vae_contract(name=None, key=None):
-    """(latent channels, layout) of a VAE slot or of a published VAE file name, else None."""
-    if key is None:
-        stem = _stem(name)
-        key = next((slot for pattern, slot in _VAES if pattern.search(stem)), None)
+    """(latent channels, layout) of a VAE slot or of a published VAE file name, else None.
+    With both, the name decides where its VAE is a special one in that slot."""
+    named = _vae_slot(name) if name else None
+    if key is None or _SHARED_SLOT.get(named) == key:
+        key = named
     return (VAE_CHANNELS[key], VAE_LAYOUTS[key]) if key in VAE_CHANNELS else None
 
 
@@ -126,8 +135,8 @@ def slot_for(category, name, preferred=()):
             return key
     if category == "clip":
         return _ENCODER_SLOT.get(encoder_type(name))
-    stem = _stem(name)
-    key = next((slot for pattern, slot in _VAES if pattern.search(stem)), None)
+    key = _vae_slot(name)
+    key = _SHARED_SLOT.get(key, key)
     return key if key in RESOURCE_DEFAULTS else None
 
 
@@ -141,5 +150,7 @@ def fills(key, name, template_file=""):
         return kind is not None and (
             kind in TEXT_TYPES.get(key, ()) or kind == encoder_type(template_file)
         )
+    if _SHARED_SLOT.get(_vae_slot(name)) == key:
+        return True
     wanted = vae_contract(key=key) or vae_contract(template_file)
     return wanted is not None and vae_contract(name) == wanted

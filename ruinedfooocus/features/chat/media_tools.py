@@ -505,6 +505,8 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
         args = json.loads(arguments) if isinstance(arguments, str) else dict(arguments or {})
     except (TypeError, ValueError) as error:
         raise MediaToolError("The tool arguments are not valid JSON.") from error
+    if not isinstance(args, dict):
+        raise MediaToolError("The tool arguments must be a JSON object.")
     models = {m["value"]: m for m in installed(media)}
     model = models.get(args.get("model")) or _closest(args.get("model"), models)
     if model is None:
@@ -557,7 +559,9 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
     from ruinedfooocus.server.schemas import GenerationJobRequest
 
     options = {}
-    voices = [str(v) for v in args.get("speakers") or []]
+    voices = args.get("speakers") or []
+    # Small models name one voice as plain text.
+    voices = [voices] if isinstance(voices, str) else [str(v) for v in voices]
     if voices:
         speakers = model.get("speakers")
         if not speakers:

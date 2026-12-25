@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -233,6 +234,87 @@ class BindingTests(unittest.TestCase):
             "look": {"class_type": "Preview3DAdvanced", "inputs": {}},
         }
         self.assertEqual(ct.result_outputs(prompt, ["save", "look"]), ["save"])
+
+
+class AskedTooEarlyTests(unittest.TestCase):
+    """A page may ask before ComfyUI can be imported: that answer is not kept."""
+
+    NAMES = (
+        *("media_loader_specs", "media_inputs", "frame_loaders", "edit_inputs", "runs_here"),
+        *("image_loaders", "template_kind", "_media_defaults", "_defaults", "_file_kinds"),
+        "_class_workflows",
+    )
+
+    def setUp(self):
+        for name in self.NAMES:
+            getattr(ct, name).cache_clear()
+            self.addCleanup(getattr(ct, name).cache_clear)
+
+    def test_a_video_model_runs_once_comfyui_is_there(self):
+        prompt = {
+            "1": {"class_type": "LoadImage", "inputs": {}},
+            "2": {"class_type": "LoadImage", "inputs": {}},
+            "3": {
+                "class_type": "WanFirstLast",
+                "inputs": {"start_image": ["1", 0], "end_image": ["2", 0]},
+            },
+            "4": {"class_type": "SaveVideo", "inputs": {"video": ["3", 0]}},
+        }
+        flow = wt.Workflow(prompt, [], ["4"])
+        rows = {"video_x": {"class": "WAN", "file": "x.safetensors"}}
+
+        def answers():
+            return {
+                "specs": bool(ct.media_loader_specs("video_x")),
+                "inputs": ct.media_inputs("video_x"),
+                "pair": ct.frame_loaders("video_x"),
+                "edit": bool(ct.edit_inputs("video_x")),
+                "images": ct.image_loaders("video_x"),
+                "default": ct._media_defaults("video"),
+                "kinds": ct._file_kinds(),
+                "workflows": [row[0] for row in ct._class_workflows("WAN", "video")],
+            }
+
+        with (
+            patch.object(ct, "template_index", return_value={"video_x": {"tags": []}}),
+            patch.object(ct, "template_document", return_value={}),
+            patch.object(ct, "_listed_models", return_value=(["x.safetensors"], ["x.safetensors"])),
+            patch.object(ct, "_main_file", return_value="x.safetensors"),
+            patch.object(ct.workflow_runner, "_nodes_ready", threading.Event()) as ready,
+            patch("ruinedfooocus.backends.comfy.template_classes.load", return_value=rows),
+            patch(
+                "ruinedfooocus.backends.comfy.template_classes.freshness", return_value="current"
+            ),
+            patch.object(ct, "output_kinds", return_value=["video"]),
+        ):
+            with patch.object(ct, "workflow", side_effect=ImportError("no ComfyUI yet")):
+                early = answers()
+            self.assertFalse(any(early.values()), early)
+            with patch.object(ct, "workflow", return_value=flow) as convert:
+                self.assertEqual(
+                    answers(),
+                    {
+                        "specs": True,
+                        "inputs": ("video", 1, False),
+                        "pair": ("1", "2"),
+                        "edit": True,
+                        "images": ("1", "2"),
+                        "default": {"x.safetensors": "video_x"},
+                        "kinds": {"x.safetensors": "video"},
+                        "workflows": ["video_x"],
+                    },
+                )
+                asked = convert.call_count
+                answers()
+                self.assertEqual(convert.call_count, asked)  # These are kept.
+            for name in self.NAMES:
+                getattr(ct, name).cache_clear()
+            ready.set()
+            with patch.object(ct, "workflow", side_effect=wt.MissingNode("gone")) as convert:
+                answers()
+                asked = convert.call_count
+                answers()
+                self.assertEqual(convert.call_count, asked)  # ComfyUI is there: a real answer.
 
 
 class MediaFileTests(unittest.TestCase):

@@ -128,18 +128,7 @@ def widget_schema(node_class, widget):
         value = (schema.get(group) or {}).get(widget)
         if value is None:
             continue
-        kind, options = _spec(value)
-        if options.get("widgetType"):
-            kind = options["widgetType"]  # "FLOAT,INT" shown as its widget's type.
-        if isinstance(kind, list):
-            return "COMBO", {"choices": list(kind)}
-        if kind == "COMBO":
-            return "COMBO", {"choices": list(options.get("options") or [])}
-        if kind == DYNAMIC_COMBO:
-            # A choice that brings its own inputs ("photo" adds a camera field).
-            keys = [choice_key(choice.get("key")) for choice in options.get("options") or []]
-            return "COMBO", {"choices": keys, **_kept(options)}
-        return str(kind), _kept(options)
+        return _describe(value)
     if "." in widget:
         # An input of one dynamic choice is saved as "<choice widget>.<input>", and
         # one inside a nested choice as "<choice>.<nested choice>.<input>".
@@ -173,13 +162,13 @@ def _describe(value):
     """(kind, options) of one input spec, as an option shows it."""
     kind, options = _spec(value)
     if options.get("widgetType"):
-        kind = options["widgetType"]
+        kind = options["widgetType"]  # "FLOAT,INT" shown as its widget's type.
     if isinstance(kind, list):
         return "COMBO", {"choices": list(kind)}
     if kind == "COMBO":
         return "COMBO", {"choices": list(options.get("options") or [])}
     if kind == DYNAMIC_COMBO:
-        # A choice inside a choice: offered by its keys.
+        # A choice that brings its own inputs ("photo" adds a camera field), by its keys.
         keys = [choice_key(c.get("key")) for c in options.get("options") or []]
         return "COMBO", {"choices": keys, **_kept(options)}
     return str(kind), _kept(options)
@@ -285,11 +274,10 @@ def dynamic_defaults(node_class, widget, key):
     for choice in dynamic_choices(node_class, widget):
         if choice_key(choice.get("key")) != str(key):
             continue
-        for group in ("required", "optional"):
-            for sub, value in ((choice.get("inputs") or {}).get(group) or {}).items():
-                _, options = _spec(value)
-                if "default" in options:
-                    found[f"{widget}.{sub}"] = options["default"]
+        for sub, value in _choice_inputs(choice).items():
+            _, options = _spec(value)
+            if "default" in options:
+                found[f"{widget}.{sub}"] = options["default"]
     return found
 
 
@@ -372,7 +360,7 @@ def widget_names(node_class, values):
                             for field_name, field_spec in (template.get(group_name) or {}).items():
                                 field_kind, field_options = _spec(field_spec)
                                 add(f"{full_name}.{row}.{field_name}", field_kind, field_options)
-                elif kind == "COMFY_DYNAMICCOMBO_V3":
+                elif kind == DYNAMIC_COMBO:
                     choice = values[position] if position < len(values) else None
                     names.append(full_name)
                     position += 1

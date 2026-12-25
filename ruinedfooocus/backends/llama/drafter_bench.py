@@ -49,13 +49,18 @@ def _free_port():
         return sock.getsockname()[1]
 
 
+# This PC only: a proxy set in Windows would be asked for 127.0.0.1 too.
+_open = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+
+
 def _post(port, body):
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}/v1/chat/completions",
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
     )
-    return json.load(urllib.request.urlopen(request, timeout=600))
+    with _open(request, timeout=600) as reply:
+        return json.load(reply)
 
 
 def _measure(executable, environment, arguments, check):
@@ -76,7 +81,7 @@ def _measure(executable, environment, arguments, check):
             if process.poll() is not None:
                 return None
             try:
-                with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as reply:
+                with _open(f"http://127.0.0.1:{port}/health", timeout=2) as reply:
                     if json.load(reply).get("status") == "ok":
                         break
             except Exception:
@@ -152,13 +157,20 @@ def options(model, settings, gpu, backend):
 def run(model, settings, *, check=lambda: None, progress=lambda *_: None):
     """Measure every option; returns {"best", "results", "vendor", "backend", "time"}."""
     from ruinedfooocus.backends.llama.llama_installer import canonical_backend
-    from ruinedfooocus.backends.llama.llama_server import resolve_runtime
+    from ruinedfooocus.backends.llama.llama_server import (
+        resolve_runtime,
+        without_shader_generator,
+    )
     from ruinedfooocus.backends.llama.speculation import runtime_vendor
     from ruinedfooocus.features.chat.draft_models import lookup_table_arguments
 
     backend = canonical_backend(settings.get("llama_backend", "Auto"))
-    gpu = not settings.get("cpu_everywhere")
-    executable, environment, gpu, backend, _ = resolve_runtime(gpu, backend)
+    from ruinedfooocus.app.arguments import args
+    from ruinedfooocus.packaging.backend_preferences import force_cpu_for_auxiliary
+
+    gpu = not settings.get("cpu_everywhere") and not force_cpu_for_auxiliary(args)
+    executable, environment, gpu, backend, _ = resolve_runtime(gpu, backend, check_cancelled=check)
+    environment = without_shader_generator(environment, backend)  # As Chat starts it.
     base = [
         "--model",
         str(Path(model).resolve()),

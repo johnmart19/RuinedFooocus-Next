@@ -51,8 +51,11 @@ def parser():
 
 
 def headers(environ):
-    token = environ.get("RF_SESSION_TOKEN") or environ.get("RF_API_KEY")
-    return {"X-RF-Token": token} if token else {}
+    """The desktop app's session token, or an API key (Settings > API & Security)."""
+    if token := environ.get("RF_SESSION_TOKEN"):
+        return {"X-RF-Token": token}
+    key = environ.get("RF_API_KEY")
+    return {"Authorization": f"Bearer {key}"} if key else {}
 
 
 def run(options, *, environ=None):

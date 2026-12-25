@@ -142,8 +142,6 @@
 2 | ruinedfooocus/features/models/effective_image_plan.py | reportCallIssue | Expected 5 positional arguments
 2 | ruinedfooocus/features/models/effective_image_plan.py | reportCallIssue | No overloads for "__getitem__" match the provided arguments
 1 | ruinedfooocus/features/models/effective_image_plan.py | reportIndexIssue | "__getitem__" method not defined on type "object"
-1 | ruinedfooocus/features/models/gguf_projectors.py | reportCallIssue | Module is not callable
-1 | ruinedfooocus/features/models/gguf_projectors.py | reportCallIssue | Object of type "SimpleNamespace" is not callable
 1 | ruinedfooocus/features/models/image_components.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "object"
 1 | ruinedfooocus/features/models/image_components.py | reportCallIssue | No overloads for "get" match the provided arguments
 1 | ruinedfooocus/features/models/image_components.py | reportIndexIssue | "__getitem__" method not defined on type "object"

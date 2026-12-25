@@ -134,30 +134,14 @@ def capabilities(family):
 
 def choices(manager, source_type="lora"):
     """List native state dictionaries only when enabled; never load weights/headers."""
-    result = set()
-    for folder in manager.get_model_folders(
-        "checkpoints" if source_type == "checkpoint" else "loras"
-    ):
-        root = Path(folder).resolve()
-        pending, seen = [root], set()
-        while pending:
-            directory = pending.pop().resolve()
-            if not directory.is_relative_to(root) or directory in seen:
-                continue
-            seen.add(directory)
-            try:
-                children = list(directory.iterdir())
-            except OSError:
-                continue
-            for path in children:
-                if path.is_dir():
-                    pending.append(path)
-                elif (
-                    path.suffix.lower() in NATIVE_STATE_DICT_SUFFIXES
-                    and path.is_file()
-                    and path.resolve().is_relative_to(root)
-                ):
-                    result.add(path.relative_to(root).as_posix())
+    from ruinedfooocus.features.image_processing.depth_utilities import installed_files
+
+    folders = manager.get_model_folders("checkpoints" if source_type == "checkpoint" else "loras")
+    result = {
+        path.relative_to(root).as_posix()
+        for root, path in installed_files(folders)
+        if path.suffix.lower() in NATIVE_STATE_DICT_SUFFIXES
+    }
     return sorted(result, key=str.casefold)
 
 

@@ -74,7 +74,7 @@ Gradio-based app and is not developed here.
   update with it. See [ComfyUI-native design](comfyui-native-design.md).
 - **Chat:** llama.cpp with GGUF models; replies render as Markdown.
 - **Pins:** ComfyUI v0.50.0, `908b255d84823bcd8449ce149bdd1ef3706a6490`, and
-  ComfyUI-GGUF `81f36548bb`, recorded in `ruinedfooocus/app/bootstrap.py`; the update
+  ComfyUI-GGUF `a52d801c2a`, recorded in `ruinedfooocus/app/bootstrap.py`; the update
   channel in Settings can move them.
 
 ## Source map
@@ -572,7 +572,7 @@ Ordered by value. Each item names where to start.
    512×512 image takes 33.6 s once prepared, SDXL 512×512 (12 steps) 37.7 s and
    1024×1024 (20 steps) 265.5 s. The first Anima prediction matched PyTorch
    within 0.63 % relative error. GPU detection keeps adapters missing from
-   torchruntime's PCI database (33 current Intel IDs in 2.30.0: Meteor, Arrow,
+   torchruntime's PCI database (33 current Intel IDs in 2.31.0: Meteor, Arrow,
    Lunar and Panther Lake, newer Alder/Raptor Lake, Battlemage) through
    `hardware_inventory.scan_gpus`, named from Windows or `lspci`, for the
    installer's PyTorch choice and the runtime backends; covered by unit tests

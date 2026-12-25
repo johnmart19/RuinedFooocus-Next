@@ -19,16 +19,14 @@ FACE_OUTPUT_DEFAULTS = dict(
     face_mask_right_eye=False,
     face_mask_irises=False,
 )
-EXTRA_UTILITY_DEFAULTS = dict(FACE_OUTPUT_DEFAULTS)
 DEFAULTS = {
-    **EXTRA_UTILITY_DEFAULTS,
+    **FACE_OUTPUT_DEFAULTS,
     "image_utility_model": "",
     "face_detector_variant": "short",
     "face_max_count": 1,
     "face_min_confidence": 0.5,
 }
 FIELDS = tuple(DEFAULTS)
-REPLAY_RESETS = {key: None for key in FIELDS if key.startswith("image_utility_")}
 
 
 @dataclass(frozen=True)
@@ -39,7 +37,6 @@ class UtilityFile:
     name: str
     path: Path
     signature: tuple | None
-    provenance: tuple[tuple[str, object], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -58,28 +55,6 @@ def is_utility(kind):
 def kind_from(data):
     controls = data.get("controlnet")
     return str(controls.get("type", "")).lower() if isinstance(controls, dict) else ""
-
-
-def replay_values(metadata):
-    """Replay scalar intent; a saved result is never a replacement source image."""
-    kind = kind_from(metadata)
-    if not is_utility(kind):
-        return dict(REPLAY_RESETS)
-    parameters = _module(kind).parameters(metadata)
-    return {
-        **REPLAY_RESETS,
-        **parameters,
-        "input_image": None,
-        "image_source": None,
-        "inpaint_toggle": False,
-        "cn_selection": LABELS[kind],
-        "prompt": "",
-        "negative": "",
-        "automatic_upscale": "Off",
-        "automatic_upscale_target": "Generated image",
-        "model_recipe_path": "",
-        "reference_adapter": "none",
-    }
 
 
 def output_metadata(data):
@@ -145,46 +120,55 @@ def selected_file(manager, value, categories):
     raise ValueError("The selected utility component is not installed in its configured folders.")
 
 
-def component_choices(manager, kind, field, *, locale=None):
-    """Passive installed headers and registered first-use choices; no network or model load."""
-    if kind not in KINDS:
-        return []
-    module = _module(kind)
-    spec = next((item for item in module.COMPONENTS if item[0] == field), None)
-    if spec is None:
-        return []
-    _, _, categories, validate = spec
-    choices, seen = [], set()
-    for root in roots(manager, categories):
+def installed_files(folders):
+    """(root, path) of every file below the model folders; links leading outside are skipped."""
+    for root in dict.fromkeys(Path(folder).resolve() for folder in folders):
         pending, visited = [root], set()
         while pending:
             folder = pending.pop()
             try:
-                canonical = folder.resolve()
-                if not canonical.is_relative_to(root) or canonical in visited:
+                resolved = folder.resolve()
+                if not resolved.is_relative_to(root) or resolved in visited:
                     continue
-                visited.add(canonical)
-                for path in sorted(folder.iterdir()):
-                    if path.is_dir():
-                        pending.append(path)
-                    elif path.suffix.lower() in (".safetensors", ".sft"):
-                        resolved, name = selected_file(manager, str(path.resolve()), categories)
-                        if resolved in seen:
-                            continue
-                        seen.add(resolved)
-                        try:
-                            validate(resolved)
-                        except (OSError, ValueError, TypeError, KeyError):
-                            continue
-                        label = getattr(module, "component_label", None)
-                        display = (
-                            label(field, resolved, name, locale=locale)
-                            if label is not None
-                            else name
-                        )
-                        choices.append((display, str(resolved)))
-            except (OSError, ValueError):
+                visited.add(resolved)
+                children = sorted(folder.iterdir())
+            except OSError:
                 continue
+            for path in children:
+                if path.is_dir():
+                    pending.append(path)
+                elif path.is_file() and path.resolve().is_relative_to(root):
+                    yield root, path
+
+
+def installed_models(folders, validate):
+    """(name below its folder, file, what ``validate`` says it is) of the safe tensor files
+    that ``validate`` accepts. Only headers are read."""
+    seen = set()
+    for root, path in installed_files(folders):
+        file = path.resolve()
+        if path.suffix.lower() not in (".safetensors", ".sft") or file in seen:
+            continue
+        seen.add(file)
+        try:
+            found = validate(file)
+        except (OSError, ValueError, TypeError, KeyError):
+            continue
+        yield path.relative_to(root).as_posix(), file, found
+
+
+def component_choices(manager, kind, field, *, locale=None):
+    """Passive installed headers and registered first-use choices; no network or model load."""
+    if kind not in KINDS:
+        return []
+    spec = next((item for item in _module(kind).COMPONENTS if item[0] == field), None)
+    if spec is None:
+        return []
+    _, _, categories, validate = spec
+    choices = [
+        (name, str(file))
+        for name, file, _ in installed_models(roots(manager, categories), validate)
+    ]
     if kind == "face-landmarks" and field == "image_utility_model":
         key = "detection/mediapipe_face_fp32.safetensors"
         entry = getattr(manager, "DOWNLOADABLE_FILES", {}).get(key)
@@ -192,7 +176,7 @@ def component_choices(manager, kind, field, *, locale=None):
             try:
                 request = manager.preparation_request(key)
                 destination = Path(request.destination).resolve()
-                if not destination.exists() and destination not in seen:
+                if not destination.exists():
                     from ruinedfooocus.core.translation_manager import localize
 
                     choices.append(
@@ -254,21 +238,13 @@ def capture_assets(data, manager, models=None):
             for root in roots(manager, categories)
             if path.is_relative_to(root)
         )
-        provenance = None
         if signature is not None:
             validate(path)
-            verify = getattr(module, "verify_component", None)
-            provenance = verify(field, path) if verify is not None else None
-        if signature is not None and signature != tuple(file_signature(path)):
-            raise ValueError("A utility component changed during capture. Select it again.")
+            if signature != tuple(file_signature(path)):
+                raise ValueError("A utility component changed during capture. Select it again.")
         result[field] = str(path)
-        artifact_name = str(path)
-        files.append(
-            UtilityFile(
-                field, role, categories[0], name, path, signature, tuple((provenance or {}).items())
-            )
-        )
-        artifacts.append(replace(item, name=artifact_name))
+        files.append(UtilityFile(field, role, categories[0], name, path, signature))
+        artifacts.append(replace(item, name=str(path)))
     result.update(parameters)
     result[KEY] = UtilityRequest(
         kind, image.size, image.tobytes(), tuple(files), tuple(parameters.items())
@@ -289,11 +265,9 @@ def validate_prepared(data):
             raise ValueError("A utility component changed after submission. Select it again.")
         validate = next(spec[3] for spec in module.COMPONENTS if spec[0] == item.field)
         validate(item.path)
-        verify = getattr(module, "verify_component", None)
-        proof = verify(item.field, item.path) if verify is not None else None
         if before != tuple(file_signature(item.path)):
             raise ValueError("A utility component changed during preparation. Select it again.")
-        files.append(replace(item, signature=before, provenance=tuple((proof or {}).items())))
+        files.append(replace(item, signature=before))
     return dict(data, **{KEY: replace(request, files=tuple(files))})
 
 
@@ -369,9 +343,6 @@ def process(owner, data, manager, check_cancelled):
             )
             if path.resolve() != item.path or tuple(file_signature(path)) != item.signature:
                 raise ValueError("A utility component changed. Submit the image again.")
-        verify_request = getattr(_module(kind), "verify_captured_request", None)
-        if verify_request is not None:
-            verify_request(request)
         with torch.inference_mode():
             output, details = _module(kind).render(
                 owner, request, pixels, data, manager, check_cancelled
