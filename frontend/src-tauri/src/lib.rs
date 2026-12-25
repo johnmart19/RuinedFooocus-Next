@@ -315,7 +315,9 @@ impl BackendProcessManager {
                     let app_handle = app.clone();
                     std::thread::spawn(move || {
                         for (raw, is_cr) in lossy_terminal_records(out) {
-                            for cleaned in clean_terminal_frames(&raw) {
+                            for (idx, cleaned) in
+                                clean_terminal_frames(&raw).into_iter().enumerate()
+                            {
                                 if let Some(rest) = cleaned.strip_prefix("RF_SERVER_READY ") {
                                     if let Ok(val) = serde_json::from_str::<serde_json::Value>(rest)
                                     {
@@ -334,7 +336,7 @@ impl BackendProcessManager {
                                         mgr.emit_status(&app_handle);
                                     }
                                 }
-                                mgr.push_log_record(&app_handle, cleaned, false, is_cr);
+                                mgr.push_log_record(&app_handle, cleaned, false, is_cr || idx > 0);
                             }
                         }
                         // Its output closed without a stop or restart: it ended by itself.
