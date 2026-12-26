@@ -39,12 +39,13 @@ export function ModelChoices({ media }: { media: string }) {
   if (waiting) return <p className="rf-hint text-center">{t("Loading...")}</p>;
   if (!choices.length) return null;
 
-  const download = async (choice: Choice) => {
+  const download = async (choice: Choice & { purpose?: string }) => {
     setStarted(choice.template);
     try {
-      await apiFetch("/api/v1/models/tasks/download", {
+      const { purpose, template } = choice;
+      await apiFetch(`/api/v1/models/${purpose ? "starters" : "tasks"}/download`, {
         method: "POST",
-        body: JSON.stringify({ template: choice.template }),
+        body: JSON.stringify(purpose ? { purpose, small: true } : { template }),
       });
       setDownloadsOpen(true);
     } catch (err) {
@@ -62,7 +63,10 @@ export function ModelChoices({ media }: { media: string }) {
           className="rf-panel flex flex-wrap items-center justify-between gap-2 rounded-xl p-3"
         >
           <div className="min-w-0 flex-1 basis-52">
-            <div className="text-sm font-medium">{t(choice.title)}</div>
+            <div className="text-sm font-medium">
+              {t(choice.title)}
+              {choice.purpose && ` (${t("Small")})`}
+            </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--rf-text-muted)]">
               <span>{needs(choice.missing_bytes, choice.vram_bytes)}</span>
               <FitBadge fits={choice.fits} />

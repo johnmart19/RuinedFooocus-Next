@@ -35,6 +35,7 @@ def suggested_models(models):
 GB = 1024**3
 # What someone without a fitting model is offered: the workflow, the files it needs with their
 # sizes in GB (the model first), and the licence, which the page shows before the download.
+# "small": smaller files that stand in for these, for a card that does not hold the full ones.
 STARTERS = {
     "text": {
         "name": "MiniMax H3 Image",
@@ -68,6 +69,13 @@ STARTERS = {
         },
         "license": "CircleStone Labs Non-Commercial License",
         "license_url": "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md",
+        "small": {
+            "anima-base-v1.0.safetensors": {
+                "repository": "Bedovyy/Anima-INT8",
+                "path": "anima-base-v1.0-int8convrot.safetensors",
+                "gb": 2.5,
+            },
+        },
     },
     "quick": {
         "name": "FLUX.2 Klein 4B",
@@ -79,16 +87,40 @@ STARTERS = {
         },
         "license": "Apache 2.0",
         "license_url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+        "small": {
+            "flux-2-klein-4b.safetensors": {
+                "repository": "black-forest-labs/FLUX.2-klein-4b-fp8",
+                "path": "flux-2-klein-4b-fp8.safetensors",
+                "gb": 3.8,
+            },
+            "qwen_3_4b.safetensors": {
+                "repository": "martin-rizzo/Qwen3-4B-INT8-ConvRot-ComfyUI",
+                "path": "qwen3-4b_int8_convrot_fp16emixed.safetensors",
+                "gb": 4.1,
+            },
+        },
     },
 }
 
 
-def starter_files(purpose, required, installed):
-    """The files of ``required`` ([{"name", "folder", ...}]) this starter still needs, with
-    their sizes. ``installed``: tells whether one of them is on disk already."""
-    sizes = STARTERS[purpose]["files"]
-    return [
-        {**item, "bytes": item.get("bytes") or int(sizes[item["name"]] * GB)}
-        for item in required
-        if item["name"] in sizes and not installed(item)
-    ]
+def starter_files(purpose, required, small=False):
+    """The files of ``required`` ([{"name", "folder", ...}]) this starter runs with, the model
+    first, with their sizes. ``small``: with its smaller files, where it has them."""
+    starter, given = STARTERS[purpose], {item["name"]: item for item in required}
+    files = []
+    for name, size in starter["files"].items():
+        if (item := given.get(name)) is None:
+            continue
+        if small and (other := starter.get("small", {}).get(name)):
+            size = other["gb"]
+            item = {
+                **item,
+                "name": other["path"].rsplit("/", 1)[-1],
+                "repository": other["repository"],
+                "path": other["path"],
+                "revision": "main",
+                "bytes": None,
+            }
+            item.pop("url", None)
+        files.append({**item, "bytes": item.get("bytes") or int(size * GB)})
+    return files

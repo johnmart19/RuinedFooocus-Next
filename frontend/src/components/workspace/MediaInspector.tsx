@@ -9,6 +9,7 @@ import { TemplateOptionField } from "@/components/templates/TemplateOptionField"
 import { OptionList } from "@/components/templates/OptionList";
 import { splitExpert } from "@/components/workspace/expertOptions";
 import { MediaInputs } from "@/components/workspace/MediaInputs";
+import { RedrawModelOffer } from "@/components/workspace/RedrawModelOffer";
 import { RouteStatus } from "@/components/workspace/RouteStatus";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
 import { SeedField } from "@/components/workspace/SeedField";
@@ -97,6 +98,10 @@ export const MediaInspector = memo(function MediaInspector({
     shownOptions(caps.primaryTemplateOptions, read),
   );
   const advancedShown = [...expert, ...shownOptions(caps.advancedTemplateOptions, read)];
+  // Its only choice is "Automatic" while no model that edits by words is installed.
+  const lacksRedraw =
+    !bootstrap?.health?.guest &&
+    primaryShown.some((opt) => opt.name === "rf.mesh_edit_model" && (opt.choices ?? []).length < 2);
   const media = activeConfig?.media;
   const inputs = (
     [
@@ -281,6 +286,7 @@ export const MediaInspector = memo(function MediaInspector({
             onChange={setOption}
             source={draft.startImage?.url || null}
           />
+          {lacksRedraw && <RedrawModelOffer />}
         </div>
       )}
 

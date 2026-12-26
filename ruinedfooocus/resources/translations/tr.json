@@ -3274,7 +3274,7 @@
   "Wireframe topology view. Click to show textures as painted.": "Tel kafes topolojisi. Dokuları boyandığı gibi göstermek için tıklayın.",
   "Wireframe": "Tel kafes",
   "Prepare drawings": "Çizimleri hazırla",
-  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Dış çizgileri olan bir çizim önce aynı poz ve renklerde bir figür görseline dönüşür: 3D model çizgileri kırışıklık sanır. FLUX.2 Klein ve yaklaşık bir dakika gerekir. Fotoğraflar ve render görselleri olduğu gibi kullanılır.",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs a model that edits pictures and about a minute. Photos and renders are used as they are.": "Dış çizgileri olan bir çizim önce aynı poz ve renklerde bir figür görseline dönüşür: 3D model çizgileri kırışıklık sanır. Görsel düzenleyen bir model ve yaklaşık bir dakika gerekir. Fotoğraflar ve render görselleri olduğu gibi kullanılır.",
   "Match the picture's colours": "Görselin renklerini eşleştir",
   "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Biten modeli görselin renkleriyle boyar: ön yüz birebir, yanlar ve arka uyumlu. Yaklaşık bir dakika sürer.",
   "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Modeli, yapıldığı görselin renkleriyle boyar: ön yüz birebir, yanlar ve arka uyumlu.",
@@ -3625,7 +3625,7 @@
   "docsearch.note_older_english": "Eski, yalnızca İngilizce",
   "desktop.document_partly_read": "Belge uzun: şimdiye kadar %{percent} kadarı okundu. Daha kesin bir yanıt için yeniden sorun.",
   "Draw the other sides first": "Önce diğer yönleri çiz",
-  "For a character: FLUX.2 Klein draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Karakterler için: FLUX.2 Klein, resminize uygun arka ve yan görünümü çizer; çoklu görünüm modeli de hepsinden yararlanarak oluşturur. Aksi halde 3D model, resimde görünmeyenleri tahmin eder. Pixal3D çoklu görünüm modeli ve yaklaşık bir dakika gerekir.",
+  "For a character: an edit model draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Karakterler için: bir düzenleme modeli, resminize uygun arka ve yan görünümü çizer; çoklu görünüm modeli de hepsinden yararlanarak oluşturur. Aksi halde 3D model, resimde görünmeyenleri tahmin eder. Pixal3D çoklu görünüm modeli ve yaklaşık bir dakika gerekir.",
   "Drawing the other sides": "Diğer yönler çiziliyor",
   "The new face came out worse than the old one, so the model stays as it was. Try a lower strength, another image model, or make the model again from its picture.": "Yeni yüz eskisinden daha kötü çıktı, bu yüzden model olduğu gibi kaldı. Daha düşük bir güç veya başka bir görüntü modeli deneyin ya da modeli resminden yeniden oluşturun.",
   "Full detail": "Tam ayrıntı",
@@ -3772,5 +3772,10 @@
   "desktop.no_image_model_yet_good_start": "Henüz görsel modeli yok. Bunların her biri bilgisayarınız için iyi bir başlangıçtır:",
   "desktop.page_and_licence": "Sayfa ve lisans",
   "desktop.all_models": "Tüm modeller",
-  "desktop.graphics_memory_it_needs_about": "Gereken grafik belleği: yaklaşık {size}."
+  "desktop.graphics_memory_it_needs_about": "Gereken grafik belleği: yaklaşık {size}.",
+  "Model that redraws": "Yeniden çizen model",
+  "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Bir çizimi figüre dönüştürür ve diğer yüzlerini çizer. \"Otomatik\", karakteri en iyi koruyan modeli kullanır. Daha küçük bir model daha az ekran kartı belleği ister.",
+  "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Görsel düzenleyen bir model yoksa çizim, çizgileriyle birlikte olduğu gibi kullanılır.",
+  "Small": "Küçük",
+  "Full": "Tam"
 }

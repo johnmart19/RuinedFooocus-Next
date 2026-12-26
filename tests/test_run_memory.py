@@ -190,6 +190,24 @@ class WorkingMemoryTests(unittest.TestCase):
         self.assertEqual(prompt["3"]["inputs"]["model"], ["1", 0])
         self.assertFalse(ct._use_less_memory(prompt))
 
+    def test_a_picture_that_does_not_fit_is_decoded_in_smaller_tiles(self):
+        prompt = {
+            "1": {"class_type": "KSampler", "inputs": {}},
+            "2": {"class_type": "VAEDecode", "inputs": {"samples": ["1", 0]}},
+        }
+        self.assertFalse(ct._decode_in_small_tiles(prompt, "KSampler"))
+        self.assertFalse(ct._decode_in_small_tiles(prompt, None))
+        self.assertEqual(prompt["2"]["class_type"], "VAEDecode")
+        for size in (192, 128):
+            self.assertTrue(ct._decode_in_small_tiles(prompt, prompt["2"]["class_type"]))
+            node = prompt["2"]
+            self.assertEqual(node["class_type"], "VAEDecodeTiled")
+            self.assertEqual(
+                (node["inputs"]["tile_size"], node["inputs"]["overlap"]), (size, size // 4)
+            )
+            self.assertEqual(node["inputs"]["samples"], ["1", 0])
+        self.assertFalse(ct._decode_in_small_tiles(prompt, "VAEDecodeTiled"))
+
 
 class StepPaceTests(unittest.TestCase):
     """A run that slips into system RAM freezes the PC: it is noticed by its steps."""

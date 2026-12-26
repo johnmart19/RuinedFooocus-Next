@@ -440,6 +440,7 @@ def build_model_template_payload(name, picked="", locale="en"):
                 "max": option.get("max"),
                 "step": option.get("step") or (1 if option["kind"] == "INT" else None),
                 "choices": list(option.get("choices", [])),
+                "choice_labels": option.get("choice_labels"),
                 "multiline": bool(option.get("multiline")),
                 "targets": [{"template": t_id, "key": k} for t_id, k in targets],
                 "modes": list(entry_modes),

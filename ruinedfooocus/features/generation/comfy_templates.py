@@ -603,11 +603,17 @@ def closest_variant(candidates, model_name):
     if not scored:
         return candidates
     best = max(score for score, _ in scored)
-    return (
-        [template_id for score, template_id in scored if score == best]
-        if best
-        else [template_id for _, template_id in scored]
-    )
+    found = [template_id for score, template_id in scored if score == best]
+    if not best:  # The name says nothing.
+        return found
+    # Many steps for a base model, few for its quick sibling: "base" is said in the name.
+    alike = [
+        template_id
+        for template_id in found
+        if ("base" in _variant_words((files.get(template_id) or {}).get("file") or ""))
+        == ("base" in mine)
+    ]
+    return alike or found
 
 
 def _by_usage(candidates):
@@ -1325,6 +1331,33 @@ def _use_less_memory(prompt):
         _relink(prompt, [key, 0], prompt[key]["inputs"]["model"])
         prompt.pop(key)
     return bool(caches)
+
+
+# ComfyUI falls back to tiles of 256 pixels, for which AMD's convolutions want 1.7 GB at once:
+# more than a 3 GB card has left.
+SMALL_TILES = (192, 128)
+
+
+def _decode_in_small_tiles(prompt, node_type):
+    """Smaller tiles after a decode did not fit; False when it was another step or they are
+    the smallest. The finished steps stay in ComfyUI's cache: only the decode runs again."""
+    if node_type not in ("VAEDecode", "VAEDecodeTiled"):
+        return False
+    changed = False
+    for node in prompt.values():
+        if node["class_type"] not in ("VAEDecode", "VAEDecodeTiled"):
+            continue
+        inputs = node["inputs"]
+        now = inputs.get("tile_size", 256) if node["class_type"] == "VAEDecodeTiled" else 256
+        size = next((s for s in SMALL_TILES if isinstance(now, int) and s < now), None)
+        if size is None:
+            continue
+        node["class_type"] = "VAEDecodeTiled"
+        inputs.update(tile_size=size, overlap=size // 4)
+        inputs.setdefault("temporal_size", 64)
+        inputs.setdefault("temporal_overlap", 8)
+        changed = True
+    return changed
 
 
 def _memory_advice():
@@ -2468,6 +2501,10 @@ def own_model(template_id, model_path) -> str | None:
     }
     if own in base_files or _model_tokens(own) == _model_tokens(model_path):
         return None
+    # The same model in another format or its quick version: Klein 4B's edit workflow names
+    # the fp8 file, which was downloaded beside every other Klein 4B.
+    if any(_model_tokens(own) - {"base"} == _model_tokens(name) - {"base"} for name in base_files):
+        return None
     # A video tune says what it does like the file it was made from ("...i2v_high_noise").
     task = _VIDEO_TASK.search(own)
     if task and task[0].lower() in Path(str(model_path)).name.lower():
@@ -3281,6 +3318,11 @@ def edit_template_for(model, count=1):
                         template_id,
                     )
                 )
+        if candidates and all(row[0] for row in candidates):
+            # A copy under another name (Klein 4B in INT8) is the same model as the file a
+            # workflow names: by the class alone it got FLUX.2 Dev's text encoder.
+            near = closest_variant([row[-1] for row in candidates], wanted)
+            candidates = [row for row in candidates if row[-1] in near]
         if candidates:
             return min(candidates)[-1]
     return None
@@ -4346,7 +4388,10 @@ def options(template_id):
     """
     try:
         kept = _kept_options(template_id)
-        return copy.deepcopy(kept) if kept is not None else _options(template_id)
+        found = copy.deepcopy(kept) if kept is not None else _options(template_id)
+        from ruinedfooocus.features.generation import mesh_picture
+
+        return mesh_picture.with_installed(found)  # Read live: models come and go.
     except Exception:  # No template data or ComfyUI not initialised: no options.
         return []
 
@@ -5887,8 +5932,9 @@ _ENCODER_FORMAT = re.compile(
 
 
 def _encoder_name(name):
+    """The encoder a file name means: "qwen_3_4b" and "Qwen3-4B-INT8" are the same."""
     stem = Path(str(name).replace("\\", "/")).name.lower().removesuffix(".safetensors")
-    return tuple(part for part in re.split(r"[_.\-]+", stem) if not _ENCODER_FORMAT.match(part))
+    return "".join(part for part in re.split(r"[_.\-]+", stem) if not _ENCODER_FORMAT.match(part))
 
 
 def same_encoder(wanted, names):
@@ -7909,6 +7955,10 @@ class pipeline:
                         name_stage("Too little graphics memory: starting again with less", 0, 0)
                     continue
                 if "out of memory" in str(error).lower():
+                    if _decode_in_small_tiles(prompt, error.node_type):
+                        attempt -= 1  # It says nothing about the magic prompt.
+                        print("Too little free GPU memory: decoding in smaller tiles.", flush=True)
+                        continue
                     if attempt < MAGIC_PROMPT_TRIES and _use_less_memory(prompt):
                         print("Too little free GPU memory: again without the cache.", flush=True)
                         continue

@@ -3274,7 +3274,7 @@
   "Wireframe topology view. Click to show textures as painted.": "Каркасна топологія. Натисніть, щоб показати текстури як намальовані.",
   "Wireframe": "Каркас",
   "Prepare drawings": "Підготовка малюнків",
-  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Малюнок із контурами спершу стає зображенням фігурки в тій самій позі й кольорах: 3D-модель сприймає лінії як складки. Потрібні FLUX.2 Klein і близько хвилини. Фото й рендери використовуються як є.",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs a model that edits pictures and about a minute. Photos and renders are used as they are.": "Малюнок із контурами спершу стає зображенням фігурки в тій самій позі й кольорах: 3D-модель сприймає лінії як складки. Потрібні модель, що редагує зображення, і близько хвилини. Фото й рендери використовуються як є.",
   "Match the picture's colours": "Кольори як на зображенні",
   "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Розфарбовує готову модель кольорами зображення: спереду точно, боки й спину в тон. Близько хвилини.",
   "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Розфарбовує модель кольорами зображення, з якого її зроблено: спереду точно, боки й спину в тон.",
@@ -3625,7 +3625,7 @@
   "docsearch.note_older_english": "Стара, лише англійська",
   "desktop.document_partly_read": "Документ довгий: поки прочитано {percent}%. Запитайте ще раз, і відповідь буде точнішою.",
   "Draw the other sides first": "Спочатку намалювати інші сторони",
-  "For a character: FLUX.2 Klein draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Для персонажа: FLUX.2 Klein малює вигляд ззаду та збоку за вашим зображенням, а багаторакурсна модель будує фігуру з усіх сторін. Інакше 3D-модель вгадує те, чого не видно на зображенні. Потрібна Pixal3D multi-view і близько хвилини.",
+  "For a character: an edit model draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Для персонажа: модель редагування малює вигляд ззаду та збоку за вашим зображенням, а багаторакурсна модель будує фігуру з усіх сторін. Інакше 3D-модель вгадує те, чого не видно на зображенні. Потрібна Pixal3D multi-view і близько хвилини.",
   "Drawing the other sides": "Малюються інші сторони",
   "The new face came out worse than the old one, so the model stays as it was. Try a lower strength, another image model, or make the model again from its picture.": "Нове обличчя вийшло гіршим за попереднє, тому модель залишилася без змін. Спробуйте меншу силу, іншу модель зображень або створіть 3D-модель знову з її зображення.",
   "Full detail": "Повна деталізація",
@@ -3772,5 +3772,10 @@
   "desktop.no_image_model_yet_good_start": "Моделі для зображень ще немає. Будь-яка з цих добре підійде для початку на вашому ПК:",
   "desktop.page_and_licence": "Сторінка та ліцензія",
   "desktop.all_models": "Усі моделі",
-  "desktop.graphics_memory_it_needs_about": "Потрібно відеопам’яті: близько {size}."
+  "desktop.graphics_memory_it_needs_about": "Потрібно відеопам’яті: близько {size}.",
+  "Model that redraws": "Модель для перемальовування",
+  "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Перетворює малюнок на фігурку й малює інші сторони. «Автоматично» вибирає модель, яка найкраще зберігає персонажа. Меншій моделі потрібно менше відеопам’яті.",
+  "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Без моделі, що редагує зображення, малюнок використовується як є, разом із лініями.",
+  "Small": "Мала",
+  "Full": "Повна"
 }

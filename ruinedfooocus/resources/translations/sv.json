@@ -3274,7 +3274,7 @@
   "Wireframe topology view. Click to show textures as painted.": "Trådmodell med topologi. Klicka för att visa texturerna som målade.",
   "Wireframe": "Trådmodell",
   "Prepare drawings": "Förbered teckningar",
-  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "En teckning med konturer blir först en bild av en figur i samma pose och färger: en 3D-modell tar linjerna för veck. Kräver FLUX.2 Klein och ungefär en minut. Foton och renderingar används som de är.",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs a model that edits pictures and about a minute. Photos and renders are used as they are.": "En teckning med konturer blir först en bild av en figur i samma pose och färger: en 3D-modell tar linjerna för veck. Kräver en modell som redigerar bilder och ungefär en minut. Foton och renderingar används som de är.",
   "Match the picture's colours": "Matcha bildens färger",
   "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Målar den färdiga modellen med bildens färger: framsidan exakt, sidorna och baksidan så att de passar. Ungefär en minut.",
   "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Målar modellen med färgerna i bilden den gjordes av: framsidan exakt, sidorna och baksidan så att de passar.",
@@ -3625,7 +3625,7 @@
   "docsearch.note_older_english": "Äldre, endast engelska",
   "desktop.document_partly_read": "Dokumentet är långt: {percent} % är läst hittills. Fråga igen för ett mer exakt svar.",
   "Draw the other sides first": "Rita de andra sidorna först",
-  "For a character: FLUX.2 Klein draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "För en figur: FLUX.2 Klein ritar ryggen och sidan så att de passar din bild, och flervymodellen bygger utifrån alla sidor. Annars gissar 3D-modellen det som bilden inte visar. Kräver Pixal3D multi-view och ungefär en minut.",
+  "For a character: an edit model draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "För en figur: en redigeringsmodell ritar ryggen och sidan så att de passar din bild, och flervymodellen bygger utifrån alla sidor. Annars gissar 3D-modellen det som bilden inte visar. Kräver Pixal3D multi-view och ungefär en minut.",
   "Drawing the other sides": "Ritar de andra sidorna",
   "The new face came out worse than the old one, so the model stays as it was. Try a lower strength, another image model, or make the model again from its picture.": "Det nya ansiktet blev sämre än det gamla, så modellen lämnas som den var. Prova en lägre styrka, en annan bildmodell eller skapa modellen på nytt från dess bild.",
   "Full detail": "Full detalj",
@@ -3772,5 +3772,10 @@
   "desktop.no_image_model_yet_good_start": "Ingen bildmodell ännu. Var och en av dessa är en bra början för din dator:",
   "desktop.page_and_licence": "Sida och licens",
   "desktop.all_models": "Alla modeller",
-  "desktop.graphics_memory_it_needs_about": "Grafikminne som behövs: cirka {size}."
+  "desktop.graphics_memory_it_needs_about": "Grafikminne som behövs: cirka {size}.",
+  "Model that redraws": "Modell som ritar om",
+  "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Gör en teckning till en figur och ritar de andra sidorna. ”Automatiskt” tar den som bäst bevarar figuren. En mindre modell behöver mindre grafikminne.",
+  "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Utan en modell som redigerar bilder används teckningen som den är, med sina linjer.",
+  "Small": "Liten",
+  "Full": "Fullständig"
 }

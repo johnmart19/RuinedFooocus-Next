@@ -3274,7 +3274,7 @@
   "Wireframe topology view. Click to show textures as painted.": "Wireframe topology view. Click to show textures as painted.",
   "Wireframe": "Wireframe",
   "Prepare drawings": "Prepare drawings",
-  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "A drawing with outlines first becomes a picture of a figurine, in the same pose and colors: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs a model that edits pictures and about a minute. Photos and renders are used as they are.": "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs a model that edits pictures and about a minute. Photos and renders are used as they are.",
   "Match the picture's colours": "Match the picture's colors",
   "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Paints the finished model with the picture's own colors: the front exactly, the sides and back to match. About a minute.",
   "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Paints the model with the colors of the picture it was made from: the front exactly, the sides and back to match.",
@@ -3625,7 +3625,7 @@
   "docsearch.note_older_english": "Older, English only",
   "desktop.document_partly_read": "This document is long: {percent}% is read so far. Ask again for a more exact answer.",
   "Draw the other sides first": "Draw the other sides first",
-  "For a character: FLUX.2 Klein draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "For a character: FLUX.2 Klein draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.",
+  "For a character: an edit model draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "For a character: an edit model draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.",
   "Drawing the other sides": "Drawing the other sides",
   "The new face came out worse than the old one, so the model stays as it was. Try a lower strength, another image model, or make the model again from its picture.": "The new face came out worse than the old one, so the model stays as it was. Try a lower strength, another image model, or make the model again from its picture.",
   "Full detail": "Full detail",
@@ -3772,5 +3772,10 @@
   "desktop.no_image_model_yet_good_start": "No image model yet. Each of these is a good start for your PC:",
   "desktop.page_and_licence": "Page and licence",
   "desktop.all_models": "All models",
-  "desktop.graphics_memory_it_needs_about": "Graphics memory it needs: about {size}."
+  "desktop.graphics_memory_it_needs_about": "Graphics memory it needs: about {size}.",
+  "Model that redraws": "Model that redraws",
+  "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.",
+  "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Without a model that edits pictures, a drawing is used as it is, with its lines.",
+  "Small": "Small",
+  "Full": "Full"
 }

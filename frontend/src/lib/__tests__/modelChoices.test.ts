@@ -43,4 +43,19 @@ describe("models a page without one offers", () => {
     ]);
     assert.deepEqual(names(null)[0], ["small", null]);
   });
+
+  it("takes a model's smaller files where the card does not hold the full ones", () => {
+    const small = { purpose: "quick", missing_bytes: 8 * GB, vram_bytes: 6 * GB };
+    const item = model("klein", 15, 10, { small });
+    const [onSmall] = firstChoices([item], 8 * GB);
+    assert.deepEqual(
+      [onSmall.purpose, onSmall.missing_bytes, onSmall.vram_bytes, onSmall.fits],
+      ["quick", 8 * GB, 6 * GB, true],
+    );
+    for (const gpu of [24 * GB, null])
+      assert.equal(firstChoices([item], gpu)[0].purpose, undefined);
+    // Its parts are on the disk already: the full model is what a download would bring.
+    const there = model("klein", 15, 10, { small: { ...small, missing_bytes: 0 } });
+    assert.equal(firstChoices([there], 8 * GB)[0].purpose, undefined);
+  });
 });

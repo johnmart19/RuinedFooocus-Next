@@ -28,7 +28,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { familyLabel } from "@/lib/familyLabel";
 import { formatSize } from "@/lib/formatSize";
 import { LATENT_DENOISE, UPSCALER_DENOISE, hiresStart, withHiresUpscaler } from "@/lib/hiresStart";
-import { gigabytes, type Purpose, type startersFor, type Starters } from "@/lib/purposes";
+import { gigabytes, offered, type Purpose, type startersFor, type Starters } from "@/lib/purposes";
 import {
   draftValueOf,
   getTemplateOptionValue,
@@ -185,7 +185,7 @@ export function InspectorMainTab({
                 </span>
                 <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--rf-text-muted)]">
                   <Download className="h-3 w-3" />
-                  {gigabytes(starters.items[purpose.id].bytes)}
+                  {gigabytes(offered(starters.items[purpose.id]).bytes)}
                 </span>
               </button>
             ))}

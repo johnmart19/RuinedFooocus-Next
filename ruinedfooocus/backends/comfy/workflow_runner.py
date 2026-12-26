@@ -84,6 +84,10 @@ class WorkflowError(RuntimeError):
 
     readable = True  # Shown as it is (core/task_errors.py).
 
+    def __init__(self, message, node_type=None):
+        super().__init__(message)
+        self.node_type = node_type  # The class of the node that failed, when one did.
+
 
 class _RouteTable:
     """No-op fallback when aiohttp is unavailable in minimal test environments."""
@@ -535,6 +539,11 @@ def run(
             if event in ("execution_error", "execution_interrupted")
         ]
         message = messages[0] if messages else "ComfyUI execution failed"
+        failed = [
+            data.get("node_type")
+            for event, data in getattr(result, "status_messages", [])
+            if event == "execution_error"
+        ]
         damaged = damaged_model_files(prompt)
         if damaged:
             from ruinedfooocus.core.translation_manager import localize
@@ -544,7 +553,7 @@ def run(
                 "download. Delete it, then download it again."
             )
             message = f"{text}\n{', '.join(damaged)}\n{message}"
-        raise WorkflowError(message)
+        raise WorkflowError(message, failed[0] if failed else None)
     files = []
     for item in _saved(result, outputs):
         directory = folder_paths.get_directory_by_type(item.get("type", "output"))

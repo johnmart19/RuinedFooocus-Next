@@ -9,16 +9,25 @@ export interface Choice {
   edit_only?: boolean;
   missing_bytes: number | null;
   vram_bytes: number | null;
+  /** The same model in smaller files, asked for by its purpose. */
+  small?: { purpose: string; missing_bytes: number; vram_bytes: number | null } | null;
 }
+
+/** The smaller files where the card does not hold the full ones. */
+const forCard = (item: Choice, gpu: number | null): Choice & { purpose?: string } =>
+  gpu !== null && item.small?.missing_bytes && (item.vram_bytes ?? 0) > gpu * 0.95
+    ? { ...item, ...item.small }
+    : item;
 
 /** Up to three models to start with, one of each family: those the card holds first, the
  * smaller download before the larger. One of unknown size is no honest offer. */
 export function firstChoices(
   items: readonly Choice[],
   gpu: number | null,
-): Array<Choice & { fits: boolean | null }> {
+): Array<Choice & { fits: boolean | null; purpose?: string }> {
   const known = items
     .filter((item) => item.can_create && !item.edit_only && !item.installed)
+    .map((item) => forCard(item, gpu))
     .filter((item) => item.missing_bytes && item.vram_bytes)
     .map((item) => ({ ...item, fits: gpu === null ? null : item.vram_bytes! <= gpu * 0.95 }))
     .sort((a, b) =>

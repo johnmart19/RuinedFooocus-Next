@@ -6,11 +6,14 @@ same character in the same pose without lines, with the drawing's own colours. A
 picture is laid onto the finished model (``mesh_paint``).
 """
 
+from contextvars import ContextVar
 from pathlib import Path
 
 import numpy as np
 
 PREPARE = "rf.mesh_prepare"
+DRAWS = "rf.mesh_edit_model"
+AUTOMATIC = "Automatic"
 SIDES = "rf.mesh_sides"
 COLOURS = "rf.mesh_colours"
 OPTIONS = (
@@ -22,8 +25,20 @@ OPTIONS = (
         "choices": [],
         "info": (
             "A drawing with outlines first becomes a picture of a figurine, in the same pose "
-            "and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and "
-            "about a minute. Photos and renders are used as they are."
+            "and colours: a 3D model takes the lines for wrinkles. Needs a model that "
+            "edits pictures and about a minute. Photos and renders are used as they are."
+        ),
+        "advanced": False,
+    },
+    {
+        "name": DRAWS,
+        "label": "Model that redraws",
+        "kind": "COMBO",
+        "default": AUTOMATIC,
+        "choices": [AUTOMATIC],  # The installed ones are added when the page asks.
+        "info": (
+            "Turns a drawing into a figurine and draws the other sides. Automatic takes one "
+            "that keeps the character best. A smaller one needs less graphics memory."
         ),
         "advanced": False,
     },
@@ -36,7 +51,7 @@ OPTIONS = (
         "default": False,
         "choices": [],
         "info": (
-            "For a character: FLUX.2 Klein draws the back and the side to match your picture, "
+            "For a character: an edit model draws the back and the side to match your picture, "
             "and the multi-view model builds from all of them. Otherwise the 3D model guesses "
             "what the picture does not show. Needs Pixal3D multi-view and about a minute."
         ),
@@ -55,8 +70,10 @@ OPTIONS = (
         "advanced": False,
     },
 )
-# Edit models that keep the character: Mage-Flow changed its colours and jewellery.
-EDITORS = ("Flux2",)
+# Edit models that keep the character, best first. Automatic takes no other: Mage-Flow changed
+# its colours and jewellery. By hand any model that edits by words can be chosen.
+EDITORS = ("Flux2", "QwenImage")
+_CHOSEN = ContextVar("rf_mesh_edit_model", default=AUTOMATIC)
 PROMPT = (
     "Turn this drawing into a high-quality 3D render of the same character as an anime PVC "
     "figurine. Keep the same face, eyes, hairstyle, clothes, accessories, colours, pose, "
@@ -334,19 +351,34 @@ def as_drawn(drawing, figure):
     return _on_ground(colours.astype(np.float32) / 255, figure)
 
 
-def editor():
-    """(model name, path, template) of an installed model that can prepare a drawing."""
+def editors():
+    """[(model name, path, template, native class)] of the installed models that edit by words,
+    those that keep a character first."""
     from ruinedfooocus.features.generation import comfy_templates
     from ruinedfooocus.features.image_editing.edit_tasks import is_base
     import ruinedfooocus.app.state as shared
 
-    for name in sorted(shared.models.get_names("checkpoints"), key=is_base):
+    found = []
+    for name in shared.models.get_names("checkpoints"):
         path = shared.models.get_file("checkpoints", name)
-        if path is None or comfy_templates.native_class(path) not in EDITORS:
-            continue
-        if template := comfy_templates.instruction_edit_template_for(name):
-            return name, path, template
-    return None
+        template = path and comfy_templates.instruction_edit_template_for(name)
+        if template:
+            found.append((name, path, template, comfy_templates.native_class(path)))
+
+    def rank(row):
+        return (EDITORS.index(row[3]) if row[3] in EDITORS else len(EDITORS), is_base(row[0]))
+
+    return sorted(found, key=rank)
+
+
+def editor():
+    """(model name, path, template) of the model that prepares a drawing: the chosen one, else
+    the best installed one that keeps the character. None without either."""
+    installed, chosen = editors(), _CHOSEN.get()
+    row = next((row for row in installed if row[0] == chosen), None) or next(
+        (row for row in installed if row[3] in EDITORS), None
+    )
+    return row and row[:3]
 
 
 def _staged(image):
@@ -727,9 +759,26 @@ def _may_switch(template, chosen):
     return template == TEMPLATE and all(name.startswith("rf.") for name in chosen)
 
 
+def with_installed(found):
+    """``found`` (a template's options) with the installed edit models to choose from."""
+    from ruinedfooocus.features.models.selection import checkpoint_records
+
+    for option in found:
+        if option["name"] == DRAWS:
+            names = [row[0] for row in editors()]
+            option["choices"] = [AUTOMATIC, *names]
+            option["choice_labels"] = {
+                record["name"]: record["label"] for record in checkpoint_records(names)
+            }
+    return found
+
+
 def options(many):
     """The switches of a 3D template; ``many``: one that is made for several sides."""
-    return tuple({**option, "default": True} if many else option for option in OPTIONS)
+    return tuple(
+        {**option, "default": True} if many and option["kind"] == "BOOLEAN" else option
+        for option in OPTIONS
+    )
 
 
 def wanted(chosen, name, many=False):
@@ -763,6 +812,7 @@ def around(template, gen_data, callback, make):
     own_back = several and wanted(chosen, SIDES, True)
     if source is None or not applies(template) or not (prepare or colours or draw):
         return make(None)
+    _CHOSEN.set(str(chosen.get(DRAWS) or AUTOMATIC))
     name_stage = getattr(callback, "stage", None)
 
     def stage(text):
@@ -806,7 +856,10 @@ def around(template, gen_data, callback, make):
         stage("Turning the drawing into a figurine")
         figurine = as_figurine(picture, figure, run_graph, view)
         if figurine is None:
-            print("[3D] The picture has ink lines; FLUX.2 Klein would prepare it.", flush=True)
+            print(
+                "[3D] The picture has ink lines; a model that edits by words would prepare it.",
+                flush=True,
+            )
             return picture, figure, False
         if view == "front":
             drawn = as_drawn(picture, figure)

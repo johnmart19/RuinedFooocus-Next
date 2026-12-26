@@ -1155,6 +1155,7 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
             kind == "video" and edit and edit["videos"] and not edit["images"]
         )
         row["editor_kind"] = editor_kind
+        row["small"] = _small_version(row["template"])
     unknown = [entry for entry, row in zip(entries, rows, strict=True) if row["vram_bytes"] is None]
     key = task or "*"
     if unknown and not shared.models.offline and key not in _TASK_SIZES_ACTIVE:
@@ -1291,10 +1292,11 @@ def download_task_template(payload: TaskDownloadRequest):
 
 class StarterDownloadRequest(BaseModel):
     purpose: str
+    small: bool = False
 
 
-def _starter(purpose):
-    """(starter, the files it still needs) of one purpose; 404 for an unknown one."""
+def _starter(purpose, small=False):
+    """(starter, all its files, those it still needs) of one purpose; 404 for an unknown one."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.image_editing import edit_tasks
     from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
@@ -1302,12 +1304,30 @@ def _starter(purpose):
     starter = edit_tasks.STARTERS.get(purpose)
     if starter is None:
         raise HTTPException(404, "No such model.")
-    manager = shared.path_manager
-    return starter, edit_tasks.starter_files(
-        purpose,
-        catalogue.required_files(starter["template"]) or [],
-        lambda item: catalogue.installed_file(item, manager) is not None,
+    if small and "small" not in starter:
+        raise HTTPException(404, "This model has no smaller version.")
+    files = edit_tasks.starter_files(
+        purpose, catalogue.required_files(starter["template"]) or [], small
     )
+    manager = shared.path_manager
+    return starter, files, [item for item in files if not catalogue.installed_file(item, manager)]
+
+
+def _small_version(template):
+    """The smaller files of a first model that runs this template: what to ask for, their
+    download and memory. None without such files."""
+    from ruinedfooocus.features.image_editing.edit_tasks import STARTERS
+    from ruinedfooocus.features.models import model_tasks
+
+    for purpose, starter in STARTERS.items():
+        if starter["template"] == template and "small" in starter:
+            _, files, missing = _starter(purpose, small=True)
+            return {
+                "purpose": purpose,
+                "missing_bytes": sum(item["bytes"] for item in missing),
+                "vram_bytes": model_tasks.vram_estimate(files),
+            }
+    return None
 
 
 @router.get("/starters", dependencies=[Depends(require_owner_mode)])
@@ -1317,30 +1337,28 @@ def list_starters():
     import shutil
 
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.image_editing.edit_tasks import GB, STARTERS
-    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue, model_tasks
+    from ruinedfooocus.features.image_editing.edit_tasks import STARTERS
+    from ruinedfooocus.features.models import model_tasks
 
     card, items = _gpu_vram_bytes(), {}
-    for purpose in STARTERS:
-        starter, missing = _starter(purpose)
-        model = next(iter(starter["files"]))
-        folders = {
-            item["name"]: item["folder"]
-            for item in catalogue.required_files(starter["template"]) or []
-        }
-        need = model_tasks.vram_estimate(
-            [
-                {"folder": folders.get(name), "bytes": int(size * GB)}
-                for name, size in starter["files"].items()
-            ]
-        )
-        items[purpose] = {
-            "name": starter["name"],
-            "model": model,
+
+    def version(purpose, small):
+        starter, files, missing = _starter(purpose, small)
+        need = model_tasks.vram_estimate(files)
+        return starter, {
+            "model": files[0]["name"] if files else next(iter(starter["files"])),
             "files": [{"name": item["name"], "bytes": item["bytes"]} for item in missing],
             "bytes": sum(item["bytes"] for item in missing),
             "vram_bytes": need,
             "fits": None if not card else need <= card * 0.95,
+        }
+
+    for purpose in STARTERS:
+        starter, full = version(purpose, False)
+        items[purpose] = {
+            "name": starter["name"],
+            **full,
+            "small": version(purpose, True)[1] if "small" in starter else None,
             "license": starter["license"],
             "license_url": starter["license_url"],
         }
@@ -1359,7 +1377,7 @@ def download_starter(payload: StarterDownloadRequest):
     """Queue the files a starter still needs; the user saw their size and licence."""
     import ruinedfooocus.app.state as shared
 
-    _, missing = _starter(payload.purpose)
+    *_, missing = _starter(payload.purpose, payload.small)
     if shared.models.offline:
         raise HTTPException(409, "RuinedFooocus is offline. Go online to download a model.")
     started = [_queue_template_file(item, shared.path_manager) for item in missing]

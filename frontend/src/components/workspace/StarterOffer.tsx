@@ -1,8 +1,15 @@
 import { Download, Loader2, X } from "lucide-react";
 import { useState } from "react";
 import { apiFetch } from "@/api/client";
+import { ToolToggle } from "@/components/editor/ToolField";
 import { useI18n } from "@/i18n/useI18n";
-import { gigabytes, starterProgress, type Purpose, type Starters } from "@/lib/purposes";
+import {
+  gigabytes,
+  smallFirst,
+  starterProgress,
+  type Purpose,
+  type Starters,
+} from "@/lib/purposes";
 import { useAppStore } from "@/stores/useAppStore";
 
 /** A purpose without an installed model: what would be downloaded, how large it is and under
@@ -23,15 +30,22 @@ export function StarterOffer({
   const setDownloadsOpen = useAppStore((s) => s.setDownloadsOpen);
   const [starting, setStarting] = useState(false);
   const starter = starters.items[purpose];
-  const running = starterProgress(starter, Object.values(downloads));
-  const tooLittleSpace = starters.free_disk !== null && starters.free_disk < starter.bytes * 1.05;
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const small = Boolean(starter.small) && (chosen ?? smallFirst(starter));
+  const version = small && starter.small ? starter.small : starter;
+  const running =
+    starterProgress(version, Object.values(downloads)) ??
+    (starter.small
+      ? starterProgress(small ? starter : starter.small, Object.values(downloads))
+      : null);
+  const tooLittleSpace = starters.free_disk !== null && starters.free_disk < version.bytes * 1.05;
 
   const start = async () => {
     setStarting(true);
     try {
       await apiFetch("/api/v1/models/starters/download", {
         method: "POST",
-        body: JSON.stringify({ purpose }),
+        body: JSON.stringify({ purpose, small }),
       });
       setDownloadsOpen(true);
     } catch (err) {
@@ -62,21 +76,35 @@ export function StarterOffer({
         </p>
       ) : (
         <>
+          {starter.small && (
+            <div role="group" aria-label={t("Size")} className="grid grid-cols-2 gap-1.5">
+              {[false, true].map((option) => (
+                <ToolToggle
+                  key={String(option)}
+                  pressed={small === option}
+                  onClick={() => setChosen(option)}
+                >
+                  {t(option ? "Small" : "Full")}{" "}
+                  {gigabytes((option && starter.small ? starter.small : starter).bytes)}
+                </ToolToggle>
+              ))}
+            </div>
+          )}
           <p>
             {t("This needs a model that is not on this PC yet. Download: {size}.", {
-              size: gigabytes(starter.bytes),
+              size: gigabytes(version.bytes),
             })}
             {starters.free_disk !== null &&
               ` ${t("Free on this disk: {size}.", { size: gigabytes(starters.free_disk) })}`}
           </p>
-          {starter.vram_bytes != null && (
+          {version.vram_bytes != null && (
             <p>
               {t("Graphics memory it needs: about {size}.", {
-                size: gigabytes(starter.vram_bytes),
+                size: gigabytes(version.vram_bytes),
               })}
             </p>
           )}
-          {starter.fits === false && (
+          {version.fits === false && (
             <p className="text-[var(--rf-text-muted)]">
               {t("It is larger than your graphics card's memory: it works, but slowly.")}
             </p>
@@ -112,7 +140,7 @@ export function StarterOffer({
               ) : (
                 <Download className="w-3.5 h-3.5" />
               )}
-              {t("Download {size}", { size: gigabytes(starter.bytes) })}
+              {t("Download {size}", { size: gigabytes(version.bytes) })}
             </button>
           )}
         </>

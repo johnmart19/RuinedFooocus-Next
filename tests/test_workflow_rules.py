@@ -185,6 +185,9 @@ class ModelTests(unittest.TestCase):
         )
         for other in ("qwen_3_8b_fp8mixed", "qwen_2_4b_fp8", "qwen_3_4b_uncensored_fp8"):
             self.assertNotEqual(ct._encoder_name("qwen_3_4b.safetensors"), ct._encoder_name(other))
+        # The offered INT8 file spells the same name another way.
+        small = "qwen3-4b_int8_convrot_fp16emixed.safetensors"
+        self.assertEqual(ct.same_encoder("qwen_3_4b.safetensors", [small]), [small])
 
     def test_a_file_in_several_workflows_goes_to_the_most_used(self):
         rows = {name: {"file": "h3.safetensors"} for name in ("image_h3", "video_h3")}

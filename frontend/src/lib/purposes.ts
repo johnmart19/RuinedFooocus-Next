@@ -19,8 +19,7 @@ export function sizeShape(label: string): string | null {
   return ratio <= 0.625 ? "Tall, for phones" : "Portrait";
 }
 
-interface Starter {
-  name: string;
+interface Version {
   model: string;
   /** The files that are not on this PC yet. */
   files: Array<{ name: string; bytes: number }>;
@@ -29,6 +28,12 @@ interface Starter {
   vram_bytes?: number | null;
   /** Whether the graphics card has that much; null: unknown. */
   fits: boolean | null;
+}
+
+interface Starter extends Version {
+  name: string;
+  /** The same model in smaller files, for a card that does not hold the full ones. */
+  small?: Version | null;
   license: string;
   license_url: string;
 }
@@ -44,9 +49,17 @@ export const gigabytes = (bytes: number): string => {
   return `${size < 10 ? size.toFixed(1) : Math.round(size)} GB`;
 };
 
+/** Whether the smaller files are the better offer: the card holds only them, or neither. */
+export const smallFirst = (starter: Starter): boolean =>
+  starter.fits === false && Boolean(starter.small);
+
+/** The files that are offered at first. */
+export const offered = (starter: Starter): Version =>
+  smallFirst(starter) && starter.small ? starter.small : starter;
+
 /** How far a starter's download is, in percent, or null when none runs. */
 export function starterProgress(
-  starter: Starter,
+  starter: Version,
   downloads: ReadonlyArray<{ filename: string; status: string; received_bytes: number }>,
 ): number | null {
   const names = new Set(starter.files.map((file) => file.name));
@@ -60,8 +73,8 @@ export function starterProgress(
  * smallest alone. A model it cannot hold takes minutes for every picture. */
 export function startersFor(starters: Starters) {
   const sorted = PURPOSES.filter(({ id }) => starters.items[id]).sort(
-    (a, b) => starters.items[a.id].bytes - starters.items[b.id].bytes,
+    (a, b) => offered(starters.items[a.id]).bytes - offered(starters.items[b.id]).bytes,
   );
-  const fitting = sorted.filter(({ id }) => starters.items[id].fits !== false);
+  const fitting = sorted.filter(({ id }) => offered(starters.items[id]).fits !== false);
   return fitting.length ? fitting : sorted.slice(0, 1);
 }

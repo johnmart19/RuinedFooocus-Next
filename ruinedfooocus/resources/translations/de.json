@@ -3274,7 +3274,7 @@
   "Wireframe topology view. Click to show textures as painted.": "Drahtgitter-Topologie. Klicken, um Texturen wie gemalt anzuzeigen.",
   "Wireframe": "Drahtgitter",
   "Prepare drawings": "Zeichnungen vorbereiten",
-  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Aus einer Zeichnung mit Konturen wird zuerst ein Bild einer Figur in gleicher Pose und gleichen Farben: Ein 3D-Modell hält die Linien sonst für Falten. Benötigt FLUX.2 Klein und etwa eine Minute. Fotos und Renderbilder werden unverändert verwendet.",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs a model that edits pictures and about a minute. Photos and renders are used as they are.": "Aus einer Zeichnung mit Konturen wird zuerst ein Bild einer Figur in gleicher Pose und gleichen Farben: Ein 3D-Modell hält die Linien sonst für Falten. Benötigt ein Modell, das Bilder bearbeitet, und etwa eine Minute. Fotos und Renderbilder werden unverändert verwendet.",
   "Match the picture's colours": "Farben des Bildes übernehmen",
   "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Bemalt das fertige Modell mit den Farben des Bildes: die Vorderseite genau, Seiten und Rückseite passend dazu. Etwa eine Minute.",
   "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Bemalt das Modell mit den Farben des Bildes, aus dem es entstanden ist: die Vorderseite genau, Seiten und Rückseite passend dazu.",
@@ -3625,7 +3625,7 @@
   "docsearch.note_older_english": "Älter, nur Englisch",
   "desktop.document_partly_read": "Das Dokument ist lang: {percent} % sind bisher gelesen. Fragen Sie noch einmal, dann wird die Antwort genauer.",
   "Draw the other sides first": "Zuerst die anderen Seiten zeichnen",
-  "For a character: FLUX.2 Klein draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Für eine Figur: FLUX.2 Klein zeichnet Rücken und Seite passend zu Ihrem Bild, und das Multi-View-Modell baut die Figur aus allen Ansichten. Sonst errät das 3D-Modell, was das Bild nicht zeigt. Braucht Pixal3D Multi-View und etwa eine Minute.",
+  "For a character: an edit model draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Für eine Figur: Ein Bearbeitungsmodell zeichnet Rücken und Seite passend zu Ihrem Bild, und das Multi-View-Modell baut die Figur aus allen Ansichten. Sonst errät das 3D-Modell, was das Bild nicht zeigt. Braucht Pixal3D Multi-View und etwa eine Minute.",
   "Drawing the other sides": "Die anderen Seiten werden gezeichnet",
   "The new face came out worse than the old one, so the model stays as it was. Try a lower strength, another image model, or make the model again from its picture.": "Das neue Gesicht ist schlechter geworden als das alte, deshalb bleibt das Modell, wie es war. Versuchen Sie eine geringere Stärke oder ein anderes Bildmodell, oder erstellen Sie das 3D-Modell neu aus seinem Bild.",
   "Full detail": "Volle Details",
@@ -3772,5 +3772,10 @@
   "desktop.no_image_model_yet_good_start": "Noch kein Bildmodell. Jedes davon ist ein guter Anfang für Ihren PC:",
   "desktop.page_and_licence": "Seite und Lizenz",
   "desktop.all_models": "Alle Modelle",
-  "desktop.graphics_memory_it_needs_about": "Benötigter Grafikspeicher: etwa {size}."
+  "desktop.graphics_memory_it_needs_about": "Benötigter Grafikspeicher: etwa {size}.",
+  "Model that redraws": "Modell zum Neuzeichnen",
+  "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Macht aus einer Zeichnung eine Figur und zeichnet die anderen Seiten. „Automatisch“ nimmt eines, das die Figur am besten bewahrt. Ein kleineres braucht weniger Grafikspeicher.",
+  "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Ohne ein Modell, das Bilder bearbeitet, wird eine Zeichnung unverändert mit ihren Linien verwendet.",
+  "Small": "Klein",
+  "Full": "Voll"
 }

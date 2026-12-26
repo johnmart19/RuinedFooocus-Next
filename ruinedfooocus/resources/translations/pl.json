@@ -3274,7 +3274,7 @@
   "Wireframe topology view. Click to show textures as painted.": "Widok siatki krawędzi. Kliknij, aby pokazać tekstury jak namalowane.",
   "Wireframe": "Siatka krawędzi",
   "Prepare drawings": "Przygotuj rysunki",
-  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Rysunek z konturami staje się najpierw obrazem figurki w tej samej pozie i kolorach: model 3D bierze linie za zmarszczki. Wymaga FLUX.2 Klein i około minuty. Zdjęcia i rendery są używane bez zmian.",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs a model that edits pictures and about a minute. Photos and renders are used as they are.": "Rysunek z konturami staje się najpierw obrazem figurki w tej samej pozie i kolorach: model 3D bierze linie za zmarszczki. Wymaga modelu edytującego obrazy i około minuty. Zdjęcia i rendery są używane bez zmian.",
   "Match the picture's colours": "Dopasuj kolory do obrazu",
   "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Maluje gotowy model kolorami obrazu: przód dokładnie, boki i tył w dopasowanych barwach. Około minuty.",
   "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Maluje model kolorami obrazu, z którego powstał: przód dokładnie, boki i tył w dopasowanych barwach.",
@@ -3625,7 +3625,7 @@
   "docsearch.note_older_english": "Starszy, tylko angielski",
   "desktop.document_partly_read": "Dokument jest długi: na razie przeczytano {percent}%. Zapytaj ponownie, aby uzyskać dokładniejszą odpowiedź.",
   "Draw the other sides first": "Najpierw narysuj pozostałe strony",
-  "For a character: FLUX.2 Klein draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Dla postaci: FLUX.2 Klein rysuje tył i bok zgodnie z Twoim obrazem, a model wielowidokowy tworzy bryłę ze wszystkich stron. W przeciwnym razie model 3D zgaduje to, czego obraz nie pokazuje. Wymaga Pixal3D multi-view i około minuty.",
+  "For a character: an edit model draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Dla postaci: model edycyjny rysuje tył i bok zgodnie z Twoim obrazem, a model wielowidokowy tworzy bryłę ze wszystkich stron. W przeciwnym razie model 3D zgaduje to, czego obraz nie pokazuje. Wymaga Pixal3D multi-view i około minuty.",
   "Drawing the other sides": "Rysowanie pozostałych stron",
   "The new face came out worse than the old one, so the model stays as it was. Try a lower strength, another image model, or make the model again from its picture.": "Nowa twarz wyszła gorzej niż stara, więc model pozostaje bez zmian. Spróbuj mniejszej siły, innego modelu obrazu albo utwórz model ponownie z jego obrazu.",
   "Full detail": "Pełne szczegóły",
@@ -3772,5 +3772,10 @@
   "desktop.no_image_model_yet_good_start": "Nie ma jeszcze modelu obrazów. Każdy z tych to dobry początek dla tego komputera:",
   "desktop.page_and_licence": "Strona i licencja",
   "desktop.all_models": "Wszystkie modele",
-  "desktop.graphics_memory_it_needs_about": "Potrzebna pamięć graficzna: około {size}."
+  "desktop.graphics_memory_it_needs_about": "Potrzebna pamięć graficzna: około {size}.",
+  "Model that redraws": "Model przerysowujący",
+  "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Zamienia rysunek w figurkę i rysuje pozostałe strony. „Automatycznie” wybiera model, który najlepiej zachowuje postać. Mniejszy potrzebuje mniej pamięci graficznej.",
+  "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Bez modelu edytującego obrazy rysunek jest używany bez zmian, razem z liniami.",
+  "Small": "Mały",
+  "Full": "Pełny"
 }

@@ -80,8 +80,9 @@ and wallpapers: on all sides, left and right, or top and bottom. Not together wi
 
 **A 3D model from one drawing or photo** (Pixal3D, TRELLIS.2), also one that shows all sides, takes three more steps, each about a minute and all on by default:
 
-- **Prepare drawings**: a 3D model takes ink outlines for wrinkles and ridges. RF recognises a picture with outlines and first turns it into a picture of a figurine, in the same pose and colours. This needs an installed FLUX.2 Klein; without it the drawing is used as it is. Photos and renders are never changed.
-- **Draw the other sides first** (off at the start): one picture does not show the back, so a 3D model has to guess it. The shape is cleanest from your picture alone, so turn this on only when the back matters more. For a character that looks out of the picture, FLUX.2 Klein draws the back and the side to match, and Pixal3D multi-view builds from all four. RF checks the drawn sides (no face on the back, the same height and pose) and works from your picture alone when they are wrong, when Klein or the multi-view model is not installed, or when you set values of the workflow by hand. A picture that shows the character from the front and from behind needs only the side drawn.
+- **Prepare drawings**: a 3D model takes ink outlines for wrinkles and ridges. RF recognises a picture with outlines and first turns it into a picture of a figurine, in the same pose and colours. This needs an installed model that edits by words, such as FLUX.2 Klein; without one the drawing is used as it is, and RF offers one to download. Photos and renders are never changed.
+- **Model that redraws**: which installed model turns a drawing into a figurine and draws the other sides. **Automatic** takes one that keeps the character best (FLUX.2 Klein, then Qwen Image Edit). A smaller one needs less graphics memory.
+- **Draw the other sides first** (off at the start): one picture does not show the back, so a 3D model has to guess it. The shape is cleanest from your picture alone, so turn this on only when the back matters more. For a character that looks out of the picture, the edit model draws the back and the side to match, and Pixal3D multi-view builds from all four. RF checks the drawn sides (no face on the back, the same height and pose) and works from your picture alone when they are wrong, when no edit model or no multi-view model is installed, or when you set values of the workflow by hand. A picture that shows the character from the front and from behind needs only the side drawn.
 - **Match the picture's colors**: paints the finished model with the pictures' own colours: exactly where they show it, the rest to match. It is left out when the model's outline does not fit the picture.
 
 A figure that comes out leaning forward, as drawings seen a little from above do, is stood upright at the end.
@@ -90,7 +91,9 @@ One large figure on a plain background works best: the larger the face, the bett
 
 **Which model?** **Images → Generate → Image model** lists every installed one, and **More models** all that can be
 downloaded. Without any image model, RF offers a few to start with that your graphics card holds, smallest first, each with
-its size, the free space and the licence; nothing is downloaded before you click **Download**.
+its size, the free space and the licence; nothing is downloaded before you click **Download**. Anima and FLUX.2 Klein 4B come
+in two sizes, **Full** and **Small**: RF offers **Small** first when your card does not hold the full one. The pictures are
+almost the same, and a card with 8 GB holds the small files. With 3 GB they work too, but slowly.
 
 **See what RF is doing:** the progress box at the bottom of the sidebar opens the **Queue**: every running and waiting job with its model, step, live preview and Stop, also jobs from the Editor, Chat or another program.
 

@@ -15,6 +15,7 @@ const GROUP_TITLES: Record<string, string> = {
 const OPTION_LABELS: Record<string, string> = {
   "rf.mesh_quality": "3D quality",
   "rf.mesh_prepare": "Prepare drawings",
+  "rf.mesh_edit_model": "Model that redraws",
   "rf.mesh_sides": "Draw the other sides first",
   "rf.mesh_colours": "Match the picture's colours",
 };

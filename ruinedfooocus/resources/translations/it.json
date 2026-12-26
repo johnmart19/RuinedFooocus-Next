@@ -3274,7 +3274,7 @@
   "Wireframe topology view. Click to show textures as painted.": "Topologia wireframe. Fai clic per mostrare le texture così come dipinte.",
   "Wireframe": "Wireframe",
   "Prepare drawings": "Prepara i disegni",
-  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Un disegno con contorni diventa prima l'immagine di una statuina, nella stessa posa e con gli stessi colori: un modello 3D scambia le linee per pieghe. Richiede FLUX.2 Klein e circa un minuto. Foto e rendering vengono usati così come sono.",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs a model that edits pictures and about a minute. Photos and renders are used as they are.": "Un disegno con contorni diventa prima l'immagine di una statuina, nella stessa posa e con gli stessi colori: un modello 3D scambia le linee per pieghe. Richiede un modello che modifica le immagini e circa un minuto. Foto e rendering vengono usati così come sono.",
   "Match the picture's colours": "Riprendi i colori dell'immagine",
   "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Dipinge il modello finito con i colori dell'immagine: il davanti esattamente, i lati e il retro in tinta. Circa un minuto.",
   "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Dipinge il modello con i colori dell'immagine da cui è stato creato: il davanti esattamente, i lati e il retro in tinta.",
@@ -3625,7 +3625,7 @@
   "docsearch.note_older_english": "Vecchio, solo inglese",
   "desktop.document_partly_read": "Il documento è lungo: finora ne è stato letto il {percent}%. Chieda di nuovo per una risposta più precisa.",
   "Draw the other sides first": "Disegna prima gli altri lati",
-  "For a character: FLUX.2 Klein draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Per un personaggio: FLUX.2 Klein disegna il retro e il profilo in base alla tua immagine e il modello multivista costruisce da tutte le viste. Altrimenti il modello 3D indovina ciò che l’immagine non mostra. Richiede Pixal3D multivista e circa un minuto.",
+  "For a character: an edit model draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Per un personaggio: un modello di modifica disegna il retro e il profilo in base alla tua immagine e il modello multivista costruisce da tutte le viste. Altrimenti il modello 3D indovina ciò che l’immagine non mostra. Richiede Pixal3D multivista e circa un minuto.",
   "Drawing the other sides": "Disegno degli altri lati",
   "The new face came out worse than the old one, so the model stays as it was. Try a lower strength, another image model, or make the model again from its picture.": "Il nuovo volto è venuto peggio di quello vecchio, quindi il modello resta com’era. Prova un’intensità più bassa, un altro modello di immagini, oppure ricrea il modello dalla sua immagine.",
   "Full detail": "Dettaglio completo",
@@ -3772,5 +3772,10 @@
   "desktop.no_image_model_yet_good_start": "Ancora nessun modello di immagini. Ognuno di questi è un buon inizio per il tuo PC:",
   "desktop.page_and_licence": "Pagina e licenza",
   "desktop.all_models": "Tutti i modelli",
-  "desktop.graphics_memory_it_needs_about": "Memoria grafica necessaria: circa {size}."
+  "desktop.graphics_memory_it_needs_about": "Memoria grafica necessaria: circa {size}.",
+  "Model that redraws": "Modello che ridisegna",
+  "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Trasforma un disegno in una statuina e disegna gli altri lati. \"Automatico\" sceglie quello che conserva meglio il personaggio. Uno più piccolo richiede meno memoria grafica.",
+  "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Senza un modello che modifica le immagini, un disegno viene usato così com’è, con le sue linee.",
+  "Small": "Piccolo",
+  "Full": "Completo"
 }

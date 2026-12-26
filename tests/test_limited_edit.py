@@ -299,12 +299,22 @@ class LimitedEditTests(unittest.TestCase):
 
         for purpose, starter in edit_tasks.STARTERS.items():
             required = catalogue.required_files(starter["template"]) or []
-            files = edit_tasks.starter_files(purpose, required, lambda item: False)
+            files = edit_tasks.starter_files(purpose, required)
             # Every file is one the workflow really names, so it can be downloaded.
             self.assertEqual({item["name"] for item in files}, set(starter["files"]), purpose)
             self.assertTrue(starter["license_url"].startswith("https://huggingface.co/"))
-        have = edit_tasks.starter_files("anime", required, lambda item: True)
-        self.assertEqual(have, [])
+            small = edit_tasks.starter_files(purpose, required, small=True)
+            self.assertEqual(len(small), len(files))
+            changed = [new for new, old in zip(small, files, strict=True) if new != old]
+            self.assertEqual(len(changed), len(starter.get("small", {})))
+            for item in changed:
+                # Its own source and size, in the folder the workflow loads from.
+                self.assertTrue(item["path"].endswith(item["name"]))
+                self.assertNotIn("url", item)
+                self.assertIn(item["folder"], ("diffusion_models", "clip"))
+            if changed:
+                total = sum(item["bytes"] for item in small)
+                self.assertLess(total, sum(item["bytes"] for item in files))
 
     def test_only_models_that_edit_by_instruction_take_part(self):
         index = {"edit": {"tags": ["Image Edit"]}, "style": {"tags": ["Style Reference"]}}

@@ -3274,7 +3274,7 @@
   "Wireframe topology view. Click to show textures as painted.": "Draadmodeltopologie. Klik om texturen zoals geschilderd te tonen.",
   "Wireframe": "Draadmodel",
   "Prepare drawings": "Tekeningen voorbereiden",
-  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Een tekening met contouren wordt eerst een afbeelding van een beeldje, in dezelfde houding en kleuren: een 3D-model ziet de lijnen aan voor plooien. Vereist FLUX.2 Klein en ongeveer een minuut. Foto's en renders worden ongewijzigd gebruikt.",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs a model that edits pictures and about a minute. Photos and renders are used as they are.": "Een tekening met contouren wordt eerst een afbeelding van een beeldje, in dezelfde houding en kleuren: een 3D-model ziet de lijnen aan voor plooien. Vereist een model dat afbeeldingen bewerkt en ongeveer een minuut. Foto's en renders worden ongewijzigd gebruikt.",
   "Match the picture's colours": "Kleuren van de afbeelding overnemen",
   "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Beschildert het voltooide model met de kleuren van de afbeelding: de voorkant precies, de zijkanten en achterkant passend erbij. Ongeveer een minuut.",
   "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Beschildert het model met de kleuren van de afbeelding waarvan het is gemaakt: de voorkant precies, de zijkanten en achterkant passend erbij.",
@@ -3625,7 +3625,7 @@
   "docsearch.note_older_english": "Ouder, alleen Engels",
   "desktop.document_partly_read": "Dit document is lang: {percent}% is tot nu toe gelezen. Vraag het nog eens voor een nauwkeuriger antwoord.",
   "Draw the other sides first": "Eerst de andere kanten tekenen",
-  "For a character: FLUX.2 Klein draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Voor een personage: FLUX.2 Klein tekent de achterkant en de zijkant passend bij je afbeelding, en het multiview-model bouwt met alle kanten. Anders raadt het 3D-model wat de afbeelding niet laat zien. Heeft Pixal3D multiview nodig en duurt ongeveer een minuut.",
+  "For a character: an edit model draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "Voor een personage: een bewerkingsmodel tekent de achterkant en de zijkant passend bij je afbeelding, en het multiview-model bouwt met alle kanten. Anders raadt het 3D-model wat de afbeelding niet laat zien. Heeft Pixal3D multiview nodig en duurt ongeveer een minuut.",
   "Drawing the other sides": "De andere kanten worden getekend",
   "The new face came out worse than the old one, so the model stays as it was. Try a lower strength, another image model, or make the model again from its picture.": "Het nieuwe gezicht is slechter geworden dan het oude, dus het model blijft zoals het was. Probeer een lagere sterkte, een ander afbeeldingsmodel, of maak het model opnieuw vanuit de afbeelding.",
   "Full detail": "Volledig detail",
@@ -3772,5 +3772,10 @@
   "desktop.no_image_model_yet_good_start": "Nog geen afbeeldingsmodel. Elk van deze is een goed begin voor je pc:",
   "desktop.page_and_licence": "Pagina en licentie",
   "desktop.all_models": "Alle modellen",
-  "desktop.graphics_memory_it_needs_about": "Benodigd grafisch geheugen: ongeveer {size}."
+  "desktop.graphics_memory_it_needs_about": "Benodigd grafisch geheugen: ongeveer {size}.",
+  "Model that redraws": "Model dat hertekent",
+  "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Maakt van een tekening een beeldje en tekent de andere kanten. \"Automatisch\" neemt het model dat het personage het best behoudt. Een kleiner model heeft minder grafisch geheugen nodig.",
+  "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Zonder een model dat afbeeldingen bewerkt, wordt een tekening ongewijzigd gebruikt, met de lijnen.",
+  "Small": "Klein",
+  "Full": "Volledig"
 }

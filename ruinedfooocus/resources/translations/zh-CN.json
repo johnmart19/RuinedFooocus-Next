@@ -3274,7 +3274,7 @@
   "Wireframe topology view. Click to show textures as painted.": "线框视图。点击按绘制效果显示纹理。",
   "Wireframe": "线框",
   "Prepare drawings": "预处理插画",
-  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "带轮廓线的插画会先变成姿势和颜色相同的手办图片，因为 3D 模型会把线条当成皱褶。需要 FLUX.2 Klein，约一分钟。照片和渲染图按原样使用。",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs a model that edits pictures and about a minute. Photos and renders are used as they are.": "带轮廓线的插画会先变成姿势和颜色相同的手办图片，因为 3D 模型会把线条当成皱褶。需要 可编辑图片的模型，约一分钟。照片和渲染图按原样使用。",
   "Match the picture's colours": "匹配图片颜色",
   "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "用图片的颜色为完成的模型上色：正面完全一致，侧面和背面与之协调。约一分钟。",
   "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "用生成该模型的图片的颜色为模型上色：正面完全一致，侧面和背面与之协调。",
@@ -3625,7 +3625,7 @@
   "docsearch.note_older_english": "较旧，仅英语",
   "desktop.document_partly_read": "文档较长：目前已读 {percent}%。再问一次可得到更准确的回答。",
   "Draw the other sides first": "先绘制其他面",
-  "For a character: FLUX.2 Klein draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "适用于角色：FLUX.2 Klein 会按照您的图片绘制背面和侧面，再由多视图模型根据所有面生成。否则，图片中看不到的部分由 3D 模型猜测。需要 Pixal3D 多视图模型，约需一分钟。",
+  "For a character: an edit model draws the back and the side to match your picture, and the multi-view model builds from all of them. Otherwise the 3D model guesses what the picture does not show. Needs Pixal3D multi-view and about a minute.": "适用于角色：编辑模型会按照您的图片绘制背面和侧面，再由多视图模型根据所有面生成。否则，图片中看不到的部分由 3D 模型猜测。需要 Pixal3D 多视图模型，约需一分钟。",
   "Drawing the other sides": "正在绘制其他面",
   "The new face came out worse than the old one, so the model stays as it was. Try a lower strength, another image model, or make the model again from its picture.": "新的面部比原来的差，因此模型保持不变。请降低强度、换一个图像模型，或用原图重新生成模型。",
   "Full detail": "完整细节",
@@ -3772,5 +3772,10 @@
   "desktop.no_image_model_yet_good_start": "还没有图像模型。以下任何一个都适合在您的电脑上入门：",
   "desktop.page_and_licence": "页面和许可",
   "desktop.all_models": "所有模型",
-  "desktop.graphics_memory_it_needs_about": "所需显存：约 {size}。"
+  "desktop.graphics_memory_it_needs_about": "所需显存：约 {size}。",
+  "Model that redraws": "重绘用模型",
+  "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "把插画变成手办，并绘制其他各面。“自动”会选用最能保持角色原貌的模型。较小的模型需要的显存更少。",
+  "Without a model that edits pictures, a drawing is used as it is, with its lines.": "没有可编辑图片的模型时，插画会带着线条按原样使用。",
+  "Small": "小",
+  "Full": "完整"
 }

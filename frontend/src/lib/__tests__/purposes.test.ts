@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { gigabytes, sizeShape, starterProgress, startersFor, type Starters } from "../purposes.ts";
+import {
+  gigabytes,
+  offered,
+  sizeShape,
+  starterProgress,
+  startersFor,
+  type Starters,
+} from "../purposes.ts";
 
 describe("the simple choices for a new picture", () => {
   it("offers a first model only when the card holds it, smallest first", () => {
@@ -13,15 +20,31 @@ describe("the simple choices for a new picture", () => {
           quick: { bytes: 15, fits: fits.quick },
         },
       }) as unknown as Starters;
-    const offered = (fits: Record<string, boolean | null>) =>
+    const shown = (fits: Record<string, boolean | null>) =>
       startersFor(starters(fits)).map((purpose) => purpose.id);
     const all = { text: true, photo: true, anime: true, quick: true };
-    assert.deepEqual(offered(all), ["anime", "quick", "photo", "text"]);
-    assert.deepEqual(offered({ ...all, text: false, photo: false }), ["anime", "quick"]);
+    assert.deepEqual(shown(all), ["anime", "quick", "photo", "text"]);
+    assert.deepEqual(shown({ ...all, text: false, photo: false }), ["anime", "quick"]);
     // A small card: the smallest alone, not a list of things that crawl.
-    assert.deepEqual(offered({ text: false, photo: false, anime: false, quick: false }), ["anime"]);
+    assert.deepEqual(shown({ text: false, photo: false, anime: false, quick: false }), ["anime"]);
     // Without a card nothing is known about it.
-    assert.equal(offered({ text: null, photo: null, anime: null, quick: null }).length, 4);
+    assert.equal(shown({ text: null, photo: null, anime: null, quick: null }).length, 4);
+  });
+
+  it("offers the smaller files to a card that does not hold the full ones", () => {
+    const small = { model: "s", files: [], bytes: 8, vram_bytes: 6, fits: true };
+    const full = { model: "f", files: [], bytes: 15, vram_bytes: 10, fits: false };
+    const starter = { ...full, name: "Klein", small, license: "", license_url: "" };
+    assert.equal(offered(starter), small);
+    assert.equal(offered({ ...starter, fits: true }).bytes, 15);
+    assert.equal(offered({ ...starter, small: null }).bytes, 15);
+    // It counts as fitting, and is sorted by what is really downloaded.
+    const items = { quick: starter, photo: { ...starter, small: null }, anime: undefined };
+    const starters = { items, free_disk: null, offline: false } as unknown as Starters;
+    assert.deepEqual(
+      startersFor(starters).map((purpose) => purpose.id),
+      ["quick"],
+    );
   });
 
   it("names a size by its shape", () => {

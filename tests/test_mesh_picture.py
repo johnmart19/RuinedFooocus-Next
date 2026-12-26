@@ -266,7 +266,8 @@ class AroundTests(unittest.TestCase):
         self.assertFalse(mp.wanted({}, mp.SIDES))
         self.assertTrue(mp.wanted({}, mp.SIDES, many=True))
         shown = {option["name"]: option["default"] for option in mp.options(True)}
-        self.assertEqual(shown, dict.fromkeys((mp.PREPARE, mp.SIDES, mp.COLOURS), True))
+        switches = dict.fromkeys((mp.PREPARE, mp.SIDES, mp.COLOURS), True)
+        self.assertEqual(shown, switches | {mp.DRAWS: mp.AUTOMATIC})
         self.face = True
         with (
             patch.object(mp, "TEMPLATE", "mesh"),
@@ -335,6 +336,47 @@ class AroundTests(unittest.TestCase):
         edit.assert_not_called()
         paint.assert_not_called()
         self.assertEqual((self.given, results[0].path), ([None], self.model))
+
+
+class EditorChoiceTests(unittest.TestCase):
+    """Which installed model redraws the picture."""
+
+    KINDS = {"mage": "MageFlow", "qwen": "QwenImage", "small": "Flux2", "small-base": "Flux2"}
+
+    def chosen(self, installed, choice=mp.AUTOMATIC):
+        import ruinedfooocus.app.state as shared
+
+        models = SimpleNamespace(
+            get_names=lambda _kind: installed, get_file=lambda _kind, name: Path(name)
+        )
+        token = mp._CHOSEN.set(choice)
+        try:
+            with (
+                patch.object(shared, "models", models),
+                patch.object(ct, "native_class", side_effect=lambda path: self.KINDS[path.name]),
+                patch.object(
+                    ct,
+                    "instruction_edit_template_for",
+                    side_effect=lambda name: None if name == "plain" else f"edit-{name}",
+                ),
+            ):
+                found = mp.with_installed([{"name": mp.DRAWS}, {"name": "other"}])
+                self.labels = found[0]["choice_labels"]
+                return mp.editor(), found[0]["choices"]
+        finally:
+            mp._CHOSEN.reset(token)
+
+    def test_automatic_takes_the_best_and_no_model_that_changes_the_character(self):
+        row, choices = self.chosen(["plain", "mage", "qwen", "small-base", "small"])
+        self.assertEqual(row, ("small", Path("small"), "edit-small"))
+        self.assertEqual(choices, [mp.AUTOMATIC, "small", "small-base", "qwen", "mage"])
+        self.assertEqual(set(self.labels), set(choices[1:]))
+        self.assertEqual(self.chosen(["mage", "qwen"])[0][0], "qwen")
+        self.assertEqual(self.chosen(["mage", "plain"]), (None, [mp.AUTOMATIC, "mage"]))
+
+    def test_the_users_choice_counts_while_it_is_installed(self):
+        self.assertEqual(self.chosen(["mage", "small"], "mage")[0][0], "mage")
+        self.assertEqual(self.chosen(["mage", "small"], "deleted")[0][0], "small")
 
 
 class SimpleNamespaceResult(SimpleNamespace):
