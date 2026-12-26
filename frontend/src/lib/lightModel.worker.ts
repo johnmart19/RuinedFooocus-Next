@@ -66,26 +66,39 @@ const simplify: Simplify = async (surface) => {
   const count = Math.floor(Math.min(8, cores, surface.indices.length / 6e5));
   if (count < 2 || typeof Worker === "undefined") return simplifyHere(surface, false);
   const parts = slices(surface, count, MeshoptSimplifier.compactMesh);
-  const kept = await Promise.all(
-    parts.map(
-      ({ corners, ...slice }) =>
-        new Promise<{ kept: Uint32Array; corners: Uint32Array }>((resolve, reject) => {
-          const helper = new Worker(new URL("./lightModel.worker.ts", import.meta.url), {
-            type: "module",
-          });
-          helper.onmessage = (event: MessageEvent<Uint32Array>) => {
-            helper.terminate();
-            resolve({ kept: event.data, corners });
-          };
-          helper.onerror = (event) => {
-            helper.terminate();
-            reject(new Error(event.message || "A helper stopped."));
-          };
-          helper.postMessage(slice);
-        }),
-    ),
-  );
-  return joined(kept);
+  try {
+    return joined(await inHelpers(parts));
+  } catch (error) {
+    // Slower, but the viewer gets its light copy.
+    console.warn("A 3D model is made lighter on one core:", error);
+    return simplifyHere(surface, false);
+  }
+};
+
+/** Each slice in a worker of its own. They get this worker's code as a blob: loaded from
+ * inside a worker, its file was refused, and no large model ever got a light copy. */
+const inHelpers = async (parts: ReturnType<typeof slices>) => {
+  const code = await (await fetch(self.location.href)).blob();
+  const address = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+  const helpers: Worker[] = [];
+  try {
+    return await Promise.all(
+      parts.map(
+        ({ corners, ...slice }) =>
+          new Promise<{ kept: Uint32Array; corners: Uint32Array }>((resolve, reject) => {
+            const helper = new Worker(address, { type: "module" });
+            helpers.push(helper);
+            helper.onmessage = (event: MessageEvent<Uint32Array>) =>
+              resolve({ kept: event.data, corners });
+            helper.onerror = (event) => reject(new Error(event.message || "A helper stopped."));
+            helper.postMessage(slice);
+          }),
+      ),
+    );
+  } finally {
+    for (const helper of helpers) helper.terminate();
+    URL.revokeObjectURL(address);
+  }
 };
 
 /** From the page: the file's address. From another of these workers: a slice. */
