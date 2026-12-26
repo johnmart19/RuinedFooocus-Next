@@ -170,6 +170,7 @@ export function Model3DPreview({
     memoryFull?: boolean;
     /** The light copy is shown, not the file itself. */
     light?: boolean;
+    animations?: string[];
   } | null>(null);
   const [step, setStep] = useState<{ name: ModelStep; share: number } | null>(null);
   // The file whose own triangles and pictures were asked for.
@@ -180,6 +181,8 @@ export function Model3DPreview({
   const [attempt, setAttempt] = useState(0);
   const [shading, setShading] = useState<Shading>(savedShading);
   const [lightPreset, setLightPreset] = useState<LightPreset>("neutral");
+  const [animation, setAnimation] = useState<{ url: string; name: string } | null>(null);
+  const playing = animation?.url === resolved ? animation.name : "";
   const toggleShading = () => {
     const order: Shading[] = ["painted", "lit", "clay", "wireframe"];
     const next: Shading = order[(order.indexOf(shading) + 1) % order.length];
@@ -256,6 +259,7 @@ export function Model3DPreview({
           url: resolved,
           count: viewer && own ? { value: own, unit: "triangles" } : (viewer?.count ?? null),
           memoryFull: viewer?.memoryFull,
+          animations: viewer?.animations,
           light: file.light,
         });
       })
@@ -329,7 +333,7 @@ export function Model3DPreview({
       <div
         className={`relative rounded-lg overflow-hidden ${fill ? "flex-1 min-h-0" : ""}`}
         style={{
-          background: "radial-gradient(circle at 50% 42%, #2c2f38 0%, #17191f 66%, #0d0f13 100%)",
+          background: "radial-gradient(circle at 50% 42%, #596071 0%, #363b47 62%, #23262e 100%)",
         }}
       >
         <canvas
@@ -481,6 +485,21 @@ export function Model3DPreview({
                 value: preset.id,
                 label: renderPresetLabel(preset.id),
               }))}
+            />
+          )}
+          {Boolean(current?.animations?.length) && (
+            <RfSelect
+              size="sm"
+              value={playing}
+              ariaLabel={t("Animation")}
+              onChange={(name) => {
+                setAnimation({ url: resolved, name });
+                viewerRef.current?.play(name || null);
+              }}
+              options={[
+                { value: "", label: t("Standing still") },
+                ...(current?.animations ?? []).map((name) => ({ value: name, label: name })),
+              ]}
             />
           )}
           {current?.count?.unit === "triangles" && (shading === "lit" || shading === "clay") && (

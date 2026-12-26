@@ -3761,5 +3761,7 @@
   "chat.let_helper_describe_it": "Let {helper} describe it",
   "chat.downloading_its_picture_reader": "Downloading its picture reader: {percent}%. Until then {helper} describes the picture.",
   "create.saved_size_largest": "Saved at {width} × {height}: the largest size RF saves (64 MP), in the same proportions.",
-  "create.saved_size": "Saved at {width} × {height} ({megapixels} MP)"
+  "create.saved_size": "Saved at {width} × {height} ({megapixels} MP)",
+  "media.animation": "Animation",
+  "media.standing_still": "Standing still"
 }

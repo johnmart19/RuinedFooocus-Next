@@ -3761,5 +3761,7 @@
   "chat.let_helper_describe_it": "Niech opisze go {helper}",
   "chat.downloading_its_picture_reader": "Pobieranie czytnika obrazów: {percent}%. Do tego czasu obraz opisuje {helper}.",
   "create.saved_size_largest": "Zapis w {width} × {height}: największy rozmiar, jaki zapisuje RF (64 MP), z tymi samymi proporcjami.",
-  "create.saved_size": "Zapis w {width} × {height} ({megapixels} MP)"
+  "create.saved_size": "Zapis w {width} × {height} ({megapixels} MP)",
+  "media.animation": "Animacja",
+  "media.standing_still": "Bez ruchu"
 }

@@ -4,13 +4,17 @@
  */
 import {
   ACESFilmicToneMapping,
+  AmbientLight,
+  type AnimationClip,
+  AnimationMixer,
   Box3,
+  Clock,
   DirectionalLight,
   DoubleSide,
   HemisphereLight,
   type Material,
   Mesh,
-  MeshBasicMaterial,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   Object3D,
   PCFSoftShadowMap,
@@ -93,7 +97,11 @@ export interface Viewer {
   /** The GPU ran out of memory uploading the model or its textures (it then draws
    * plain grey): ComfyUI may still hold the VRAM from a generation. */
   memoryFull: boolean;
-  /** Painted: unlit albedo; lit: PBR studio lighting + reflections + floor shadow;
+  /** The movements the file carries, by name. */
+  animations: string[];
+  /** Play one of them, or null for the still pose. */
+  play(name: string | null): void;
+  /** Painted: the texture's own colours under soft light; lit: PBR studio lighting + reflections + floor shadow;
    * clay: matte clay sculpt; wireframe: topology overlay. */
   setShading(mode: Shading): void;
   /** Switch the 3-point studio lighting mood (neutral, warm, cool, rim). */
@@ -101,9 +109,9 @@ export interface Viewer {
 }
 
 /**
- * Image-to-3D textures already carry the picture's shading; lighting them again
- * doubles it and turns small bumps (a face) into dark blotches. Painted shows them
- * as made; lit uses 3-point studio lights + RoomEnvironment IBL + floor shadow;
+ * Image-to-3D textures already carry the picture's shading; lighting them fully again
+ * doubles it and turns small bumps (a face) into dark blotches. Painted shows them in
+ * their own colours, with just enough soft light to see the shape; lit uses 3-point studio lights + RoomEnvironment IBL + floor shadow;
  * clay strips colour to inspect the 3D surface geometry cleanly; wireframe shows topology.
  */
 export type Shading = "painted" | "lit" | "clay" | "wireframe";
@@ -202,9 +210,12 @@ function paintedMaterial(material: Material): Material {
   if (!source.map && !source.vertexColors) return material;
   // Without its lighting a plain model would be a flat silhouette.
   if (!source.vertexColors && isPlain(source.map)) return material;
-  return new MeshBasicMaterial({
+  return new MeshLambertMaterial({
     map: source.map ?? null,
     color: source.color?.clone(),
+    emissive: source.emissive?.clone(),
+    emissiveMap: source.emissiveMap ?? null,
+    emissiveIntensity: Math.min(source.emissiveIntensity ?? 1, 1),
     vertexColors: source.vertexColors,
     transparent: source.transparent,
     opacity: source.opacity,
@@ -255,10 +266,28 @@ function gltfLoader(): GLTFLoader {
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(draco);
 }
 
-async function loadMesh(bytes: ArrayBuffer, ext: string, url: string): Promise<Object3D> {
+/** Every picture on the model sharp where it is seen at a flat angle. */
+function sharpen(root: Object3D, anisotropy: number) {
+  root.traverse((node) => {
+    for (const material of [(node as Mesh).material ?? []].flat()) {
+      for (const value of Object.values(material)) {
+        if (value instanceof Texture) value.anisotropy = anisotropy;
+      }
+    }
+  });
+}
+
+async function loadMesh(
+  bytes: ArrayBuffer,
+  ext: string,
+  url: string,
+  clips: AnimationClip[],
+): Promise<Object3D> {
   if (ext === "glb" || ext === "gltf") {
     const base = url.slice(0, url.lastIndexOf("/") + 1);
-    return (await gltfLoader().parseAsync(bytes, base)).scene;
+    const file = await gltfLoader().parseAsync(bytes, base);
+    clips.push(...file.animations);
+    return file.scene;
   }
   if (ext === "obj") return new OBJLoader().parse(new TextDecoder().decode(bytes));
   // 3MF (3D printing): Z-up like the printer's bed; three.js shows it Y-up.
@@ -327,7 +356,8 @@ export async function mountViewer(
   } catch {
     return null;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Finer than a plain screen: thin hair and straps flicker otherwise. Splats are heavy.
+  renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, splat ? 1 : 1.5), 2));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = splat ? renderer.toneMapping : ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -358,6 +388,9 @@ export async function mountViewer(
   };
   const hemi = new HemisphereLight(0xffffff, 0x2b303a, 0.65);
   scene.add(hemi);
+  // Only for "painted": nearly the texture's own colours, a little darker where it turns away.
+  const plain = new AmbientLight(0xffffff, 0);
+  scene.add(plain);
   const keyLight = new DirectionalLight(0xfff8f0, 2.2);
   keyLight.position.set(2.4, 3.6, 2.8);
   keyLight.castShadow = !splat;
@@ -411,6 +444,7 @@ export async function mountViewer(
   let box: Box3;
   let count: Viewer["count"];
   let mesh: Object3D | null = null;
+  const clips: AnimationClip[] = [];
   try {
     if (splat) {
       const { SparkRenderer, SplatMesh } = await import("@sparkjsdev/spark");
@@ -429,7 +463,8 @@ export async function mountViewer(
         spark.dispose();
       });
     } else {
-      const root = await loadMesh(bytes, ext, url);
+      const root = await loadMesh(bytes, ext, url, clips);
+      sharpen(root, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
       mesh = root;
       scene.add(root);
       box = new Box3().setFromObject(root);
@@ -454,7 +489,7 @@ export async function mountViewer(
   // From the front and a little to the side: a character's face is seen at once
   // (core/mesh_poster.py draws the card from here too).
   const from = new Vector3(0.35, 0.18, 0.9).normalize();
-  const distance = fitDistance(size.toArray(), from.toArray(), halfAngle);
+  const distance = fitDistance(size.toArray(), from.toArray(), halfAngle, 1.02);
   const home = center.clone().add(from.multiplyScalar(distance));
   camera.near = distance / 100;
   camera.far = distance * 100;
@@ -529,8 +564,26 @@ export async function mountViewer(
     wireframe: true,
     side: DoubleSide,
   });
-  const setLightPreset = (preset: LightPreset) => {
-    const p = LIGHT_PRESETS[preset] ?? LIGHT_PRESETS.neutral;
+  let mood: LightPreset = "neutral";
+  const setLights = () => {
+    const p = LIGHT_PRESETS[mood] ?? LIGHT_PRESETS.neutral;
+    if (current === "painted") {
+      // three.js divides by pi: an ambient light of pi shows a texture exactly as it is.
+      plain.intensity = Math.PI * 0.72;
+      hemi.intensity = 0;
+      for (const [light, share] of [
+        [keyLight, 0.36],
+        [fillLight, 0.12],
+        [rimLight, 0.2],
+      ] as const) {
+        light.color.setHex(0xffffff);
+        light.intensity = Math.PI * share;
+      }
+      keyLight.castShadow = false;
+      return;
+    }
+    plain.intensity = 0;
+    keyLight.castShadow = !splat;
     hemi.color.setHex(p.hemiSky);
     hemi.groundColor.setHex(p.hemiGround);
     hemi.intensity = p.hemiInt;
@@ -541,12 +594,17 @@ export async function mountViewer(
     rimLight.color.setHex(p.rimColor);
     rimLight.intensity = p.rimInt;
     renderer.toneMappingExposure = p.exposure;
+  };
+  const setLightPreset = (preset: LightPreset) => {
+    mood = preset;
+    setLights();
     changed = true;
   };
   let current: Shading = shading;
   const setShading = (mode: Shading) => {
     current = mode;
     changed = true;
+    setLights();
     renderer.shadowMap.needsUpdate = mode === "lit" || mode === "clay";
     if (mode !== "painted") addReflections();
     if (shadowFloor) shadowFloor.visible = mode === "lit" || mode === "clay";
@@ -597,7 +655,27 @@ export async function mountViewer(
   renderer.render(scene, camera);
   const memoryFull = gl.isContextLost() || gl.getError() === gl.OUT_OF_MEMORY;
 
+  const mixer = mesh && clips.length ? new AnimationMixer(mesh) : null;
+  const clock = new Clock();
+  let playing = false;
+  const play = (name: string | null) => {
+    const clip = clips.find((one) => one.name === name);
+    mixer?.stopAllAction();
+    playing = Boolean(mixer && clip);
+    if (mixer && clip) mixer.clipAction(clip).play();
+    clock.getDelta();
+    changed = true;
+    renderer.shadowMap.needsUpdate = true;
+  };
+  if (mixer) cleanups.unshift(() => mixer.stopAllAction());
+
   renderer.setAnimationLoop(() => {
+    if (playing && mixer) {
+      // After a hidden tab it goes on where it was, not minutes later.
+      mixer.update(Math.min(clock.getDelta(), 0.1));
+      renderer.shadowMap.needsUpdate = current !== "painted";
+      changed = true;
+    }
     // Splats are sorted by distance over several frames.
     if (!controls.update() && !changed && !splat) return;
     changed = false;
@@ -697,6 +775,8 @@ export async function mountViewer(
   };
   return {
     count,
+    animations: clips.map((clip) => clip.name),
+    play,
     reset,
     dispose,
     exportAs,

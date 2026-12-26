@@ -3761,5 +3761,7 @@
   "chat.let_helper_describe_it": "Låt {helper} beskriva den",
   "chat.downloading_its_picture_reader": "Laddar ner bildläsaren: {percent} %. Till dess beskriver {helper} bilden.",
   "create.saved_size_largest": "Sparas i {width} × {height}: den största storlek som RF sparar (64 MP), med samma proportioner.",
-  "create.saved_size": "Sparas i {width} × {height} ({megapixels} MP)"
+  "create.saved_size": "Sparas i {width} × {height} ({megapixels} MP)",
+  "media.animation": "Animering",
+  "media.standing_still": "Stillastående"
 }

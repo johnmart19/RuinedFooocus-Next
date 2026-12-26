@@ -3761,5 +3761,7 @@
   "chat.let_helper_describe_it": "让 {helper} 描述",
   "chat.downloading_its_picture_reader": "正在下载它的图片读取器：{percent}%。在此之前由 {helper} 描述图片。",
   "create.saved_size_largest": "将以 {width} × {height} 保存：这是 RF 可保存的最大尺寸（64 MP），比例不变。",
-  "create.saved_size": "将以 {width} × {height} 保存（{megapixels} MP）"
+  "create.saved_size": "将以 {width} × {height} 保存（{megapixels} MP）",
+  "media.animation": "动画",
+  "media.standing_still": "静止"
 }

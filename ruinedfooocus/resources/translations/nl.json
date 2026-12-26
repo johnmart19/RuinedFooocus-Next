@@ -3761,5 +3761,7 @@
   "chat.let_helper_describe_it": "{helper} laten beschrijven",
   "chat.downloading_its_picture_reader": "Beeldlezer wordt gedownload: {percent}%. Tot die tijd beschrijft {helper} de afbeelding.",
   "create.saved_size_largest": "Opgeslagen als {width} × {height}: het grootste formaat dat RF opslaat (64 MP), in dezelfde verhouding.",
-  "create.saved_size": "Opgeslagen als {width} × {height} ({megapixels} MP)"
+  "create.saved_size": "Opgeslagen als {width} × {height} ({megapixels} MP)",
+  "media.animation": "Animatie",
+  "media.standing_still": "Stilstaand"
 }

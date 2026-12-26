@@ -3761,5 +3761,7 @@
   "chat.let_helper_describe_it": "Нехай опише {helper}",
   "chat.downloading_its_picture_reader": "Завантажується модуль зору: {percent}%. Поки що зображення описує {helper}.",
   "create.saved_size_largest": "Зберігається у {width} × {height}: це найбільший розмір, який зберігає RF (64 Мп), з тими самими пропорціями.",
-  "create.saved_size": "Зберігається у {width} × {height} ({megapixels} Мп)"
+  "create.saved_size": "Зберігається у {width} × {height} ({megapixels} Мп)",
+  "media.animation": "Анімація",
+  "media.standing_still": "Без руху"
 }

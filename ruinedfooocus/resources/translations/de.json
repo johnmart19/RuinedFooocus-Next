@@ -3761,5 +3761,7 @@
   "chat.let_helper_describe_it": "{helper} beschreiben lassen",
   "chat.downloading_its_picture_reader": "Der Bildleser wird geladen: {percent} %. Bis dahin beschreibt {helper} das Bild.",
   "create.saved_size_largest": "Gespeichert mit {width} × {height}: die größte Bildgröße, die RF speichert (64 MP), im gleichen Seitenverhältnis.",
-  "create.saved_size": "Gespeichert mit {width} × {height} ({megapixels} MP)"
+  "create.saved_size": "Gespeichert mit {width} × {height} ({megapixels} MP)",
+  "media.animation": "Animation",
+  "media.standing_still": "Stillstehend"
 }

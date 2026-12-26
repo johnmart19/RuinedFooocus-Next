@@ -3761,5 +3761,7 @@
   "chat.let_helper_describe_it": "{helper} anlatsın",
   "chat.downloading_its_picture_reader": "Görsel okuyucusu indiriliyor: %{percent}. O zamana kadar görseli {helper} anlatır.",
   "create.saved_size_largest": "{width} × {height} olarak kaydedilir: RF’nin kaydettiği en büyük boyut (64 MP), aynı oranlarla.",
-  "create.saved_size": "{width} × {height} olarak kaydedilir ({megapixels} MP)"
+  "create.saved_size": "{width} × {height} olarak kaydedilir ({megapixels} MP)",
+  "media.animation": "Animasyon",
+  "media.standing_still": "Hareketsiz"
 }

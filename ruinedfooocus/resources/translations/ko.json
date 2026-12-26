@@ -3761,5 +3761,7 @@
   "chat.let_helper_describe_it": "{helper}에게 설명 맡기기",
   "chat.downloading_its_picture_reader": "전용 이미지 리더 다운로드 중: {percent}%. 그동안 {helper} 모델이 이미지를 설명합니다.",
   "create.saved_size_largest": "{width} × {height}(으)로 저장합니다. RF가 저장하는 최대 크기(64 MP)이며 비율은 그대로입니다.",
-  "create.saved_size": "{width} × {height}(으)로 저장({megapixels} MP)"
+  "create.saved_size": "{width} × {height}(으)로 저장({megapixels} MP)",
+  "media.animation": "애니메이션",
+  "media.standing_still": "정지 상태"
 }

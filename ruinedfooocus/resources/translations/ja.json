@@ -3761,5 +3761,7 @@
   "chat.let_helper_describe_it": "{helper} に説明してもらう",
   "chat.downloading_its_picture_reader": "専用の画像リーダーをダウンロード中: {percent}%。それまでは {helper} が画像を説明します。",
   "create.saved_size_largest": "{width} × {height} で保存します。RF が保存できる最大サイズ（64 MP）で、縦横比は同じです。",
-  "create.saved_size": "{width} × {height} で保存します（{megapixels} MP）"
+  "create.saved_size": "{width} × {height} で保存します（{megapixels} MP）",
+  "media.animation": "アニメーション",
+  "media.standing_still": "静止"
 }
