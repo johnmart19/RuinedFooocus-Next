@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+from ruinedfooocus.features.generation import mesh_seam
+
 HEAD = "rf.mesh_head"
 # What a run is told about its picture: {"fov": degrees} or {"keep": a name for the fov}.
 CAMERA = "_rf_mesh_camera"
@@ -157,6 +159,10 @@ def use_camera(prompt, data):
     if crop is None:
         return
     picture = prompt[crop]["inputs"]["images"]
+    if "keep" in camera:  # The body: most of its back is guessed. A head shows its hair.
+        from ruinedfooocus.backends.comfy import mesh_nodes
+
+        mesh_nodes.steady_paint(prompt)
     prompt["rf:figure"] = {
         "class_type": "InvertMask",
         "inputs": {"mask": [picture[0], 1]},  # LoadImage gives what is transparent.
@@ -405,15 +411,15 @@ def _colours(part):
 
 
 # The body's colours change this far below the cut, in head sizes, and are compared this near.
-FADE, NEAR = 0.5, 0.07
+# Above it they change as far as the head's hair takes them on.
+FADE, NEAR, UP = 0.5, 0.07, 0.45
 # Another material lies there (a collar under white hair): nothing to match.
 OTHER = 90
 
 
 def match_behind(trunk, top, body, head, cut_at, middle):
-    """Fade the head's place and colour into the body below the cut, where the picture does
-    not show it: both models guess the back of long hair, and it had a step along a line."""
-    import cv2
+    """Fade the head's colour into the body below the cut, where the picture does not show
+    it: both models guess the back of long hair."""
     from scipy.spatial import KDTree
 
     from ruinedfooocus.backends.comfy import uv_raster
@@ -432,7 +438,6 @@ def match_behind(trunk, top, body, head, cut_at, middle):
     count = 48
     away, nearest = KDTree(top.points[seam[1]]).query(points, count)
     nearest = np.asarray(nearest)
-    nearest_of_head = nearest[:, 0]
     change = wanted[seam[1]][nearest].mean(1)
     _away, nearest = KDTree(points).query(points, count)
     change -= own[seam[0]][nearest].mean(1)
@@ -442,13 +447,9 @@ def match_behind(trunk, top, body, head, cut_at, middle):
     points = points[kept]
     # One change of colour for all of it: a light strand, matched on its own, became a patch.
     change = np.median(change[kept], axis=0)
-    # How far the head's surface is from the body's here, evened out over neighbours.
-    aside = top.points[seam[1]][nearest_of_head[kept]] - points
-    aside[:, 1] = 0
-    aside = aside[KDTree(points).query(points, min(300, len(points)))[1]].mean(1)
 
     # From above the seam's points say which strand it is; nothing of the front is changed.
-    share = np.clip(1 - rows[0] / FADE, 0, 1) * (rows[0] > -NEAR)
+    share = np.clip(1 - rows[0] / FADE, 0, 1) * (rows[0] > -UP)
     share *= np.clip((middle - trunk.points[:, 2]) / (0.15 * size), 0, 1)
     share = share * share * (3 - 2 * share)
     near = np.flatnonzero(share > 0)
@@ -457,8 +458,6 @@ def match_behind(trunk, top, body, head, cut_at, middle):
     away, nearest = KDTree(points[:, ::2]).query(trunk.points[near][:, ::2], 8)
     share[near] *= np.clip(2 - away[:, 0] / (0.1 * size), 0, 1)
     moved = change[None] * share[:, None]
-    trunk.points = trunk.points.copy()
-    trunk.points[near] += aside[nearest].mean(1) * share[near, None]
 
     faces = trunk.faces[(share[trunk.faces] > 0).any(1)]
     if texture.shape[0] != texture.shape[1] or not len(faces):
@@ -469,19 +468,44 @@ def match_behind(trunk, top, body, head, cut_at, middle):
     )
     added = np.zeros(texture.shape, np.float32)
     added[covered] = (moved[faces[face[covered]]] * weights[covered][..., None]).sum(1)
-    # A few pixels past each island as well: the edge is read when seen from afar.
-    known = covered.astype(np.float32)
-    around = cv2.blur(known, (7, 7))
-    spread = cv2.blur(added, (7, 7)) / np.maximum(around, 1e-6)[..., None]
-    added[~covered & (around > 0)] = spread[~covered & (around > 0)]
     texture = np.clip(texture + added, 0, 255).round().astype(np.uint8)
+    _repaint(trunk, mesh_seam.past_edges(texture, covered))
+    return True
+
+
+def _repaint(part, texture):
+    import cv2
+
     done, data = cv2.imencode(".png", texture[..., ::-1])
     if not done:
-        return False
-    slot = trunk.material["pbrMetallicRoughness"]["baseColorTexture"]["index"]
-    trunk.images = list(trunk.images)
-    trunk.images[slot] = (data.tobytes(), "image/png")
-    return True
+        raise ValueError("The colours could not be written.")
+    slot = part.material["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+    part.images = list(part.images)
+    part.images[slot] = (data.tobytes(), "image/png")
+
+
+def below(points, body, line):
+    """How far points are below a line of the picture: its sign, linear in space (the line and
+    the camera make a plane)."""
+    return points[:, 1] * -body.distance * body.side + (body.y - line) * (
+        body.distance - points[:, 2]
+    )
+
+
+def meet_behind(trunk, top, body, head, cut_at, depth):
+    """Long hair goes on over the cut without a step: colour first, then the head's surface."""
+    match_behind(trunk, top, body, head, cut_at, depth)
+    rows = [(body.pixels(part.points)[1] - cut_at) / head.side for part in (top, trunk)]
+    textures = [_colours(part)[0] for part in (top, trunk)]
+    near = np.abs(rows[0]) < mesh_seam.BAND
+    if not near.any():
+        return
+    ends = np.percentile(top.points[near][:, [0, 2]], (2, 98), axis=0)
+    size = np.ptp(top.points, axis=0).max()
+    found = mesh_seam.take_on(top, trunk, rows, textures, tuple(ends.mean(0)), size)
+    if found is not None:
+        top.points, top.normals, texture = found
+        _repaint(top, texture)
 
 
 def join(body_path, head_path, body, head, area, cut_at, target):
@@ -495,6 +519,15 @@ def join(body_path, head_path, body, head, area, cut_at, target):
     top.points = (size * top.points @ turned.T + place).astype(np.float32)
     top.normals = (top.normals @ turned.T).astype(np.float32)
     over = head.side * 0.012  # Both reach a little past the cut: no gap.
+
+    try:
+        meet_behind(trunk, top, body, head, cut_at, depth)
+    except Exception as error:  # A line in the hair is better than the first face.
+        print(f"[3D] The back was not matched: {error}", flush=True)
+    # Through the triangles: cut around them, the edge had teeth.
+    trunk, _ = mesh_seam.split(trunk, below(trunk.points, body, cut_at - over))
+    for line in (cut_at - over, cut_at + over):
+        top, _ = mesh_seam.split(top, below(top.points, body, line))
 
     middle = trunk.points[trunk.faces].mean(1)
     x, y = body.pixels(middle)
@@ -531,9 +564,5 @@ def join(body_path, head_path, body, head, area, cut_at, target):
     large = np.bincount(pieces) > 0.002 * len(pieces)
     top = top.only((large & (highest < cut_at - 0.15 * head.side))[pieces])
     trunk = trunk.only(~replaced)
-    try:
-        match_behind(trunk, top, body, head, cut_at, depth)
-    except Exception as error:  # A line in the hair is better than the first face.
-        print(f"[3D] The back was not matched: {error}", flush=True)
     write_parts(target, {"body": trunk, "head": top})
     return rest

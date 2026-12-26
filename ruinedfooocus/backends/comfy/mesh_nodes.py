@@ -25,6 +25,109 @@ class RFKeepNumber:
         return (value,)
 
 
+class RFSteadyPaint:
+    """The paint of a side no picture shows, from three guesses.
+
+    The model invents it, and now and then a stain or another skin tone with it. Such a
+    slip is in one guess only, so each point takes the colours that agree. What the picture
+    shows stays as the first paint has it."""
+
+    CATEGORY = "RuinedFooocus/3d"
+    RETURN_TYPES = ("VOXEL",)
+    FUNCTION = "agree"
+    # A guess this far from the others (of 1) counts about a third.
+    APART = 0.1
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "voxel": ("VOXEL",),
+                "second": ("VOXEL",),
+                "third": ("VOXEL",),
+                "positive": ("CONDITIONING",),
+            }
+        }
+
+    def agree(self, voxel, second, third, positive):
+        import copy
+
+        import torch
+
+        paints = [one.voxel_colors.float() for one in (voxel, second, third)]
+        if not all(torch.equal(one.data, voxel.data) for one in (second, third)):
+            return (voxel,)  # Not the same surface: nothing to compare.
+        colours = [one[:, :3] for one in paints]
+        apart = torch.stack(
+            [sum((one - other).norm(dim=1) for other in colours) for one in colours]
+        )
+        weights = torch.softmax(-apart / self.APART, 0)
+        mixed = (weights[..., None] * torch.stack(paints).to(weights)).sum(0)
+        guided = positive[0][1].get("trellis2_texture_guide_voxels")
+        seen = [one for one in (guided[0] if guided else ()) if len(one)]
+        if seen:
+            size = int(voxel.resolution)
+
+            def key(places):
+                batch, x, y, z = places.long().unbind(1)
+                return ((batch * size + x) * size + y) * size + z
+
+            places = voxel.data
+            if places.shape[1] == 3:
+                places = torch.nn.functional.pad(places, (1, 0))
+            seen = torch.cat(seen).to(places.device)
+            # The decoder may have stood the surface upright: (x, y, z) became (x, z, -y).
+            upright = torch.stack([seen[:, 0], seen[:, 1], seen[:, 3], size - 1 - seen[:, 2]], 1)
+            shown = max(
+                (torch.isin(key(places), key(one)) for one in (seen, upright)),
+                key=lambda one: int(one.sum()),
+            )
+            mixed[shown] = paints[0][shown]
+        result = copy.copy(voxel)
+        result.voxel_colors = mixed.to(voxel.voxel_colors)
+        return (result,)
+
+
+def steady_paint(prompt):
+    """Two more guesses for a texture that a picture guides, and ``RFSteadyPaint`` for them."""
+    found = [n for n in prompt.items() if n[1]["class_type"] == "Trellis2TextureGuideReencode"]
+    if len(found) != 1:
+        return
+    encode, node = found[0]
+    sampler = str(node["inputs"]["samples"][0])
+    decode = [
+        key
+        for key, one in prompt.items()
+        if one["class_type"] == "VaeDecodeTextureTrellis" and one["inputs"]["samples"][0] == encode
+    ]
+    if len(decode) != 1 or prompt.get(sampler, {}).get("class_type") != "KSampler":
+        return
+    decode = decode[0]
+    seed = prompt[sampler]["inputs"]["seed"]
+    if not isinstance(seed, int):
+        return
+    readers = [
+        (one["inputs"], name)
+        for one in prompt.values()
+        for name, value in one["inputs"].items()
+        if value == [decode, 0]
+    ]
+    guesses = {}
+    for number, name in ((1, "second"), (2, "third")):
+        again, colours = f"{sampler}:{name}", f"{decode}:{name}"
+        inputs = prompt[sampler]["inputs"] | {"seed": (seed + 101 * number) % 2**64}
+        prompt[again] = {"class_type": "KSampler", "inputs": inputs}
+        inputs = prompt[decode]["inputs"] | {"samples": [again, 0]}
+        prompt[colours] = {"class_type": "VaeDecodeTextureTrellis", "inputs": inputs}
+        guesses[name] = [colours, 0]
+    prompt["rf:paint"] = {
+        "class_type": "RFSteadyPaint",
+        "inputs": {"voxel": [decode, 0], **guesses, "positive": node["inputs"]["positive"]},
+    }
+    for inputs, name in readers:
+        inputs[name] = ["rf:paint", 0]
+
+
 class RFKeepFigure:
     """The rough 3D shape without loose pieces the picture does not show.
 

@@ -5,7 +5,7 @@ from io import BytesIO
 from pathlib import Path
 import sys
 import tempfile
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -15,7 +15,7 @@ from PIL import Image
 from scipy import sparse, spatial  # noqa: F401
 
 import ruinedfooocus.app
-from ruinedfooocus.features.generation import comfy_templates as ct, mesh_head as mh
+from ruinedfooocus.features.generation import comfy_templates as ct, mesh_head as mh, mesh_seam
 
 PIXEL = b"\x89PNG"
 FACE = (170, 60, 230, 130)
@@ -104,6 +104,49 @@ class CameraTests(unittest.TestCase):
         self.assertEqual(graph["6"]["inputs"]["mask"], ["rf:figure", 0])
         self.assertEqual(graph["5"]["inputs"]["camera_angle_x"], ["rf:fov", 0])
         self.assertEqual(graph["rf:fov"]["inputs"], {"value": ["4", 0], "name": "run"})
+
+    def test_the_hidden_paint_is_agreed_on_by_three_guesses(self):
+        import torch
+
+        from ruinedfooocus.backends.comfy import mesh_nodes
+
+        graph = self.graph() | {
+            "7": {"class_type": "KSampler", "inputs": {"seed": 5, "latent_image": ["6", 2]}},
+            "8": {
+                "class_type": "Trellis2TextureGuideReencode",
+                "inputs": {"positive": ["6", 0], "samples": ["7", 0]},
+            },
+            "9": {"class_type": "VaeDecodeTextureTrellis", "inputs": {"samples": ["8", 0]}},
+            "10": {"class_type": "BakeTextureFromVoxel", "inputs": {"voxel_colors": ["9", 0]}},
+        }
+        head = {key: {**node, "inputs": dict(node["inputs"])} for key, node in graph.items()}
+        mh.use_camera(graph, {mh.CAMERA: {"keep": "run"}})
+        self.assertEqual(graph["10"]["inputs"]["voxel_colors"], ["rf:paint", 0])
+        given = graph["rf:paint"]["inputs"]
+        self.assertEqual(given["voxel"], ["9", 0])
+        seeds = {graph["7"]["inputs"]["seed"]}
+        for name in ("second", "third"):
+            decode = graph[given[name][0]]
+            sampler = graph[decode["inputs"]["samples"][0]]  # Without the long encoding.
+            self.assertEqual(sampler["class_type"], "KSampler")
+            seeds.add(sampler["inputs"]["seed"])
+        self.assertEqual(len(seeds), 3)
+        mh.use_camera(head, {mh.CAMERA: {"fov": 11.5}})
+        self.assertNotIn("rf:paint", head)
+
+        places = torch.tensor([[0, 1, 2, 3], [0, 4, 5, 6], [0, 7, 7, 7]])
+        for shown in ([0, 1, 2, 3], [0, 1, 4, 2]):  # As it was, and before it stood upright.
+            paints = []
+            for stain in ((0.9, 0.7, 0.6), (0.1, 0.05, 0.0), (0.88, 0.7, 0.62)):
+                colours = torch.tensor([[*stain, 0, 1, 1]] * 3)
+                paints.append(SimpleNamespace(data=places, voxel_colors=colours, resolution=8))
+            stained = [paints[1], paints[0], paints[2]]
+            positive = [[None, {"trellis2_texture_guide_voxels": ([torch.tensor([shown])], [])}]]
+            (result,) = mesh_nodes.RFSteadyPaint().agree(*stained, positive)
+            agreed = result.voxel_colors[:, :3]
+            self.assertLess(float((agreed[1:] - torch.tensor([0.89, 0.7, 0.61])).abs().max()), 0.03)
+            np.testing.assert_allclose(agreed[0], (0.1, 0.05, 0.0), atol=1e-6)  # The picture's.
+            np.testing.assert_allclose(stained[0].voxel_colors[1, :3], (0.1, 0.05, 0.0), atol=1e-6)
 
     def test_the_head_gets_the_bodys_camera(self):
         graph = self.graph()
@@ -211,7 +254,7 @@ class JoinTests(unittest.TestCase):
         away = np.linalg.norm(head.positions - self.middle, axis=1)
         np.testing.assert_allclose(away, self.radius, atol=0.004)
 
-    def test_the_hidden_side_below_the_cut_takes_the_heads_place_and_colour(self):
+    def test_long_hair_behind_meets_at_the_cut(self):
         def cylinder(radius, low, high, colour):
             turn, height = np.meshgrid(
                 np.linspace(0, 2 * np.pi, 400, endpoint=False), np.linspace(low, high, 60)
@@ -229,19 +272,53 @@ class JoinTests(unittest.TestCase):
             made.places = made.places.astype(np.float32)
             return made
 
-        trunk = cylinder(0.12, -0.2, 0.1, (180, 150, 140))
-        top = cylinder(0.10, 0.1, 0.3, (150, 130, 100))
-        before = trunk.points.copy()
+        trunk = cylinder(0.12, -0.2, 0.2, (180, 150, 140))
+        top = cylinder(0.10, 0.07, 0.3, (150, 130, 100))
+        trunk_before, before = trunk.points.copy(), top.points.copy()
         cut_at = float(self.body.pixels(np.array([[0.0, 0.1, 0.0]]))[1][0])
-        self.assertTrue(mh.match_behind(trunk, top, self.body, self.head, cut_at, 0.0))
-        behind = (before[:, 2] < -0.11) & (before[:, 1] > 0.09)
-        reach = np.hypot(trunk.points[behind][:, 0], trunk.points[behind][:, 2])
-        np.testing.assert_allclose(reach, 0.10, atol=0.006)
-        front = before[:, 2] >= 0
-        np.testing.assert_array_equal(trunk.points[front], before[front])
+        mh.meet_behind(trunk, top, self.body, self.head, cut_at, 0.0)
+
+        # The head's surface comes to the body's, which stays; only behind, only near the cut.
+        np.testing.assert_array_equal(trunk.points, trunk_before)
+        reach = np.hypot(top.points[:, 0], top.points[:, 2])
+        behind = before[:, 2] < -0.095
+        at_cut = np.abs(before[:, 1] - 0.1) < 0.004
+        np.testing.assert_allclose(reach[behind & at_cut], 0.12, atol=0.002)
+        np.testing.assert_allclose(reach[before[:, 1] > 0.18], 0.10, atol=0.001)
+        front = before[:, 2] > 0.05
+        np.testing.assert_array_equal(top.points[front], before[front])
+        # The body's colour comes to the head's at the cut and stays its own far below.
         _texture, colours = mh._colours(trunk)
-        np.testing.assert_allclose(colours[behind].mean(0), (150, 130, 100), atol=6)
-        np.testing.assert_allclose(colours[before[:, 1] < -0.19].mean(0), (180, 150, 140), atol=2)
+        near = (trunk_before[:, 2] < -0.11) & (np.abs(trunk_before[:, 1] - 0.095) < 0.005)
+        np.testing.assert_allclose(colours[near].mean(0), (150, 130, 100), atol=6)
+        low = trunk_before[:, 1] < -0.19
+        np.testing.assert_allclose(colours[low].mean(0), (180, 150, 140), atol=2)
+        _texture, colours = mh._colours(top)
+        np.testing.assert_allclose(colours[behind & at_cut].mean(0), (150, 130, 100), atol=6)
+
+    def test_a_cut_goes_through_the_triangles(self):
+        points, faces = ball(np.zeros(3), 1.0, 20)
+        whole = part(points, faces)
+        values = whole.points[:, 1] - 0.123
+
+        def area(one):
+            a, b, c = (one.points[one.faces[:, k]] for k in range(3))
+            return np.linalg.norm(np.cross(b - a, c - a), axis=1).sum() / 2
+
+        cut, values = mesh_seam.split(whole, values)
+        corners = values[cut.faces]
+        self.assertFalse(((corners > 1e-6).any(1) & (corners < -1e-6).any(1)).any())
+        self.assertAlmostEqual(area(cut), area(whole), places=4)
+        added = cut.points[len(points) :]
+        np.testing.assert_allclose(added[:, 1], 0.123, atol=1e-5)
+        self.assertEqual(len(cut.places), len(cut.points))
+        same, _values = mesh_seam.split(whole, np.ones(len(points), np.float32))
+        self.assertIs(same, whole)
+
+    def test_a_line_of_the_picture_is_a_plane_in_space(self):
+        points = np.random.default_rng(1).uniform(-0.4, 0.4, (500, 3))
+        _x, y = self.body.pixels(points)
+        np.testing.assert_array_equal(mh.below(points, self.body, 440.0) > 0, y > 440.0)
 
     def test_a_body_without_a_head_there_is_an_error(self):
         self.write_head(self.fine)
