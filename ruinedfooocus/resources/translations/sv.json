@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "Ritar om en figur som en 3D-samlarfigur, med samma ansikte, kläder och pose.",
   "desktop.optional_where_it_stands": "Valfritt: var den står, till exempel: på en skogsstig på hösten, varmt ljus",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "Turboläget behåller ofta den vanliga klädseln. Stäng av det för att klä figuren själv.",
-  "desktop.no_image_model_yet_good_start": "Ingen bildmodell ännu. Var och en av dessa är en bra början för din dator:"
+  "desktop.no_image_model_yet_good_start": "Ingen bildmodell ännu. Var och en av dessa är en bra början för din dator:",
+  "desktop.page_and_licence": "Sida och licens",
+  "desktop.all_models": "Alla modeller",
+  "desktop.graphics_memory_it_needs_about": "Grafikminne som behövs: cirka {size}."
 }

@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "Redessine un personnage en figurine 3D de collection, avec le même visage, les mêmes vêtements et la même pose.",
   "desktop.optional_where_it_stands": "Facultatif : où elle se trouve, par exemple : sur un chemin forestier en automne, lumière chaude",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "Le mode turbo garde souvent la tenue habituelle. Désactivez-le pour habiller vous-même le personnage.",
-  "desktop.no_image_model_yet_good_start": "Aucun modèle d'image pour l'instant. Chacun de ceux-ci convient bien pour débuter sur votre PC :"
+  "desktop.no_image_model_yet_good_start": "Aucun modèle d'image pour l'instant. Chacun de ceux-ci convient bien pour débuter sur votre PC :",
+  "desktop.page_and_licence": "Page et licence",
+  "desktop.all_models": "Tous les modèles",
+  "desktop.graphics_memory_it_needs_about": "Mémoire graphique nécessaire : environ {size}."
 }

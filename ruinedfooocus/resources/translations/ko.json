@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "캐릭터를 얼굴, 옷, 자세는 그대로 두고 수집용 3D 피규어로 다시 그립니다.",
   "desktop.optional_where_it_stands": "선택 사항: 서 있는 곳. 예: 가을 숲길, 따뜻한 빛",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "터보 모드에서는 원래 의상이 남는 경우가 많습니다. 직접 옷을 정하려면 끄세요.",
-  "desktop.no_image_model_yet_good_start": "아직 이미지 모델이 없습니다. 아래 모델은 모두 이 PC에서 시작하기 좋습니다:"
+  "desktop.no_image_model_yet_good_start": "아직 이미지 모델이 없습니다. 아래 모델은 모두 이 PC에서 시작하기 좋습니다:",
+  "desktop.page_and_licence": "페이지 및 라이선스",
+  "desktop.all_models": "모든 모델",
+  "desktop.graphics_memory_it_needs_about": "필요한 그래픽 메모리: 약 {size}."
 }

@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "Tekent een personage opnieuw als 3D-verzamelfiguur, met hetzelfde gezicht, dezelfde kleding en houding.",
   "desktop.optional_where_it_stands": "Optioneel: waar het staat, bijvoorbeeld: op een bospad in de herfst, warm licht",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "De turbomodus behoudt vaak de gewone outfit. Zet hem uit om het personage zelf aan te kleden.",
-  "desktop.no_image_model_yet_good_start": "Nog geen afbeeldingsmodel. Elk van deze is een goed begin voor je pc:"
+  "desktop.no_image_model_yet_good_start": "Nog geen afbeeldingsmodel. Elk van deze is een goed begin voor je pc:",
+  "desktop.page_and_licence": "Pagina en licentie",
+  "desktop.all_models": "Alle modellen",
+  "desktop.graphics_memory_it_needs_about": "Benodigd grafisch geheugen: ongeveer {size}."
 }

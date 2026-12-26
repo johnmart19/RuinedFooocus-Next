@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "Draws a character again as a collectible 3D figure, with the same face, clothes and pose.",
   "desktop.optional_where_it_stands": "Optional: where it stands, for example: on a forest path in autumn, warm light",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "Turbo mode often keeps the usual outfit. Turn it off to dress the character yourself.",
-  "desktop.no_image_model_yet_good_start": "No image model yet. Each of these is a good start for your PC:"
+  "desktop.no_image_model_yet_good_start": "No image model yet. Each of these is a good start for your PC:",
+  "desktop.page_and_licence": "Page and licence",
+  "desktop.all_models": "All models",
+  "desktop.graphics_memory_it_needs_about": "Graphics memory it needs: about {size}."
 }

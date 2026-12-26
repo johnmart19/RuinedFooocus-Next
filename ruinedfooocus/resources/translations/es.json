@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "Vuelve a dibujar un personaje como figura 3D de colección, con la misma cara, ropa y pose.",
   "desktop.optional_where_it_stands": "Opcional: dónde está, por ejemplo: en un sendero del bosque en otoño, luz cálida",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "El modo turbo suele conservar el atuendo habitual. Desactívalo para vestir tú al personaje.",
-  "desktop.no_image_model_yet_good_start": "Aún no hay modelo de imagen. Cualquiera de estos es un buen comienzo para tu PC:"
+  "desktop.no_image_model_yet_good_start": "Aún no hay modelo de imagen. Cualquiera de estos es un buen comienzo para tu PC:",
+  "desktop.page_and_licence": "Página y licencia",
+  "desktop.all_models": "Todos los modelos",
+  "desktop.graphics_memory_it_needs_about": "Memoria gráfica necesaria: unos {size}."
 }

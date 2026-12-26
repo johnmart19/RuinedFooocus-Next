@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "Bir karakteri aynı yüz, giysi ve duruşla koleksiyonluk 3B figür olarak yeniden çizer.",
   "desktop.optional_where_it_stands": "İsteğe bağlı: nerede durduğu, örneğin: sonbaharda bir orman yolunda, sıcak ışık",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "Turbo modu genellikle her zamanki kıyafeti korur. Karakteri kendiniz giydirmek için kapatın.",
-  "desktop.no_image_model_yet_good_start": "Henüz görsel modeli yok. Bunların her biri bilgisayarınız için iyi bir başlangıçtır:"
+  "desktop.no_image_model_yet_good_start": "Henüz görsel modeli yok. Bunların her biri bilgisayarınız için iyi bir başlangıçtır:",
+  "desktop.page_and_licence": "Sayfa ve lisans",
+  "desktop.all_models": "Tüm modeller",
+  "desktop.graphics_memory_it_needs_about": "Gereken grafik belleği: yaklaşık {size}."
 }

@@ -25,7 +25,9 @@ interface Starter {
   /** The files that are not on this PC yet. */
   files: Array<{ name: string; bytes: number }>;
   bytes: number;
-  /** Whether the graphics card holds the model; null: unknown. */
+  /** The graphics memory a picture needs, estimated. */
+  vram_bytes?: number | null;
+  /** Whether the graphics card has that much; null: unknown. */
   fits: boolean | null;
   license: string;
   license_url: string;

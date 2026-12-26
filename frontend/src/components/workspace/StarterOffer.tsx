@@ -69,6 +69,13 @@ export function StarterOffer({
             {starters.free_disk !== null &&
               ` ${t("Free on this disk: {size}.", { size: gigabytes(starters.free_disk) })}`}
           </p>
+          {starter.vram_bytes != null && (
+            <p>
+              {t("Graphics memory it needs: about {size}.", {
+                size: gigabytes(starter.vram_bytes),
+              })}
+            </p>
+          )}
           {starter.fits === false && (
             <p className="text-[var(--rf-text-muted)]">
               {t("It is larger than your graphics card's memory: it works, but slowly.")}

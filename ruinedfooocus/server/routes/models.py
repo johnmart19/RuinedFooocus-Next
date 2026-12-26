@@ -1318,17 +1318,29 @@ def list_starters():
 
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.image_editing.edit_tasks import GB, STARTERS
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue, model_tasks
 
     card, items = _gpu_vram_bytes(), {}
     for purpose in STARTERS:
         starter, missing = _starter(purpose)
         model = next(iter(starter["files"]))
+        folders = {
+            item["name"]: item["folder"]
+            for item in catalogue.required_files(starter["template"]) or []
+        }
+        need = model_tasks.vram_estimate(
+            [
+                {"folder": folders.get(name), "bytes": int(size * GB)}
+                for name, size in starter["files"].items()
+            ]
+        )
         items[purpose] = {
             "name": starter["name"],
             "model": model,
             "files": [{"name": item["name"], "bytes": item["bytes"]} for item in missing],
             "bytes": sum(item["bytes"] for item in missing),
-            "fits": None if not card else starter["files"][model] * GB <= card * 0.95,
+            "vram_bytes": need,
+            "fits": None if not card else need <= card * 0.95,
             "license": starter["license"],
             "license_url": starter["license_url"],
         }

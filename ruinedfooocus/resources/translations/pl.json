@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "Rysuje postać na nowo jako kolekcjonerską figurkę 3D, z tą samą twarzą, ubraniem i pozą.",
   "desktop.optional_where_it_stands": "Opcjonalnie: gdzie stoi, na przykład: na leśnej ścieżce jesienią, ciepłe światło",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "Tryb turbo często zachowuje zwykły strój. Wyłącz go, aby samodzielnie ubrać postać.",
-  "desktop.no_image_model_yet_good_start": "Nie ma jeszcze modelu obrazów. Każdy z tych to dobry początek dla tego komputera:"
+  "desktop.no_image_model_yet_good_start": "Nie ma jeszcze modelu obrazów. Każdy z tych to dobry początek dla tego komputera:",
+  "desktop.page_and_licence": "Strona i licencja",
+  "desktop.all_models": "Wszystkie modele",
+  "desktop.graphics_memory_it_needs_about": "Potrzebna pamięć graficzna: około {size}."
 }

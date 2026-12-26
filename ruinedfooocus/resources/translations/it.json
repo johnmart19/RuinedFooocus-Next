@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "Ridisegna un personaggio come statuina 3D da collezione, con lo stesso viso, gli stessi vestiti e la stessa posa.",
   "desktop.optional_where_it_stands": "Facoltativo: dove si trova, ad esempio: su un sentiero nel bosco in autunno, luce calda",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "La modalità turbo mantiene spesso l'abito abituale. Disattivala per vestire tu il personaggio.",
-  "desktop.no_image_model_yet_good_start": "Ancora nessun modello di immagini. Ognuno di questi è un buon inizio per il tuo PC:"
+  "desktop.no_image_model_yet_good_start": "Ancora nessun modello di immagini. Ognuno di questi è un buon inizio per il tuo PC:",
+  "desktop.page_and_licence": "Pagina e licenza",
+  "desktop.all_models": "Tutti i modelli",
+  "desktop.graphics_memory_it_needs_about": "Memoria grafica necessaria: circa {size}."
 }

@@ -1,3 +1,4 @@
+import { ModelChoices } from "@/components/workspace/ModelChoices";
 import {
   ArrowRight,
   Box,
@@ -116,24 +117,29 @@ export function StageStart({
               ? t("No speech models installed")
               : t("No music models installed");
     return (
-      <EmptyState icon={icon} title={title}>
-        {!isGuest && (
-          <button
-            type="button"
-            onClick={() =>
-              openModels(
-                workspace,
-                true,
-                workspace === "audio" && caps.audioEngine === "audiocpp" ? "AudioCpp" : undefined,
-              )
-            }
-            className="rf-btn-primary inline-flex min-h-10 cursor-pointer items-center gap-2 px-4 text-sm"
-          >
-            <Download className="h-4 w-4" />
-            {t("Find a model")}
-          </button>
+      <div className="m-auto w-full space-y-2 py-4">
+        <EmptyState icon={icon} title={title}>
+          {!isGuest && (
+            <button
+              type="button"
+              onClick={() =>
+                openModels(
+                  workspace,
+                  true,
+                  workspace === "audio" && caps.audioEngine === "audiocpp" ? "AudioCpp" : undefined,
+                )
+              }
+              className="rf-btn-primary inline-flex min-h-10 cursor-pointer items-center gap-2 px-4 text-sm"
+            >
+              <Download className="h-4 w-4" />
+              {t("All models")}
+            </button>
+          )}
+        </EmptyState>
+        {!isGuest && !(workspace === "audio" && caps.audioEngine === "audiocpp") && (
+          <ModelChoices media={workspace} />
         )}
-      </EmptyState>
+      </div>
     );
   }
 

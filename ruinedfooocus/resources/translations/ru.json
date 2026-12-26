@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "Перерисовывает персонажа как коллекционную 3D-фигурку с тем же лицом, одеждой и позой.",
   "desktop.optional_where_it_stands": "Необязательно: где она стоит, например: на лесной тропе осенью, тёплый свет",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "В турборежиме часто остаётся обычный наряд. Отключите его, чтобы одеть персонажа по-своему.",
-  "desktop.no_image_model_yet_good_start": "Модели для изображений пока нет. Любая из этих хорошо подойдёт для начала на вашем ПК:"
+  "desktop.no_image_model_yet_good_start": "Модели для изображений пока нет. Любая из этих хорошо подойдёт для начала на вашем ПК:",
+  "desktop.page_and_licence": "Страница и лицензия",
+  "desktop.all_models": "Все модели",
+  "desktop.graphics_memory_it_needs_about": "Нужно видеопамяти: около {size}."
 }

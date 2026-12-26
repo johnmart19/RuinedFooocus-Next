@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "キャラクターを、顔、服、ポーズはそのままに、立体のコレクションフィギュアとして描き直します。",
   "desktop.optional_where_it_stands": "任意：立っている場所。例：秋の森の小道、暖かい光",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "ターボモードではいつもの服が残ることがよくあります。自分で服を決めるにはオフにしてください。",
-  "desktop.no_image_model_yet_good_start": "画像モデルがまだありません。次のどれも、このPCで始めるのに適しています："
+  "desktop.no_image_model_yet_good_start": "画像モデルがまだありません。次のどれも、このPCで始めるのに適しています：",
+  "desktop.page_and_licence": "ページとライセンス",
+  "desktop.all_models": "すべてのモデル",
+  "desktop.graphics_memory_it_needs_about": "必要なグラフィックメモリ：約 {size}。"
 }

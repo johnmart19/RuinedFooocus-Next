@@ -3769,5 +3769,8 @@
   "desktop.draws_a_character_again_as_a_collectible": "將角色重新繪製成收藏級 3D 公仔，臉部、服裝和姿勢保持不變。",
   "desktop.optional_where_it_stands": "選填：所在的地方，例如：秋天的林間小路，溫暖的光線",
   "desktop.turbo_mode_often_keeps_the_usual_outfit": "加速模式常會保留角色原本的服裝。若要自行搭配服裝，請將其關閉。",
-  "desktop.no_image_model_yet_good_start": "還沒有圖像模型。以下任何一個都適合在您的電腦上入門："
+  "desktop.no_image_model_yet_good_start": "還沒有圖像模型。以下任何一個都適合在您的電腦上入門：",
+  "desktop.page_and_licence": "頁面與授權",
+  "desktop.all_models": "所有模型",
+  "desktop.graphics_memory_it_needs_about": "所需顯示記憶體：約 {size}。"
 }
