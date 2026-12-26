@@ -58,6 +58,10 @@ goto run
 set "RF_PYTHON=%VIRTUAL_ENV%\Scripts\python.exe"
 goto run
 
+rem ..............
+rem 22.12.2026's script goes on at this very byte after updating itself.
+exit /b %errorlevel%
+
 :portable_python
 set "RF_PYTHON=%~dp0python\python.exe"
 rem The bundled Python's Scripts folder is intentionally not on PATH. pip stores this
@@ -69,10 +73,8 @@ goto run
 set "RF_PYTHON=%~dp0venv\Scripts\python.exe"
 
 :run
-"%RF_PYTHON%" -u entry_with_update.py %*
-set "RF_EXIT=%errorlevel%"
-if "%RF_EXIT%"=="0" exit /b 0
-goto failed
+rem An update may replace this file while Python runs, so cmd reads all of this line first.
+"%RF_PYTHON%" -u entry_with_update.py %* && exit /b 0 || call set "RF_EXIT=%%errorlevel%%" & goto failed
 
 :environment_failed
 echo Could not create venv. Check your Python installation and folder permissions.
