@@ -30,6 +30,7 @@ import {
   uploadMedia,
 } from "@/api/client";
 import type { AssistantItem, ChatModelItem, GalleryItem, GenerationJob } from "@/api/types";
+import { steadily } from "@/lib/steadily";
 import { ask } from "@/lib/ask";
 import { RfSelect } from "@/components/RfSelect";
 import { AssistantEditor } from "@/components/chat/AssistantEditor";
@@ -697,6 +698,7 @@ export const ChatPage: React.FC = () => {
     setMessages([...historyForApi, { role: "assistant", content: "" }]);
     setStreaming(true);
     useAppStore.setState({ chatReplying: true });
+    let shown = steadily(() => {});
 
     try {
       const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/completions`, {
@@ -747,6 +749,16 @@ export const ChatPage: React.FC = () => {
       let latestUsage: ContextUsage | null = null;
       let cutOff = false;
       let answering = false;
+      shown = steadily(() => {
+        const reply: ChatMsg = {
+          role: "assistant",
+          content: accumulated,
+          reasoning: accumulatedReasoning || undefined,
+          sources,
+          promptProposal,
+        };
+        setMessages((prev) => [...prev.slice(0, -1), reply]);
+      });
 
       while (true) {
         const { done, value } = await reader.read();
@@ -796,17 +808,7 @@ export const ChatPage: React.FC = () => {
               answering = true;
               void refreshModels();
             }
-            setMessages((prev) => {
-              const copy = [...prev];
-              copy[copy.length - 1] = {
-                role: "assistant",
-                content: accumulated,
-                reasoning: accumulatedReasoning || undefined,
-                sources,
-                promptProposal,
-              };
-              return copy;
-            });
+            shown.soon();
           } catch (e) {
             if (e instanceof Error && e.message !== "Unexpected end of JSON input") {
               throw e;
@@ -814,6 +816,7 @@ export const ChatPage: React.FC = () => {
           }
         }
       }
+      shown.now();
       if (cutOff) {
         // Say why it stops mid-sentence or (a reasoning model) before its answer: the
         // context has no room left, or Max tokens ended it.
@@ -859,6 +862,7 @@ export const ChatPage: React.FC = () => {
       }
       return accumulated;
     } catch (err) {
+      shown.now(); // What arrived before it broke stays.
       const reason =
         err instanceof TypeError
           ? // The browser's own words for a lost connection ("Failed to fetch") help nobody.
