@@ -25,6 +25,12 @@ CLOTHES = (
     "jewelry ornament armband armlet bracelet sash pouch boots shoes heels sandals footwear socks thighhighs pantyhose stockings "
     "kneehighs garter frills lace print"
 ).split()
+# What a look is called by: the large pieces.
+GARMENTS = set(
+    "shirt blouse jacket coat cape cloak robe vest sweater hoodie cardigan top corset bodysuit "
+    "skirt dress pants shorts jeans leggings apron uniform serafuku kimono hanfu yukata armor "
+    "armour bikini swimsuit".split()
+)
 # Small things people know a character by. They stay when the clothes change.
 KEPT = set(
     "hairband headband hairclip hairclips hairpin earring earrings glasses eyepatch blindfold "
@@ -315,6 +321,15 @@ def presets(groups, blocks, text=""):
             tags = [*first, *(tag for tag in tags if tag not in first)]
         if not any(_alike(tags, known["tags"]) for known in found):
             found.append({"label": _look_name(tags, heading, text), "tags": tags})
+    if len(found) > 1:
+        # A bare trigger ("r1dr2s", "1girl") says nothing: the clothes only this look has.
+        worn_in = Counter(tag for item in found for tag in set(item["tags"]))
+        for item in found:
+            worn = [t for t in item["tags"] if _noun(t) in CLOTHES and worn_in[t] < len(found)]
+            # What no other look has first, a dress before a hairclip.
+            worn.sort(key=lambda tag: (worn_in[tag] > 1, _noun(tag) not in GARMENTS))
+            if item["label"] == item["tags"][0][:60] and worn:
+                item["label"] = ", ".join(worn[:3])[:60]
     names = Counter(item["label"] for item in found)
     seen = Counter()
     result = []

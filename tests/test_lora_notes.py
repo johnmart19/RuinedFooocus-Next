@@ -199,6 +199,17 @@ class PresetTests(unittest.TestCase):
         separate = ["x4m, pink hair, horns", "grey shirt, black jacket, white gloves"]
         self.assertTrue(lora_notes.presets(separate, [])[0]["words"].startswith("x4m, pink hair"))
 
+    def test_looks_named_only_by_a_trigger_are_told_by_their_clothes(self):
+        groups = [
+            "1girl, blue eyes, red ribbon, black jacket, brown cardigan, plaid skirt",
+            "1girl, blue eyes, red ribbon, white shirt, plaid skirt, black boots",
+        ]
+        self.assertEqual(
+            [item["label"] for item in lora_notes.presets(groups, [])],
+            ["black jacket, brown cardigan", "white shirt, black boots"],
+        )
+        self.assertEqual(lora_notes.presets(groups[:1], [])[0]["label"], "1girl")
+
     def test_an_edited_preset_stays_as_edited(self):
         group = "1ab, white hair, red eyes, red scarf, black dress, black gloves"
         edited = group.replace("red scarf, ", "")

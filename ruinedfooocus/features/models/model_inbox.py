@@ -676,8 +676,9 @@ class InboxSorter:
                         parts = [(part, target.parent / part.name) for part in others]
                         # The first part last: _move_group checks it against ``stamp``.
                         files = [*parts, *sidecars, *exact_sidecars, (path, target)]
-                        if any(os.path.lexists(destination) for _, destination in files):
-                            raise FileExistsError("a destination model or sidecar already exists")
+                        there = next((to for _, to in files if os.path.lexists(to)), None)
+                        if there is not None:
+                            raise FileExistsError(f"{there} already exists")
                         target.parent.mkdir(parents=True, exist_ok=True)
                         _move_group(files, stamp)
                         for part, part_target in parts:
