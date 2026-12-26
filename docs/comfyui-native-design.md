@@ -376,8 +376,9 @@ The Editor's 3D mesh tools (`features/image_processing/mesh_tools.py` lists them
 - **Around a 3D generation from one picture** (`features/generation/mesh_picture.py`, options
   `rf.mesh_prepare`, `rf.mesh_sides` and `rf.mesh_colours`): the template's own background remover cuts out the
   figure; `ink_share` tells a drawing from a render or photo by the dark contour along the
-  figure's light edges (drawings from 0.88, renders to 0.48), limit `INK`; FLUX.2 Klein redraws a drawing as a figurine and `in_colours_of` gives it the drawing's
-  colours on an even square ground. With `rf.mesh_sides` on (the default only for the multi-view template: measured on two
+  figure's light edges (drawings from 0.93, renders to 0.73), limit `INK`; FLUX.2 Klein redraws a drawing as a figurine and `in_colours_of` gives it the drawing's
+  colours on an even square ground. The figurine only gives the shape; the paint is the drawing
+  itself (`as_drawn`), so the face stays the character's own. With `rf.mesh_sides` on (the default only for the multi-view template: measured on two
   figures, one picture came as close to the real model as four real views, and drawn sides tore
   arms and coats), or when the picture itself shows the back, `other_sides` lets Klein draw the
   missing sides of a character; when `_wrong_sides` finds nothing wrong, the job runs the multi-view workflow

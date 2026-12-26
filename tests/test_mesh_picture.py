@@ -40,6 +40,21 @@ class PictureTests(unittest.TestCase):
         for y in range(100, 510, 18):  # Dark details of a render, without a contour.
             ImageDraw.Draw(straps).line((140, y, 260, y), fill=(20, 20, 30), width=3)
         self.assertLess(mp.ink_share(straps, figure), mp.INK)
+        portrait, figure = drawing()  # The picture's border cuts the figure off.
+        half = portrait.crop((0, 0, 400, 220)), figure[:220]
+        self.assertGreater(mp.ink_share(*half), 0.95)
+
+    def test_the_drawing_lies_where_its_figurine_does(self):
+        source, figure = drawing()
+        crop, _inside = mp.cropped(source, figure)
+        drawn, figurine = mp.as_drawn(source, figure), mp.in_colours_of(source, crop, figure)
+        self.assertEqual(drawn.mode, "RGBA")
+        lines = np.asarray(drawn.convert("L"))[:, drawn.width // 2]
+        self.assertLess(lines.min(), 60)  # Its ink is on the paint.
+        if figurine.size == drawn.size:
+            np.testing.assert_array_equal(
+                np.asarray(drawn.getchannel("A")).any(), np.asarray(figurine.getchannel("A")).any()
+            )
 
     def test_the_figure_fills_the_picture_an_edit_model_gets(self):
         picture, figure = mp.cropped(*drawing())
@@ -143,7 +158,9 @@ class AroundTests(unittest.TestCase):
         prepared = Image.new("RGBA", (64, 64), (9, 9, 9, 255))
         results, _edit, paint = self.run_job(prepared, self.painted)
         self.assertIs(self.given[0], prepared)
-        self.assertIs(paint.call_args.args[1], prepared)
+        # The paint is the drawing itself: a figurine's soft face is someone else's.
+        paint_with = np.asarray(paint.call_args.args[1].convert("L"))
+        self.assertLess(paint_with[:, paint_with.shape[1] // 2].min(), 60)
         self.assertEqual(results[0].path, self.painted)
         self.assertFalse(self.model.exists())
 

@@ -60,7 +60,9 @@ EDITORS = ("Flux2",)
 PROMPT = (
     "Turn this drawing into a high-quality 3D render of the same character as an anime PVC "
     "figurine. Keep the same face, eyes, hairstyle, clothes, accessories, colours, pose, "
-    "proportions and framing. Smooth clean surfaces with soft shading and real depth, no black "
+    "proportions and framing. Keep the exact outline of the face, cheeks and chin, the exact "
+    "shape, size and place of the eyes, eyelids and brows, and every strand of hair: do not "
+    "make the face rounder, younger or cuter. Smooth clean surfaces with soft shading and real depth, no black "
     "outlines, no ink lines, no drawn wrinkles. Full figure, plain light grey background, soft "
     "even studio light."
 )
@@ -95,9 +97,10 @@ OTHER_SIDE = (
     "light grey background."
 )
 PIXELS, LONGEST = 1_600_000, 2048
-# Share of the light edge with a dark contour: ink drawings from 0.88, renders to 0.48,
-# painted pictures between 0.5 and 0.65 (measured on 9 drawings and 37 renders).
-INK = 0.7
+# Share of the light edge with a dark contour: ink drawings from 0.93, renders to 0.73,
+# painted pictures to 0.8 (measured on 11 pictures and 37 renders).
+INK = 0.85
+LINE_SIZES = (1024, 640, 400)  # Longest side: a close-up has thicker lines.
 
 
 def ink_lines(image):
@@ -116,8 +119,24 @@ def ink_share(image, figure):
     little: straps and seams of a render count as many as the ink of a drawing."""
     import cv2
 
-    picture, inside = cropped(image, figure)
-    scale = 1024 / max(picture.size)
+    from ruinedfooocus.features.generation.mesh_paint import bounds
+
+    # Only within the picture: where its border cuts the figure off, there is no contour.
+    left, top, right, bottom = bounds(figure)
+    space = round(max(right - left, bottom - top) * 0.1)
+    box = (
+        max(0, left - space),
+        max(0, top - space),
+        min(image.width, right + space),
+        min(image.height, bottom + space),
+    )
+    picture, inside = image.convert("RGB").crop(box), figure[box[1] : box[3], box[0] : box[2]]
+    return max(_contour(cv2, picture, inside, longest) for longest in LINE_SIZES)
+
+
+def _contour(cv2, picture, inside, longest):
+    """The share at one size: a line has to be thinner than the rim that is looked at."""
+    scale = longest / max(picture.size)
     size = [max(1, round(side * scale)) for side in picture.size]
     light = cv2.cvtColor(np.asarray(picture.resize(size)), cv2.COLOR_RGB2LAB)[..., 0]
     depth = cv2.distanceTransform(
@@ -130,7 +149,7 @@ def ink_share(image, figure):
     skin = ((depth > 5) & (depth <= 10)).astype(np.float32)
     level = cv2.blur(skin * light, (13, 13)) / np.maximum(cv2.blur(skin, (13, 13)), 1e-3)
     edge = (depth > 0) & (depth <= 1.5) & (level > 90)  # On dark clothes ink does not show.
-    return float((level - darkest > 45)[edge].mean()) if edge.sum() > 100 else 0.0
+    return float((level - darkest > 45)[edge].mean()) if edge.sum() > 60 else 0.0
 
 
 def cropped(image, figure, margin=0.1):
@@ -247,7 +266,6 @@ def in_colours_of(drawing, render, figure):
     """``render`` with the drawing's colours, its own shading kept, on an even square
     ground (transparent, for who asks). Both show the same pose, pixel on pixel."""
     import cv2
-    from PIL import Image
     from scipy import ndimage
 
     from ruinedfooocus.features.generation.mesh_paint import beyond_edge
@@ -286,14 +304,29 @@ def in_colours_of(drawing, render, figure):
     result = cv2.cvtColor(result * (1 - kept) + wanted * kept, cv2.COLOR_LAB2RGB)
     # Anything else around the figure becomes floating blocks, and Pixal3D reads the
     # camera's angle from the picture's width: a narrow one gave a wrong angle.
+    return _on_ground(result, figure)
+
+
+def _on_ground(colours, figure):
+    """A figure's colours (0 to 1) on the even square ground, transparent around it."""
+    import cv2
+    from PIL import Image
+
     soft = cv2.GaussianBlur(figure.astype(np.float32), (0, 0), 1)[..., None]
-    result = result.clip(0, 1) * soft + GROUND / 255 * (1 - soft)
-    side = max(render.size)
+    result = colours.clip(0, 1) * soft + GROUND / 255 * (1 - soft)
+    side = max(figure.shape)
     square = Image.new("RGBA", (side, side), (GROUND, GROUND, GROUND, 0))
     picture = Image.fromarray((result * 255 + 0.5).astype(np.uint8))
     picture.putalpha(Image.fromarray(figure.astype(np.uint8) * 255))
     square.paste(picture, ((side - picture.width) // 2, (side - picture.height) // 2))
     return square
+
+
+def as_drawn(drawing, figure):
+    """The drawing itself, placed like its figurine: the paint for the finished model. The
+    figurine gives the shape; painted on, its soft face and shiny hair were someone else's."""
+    drawing, figure = cropped(drawing, figure)
+    return _on_ground(np.asarray(drawing.convert("RGB")).astype(np.float32) / 255, figure)
 
 
 def editor():
@@ -754,9 +787,11 @@ def around(template, gen_data, callback, make):
             return None
 
     views, sides, back = None, {}, None
+    drawn = None  # The user's drawing, when a figurine stands in for it.
 
     def ready(picture, view="front"):
         """(the picture as a figurine when it is a drawing, its figure, whether it changed)"""
+        nonlocal drawn
         figure = figure_in(picture, template, run_graph)
         lines = ink_share(picture, figure)
         print(f"[3D] Ink contour: {lines:.2f} (a drawing: from {INK})", flush=True)
@@ -767,6 +802,8 @@ def around(template, gen_data, callback, make):
         if figurine is None:
             print("[3D] The picture has ink lines; FLUX.2 Klein would prepare it.", flush=True)
             return picture, figure, False
+        if view == "front":
+            drawn = as_drawn(picture, figure)
         return figurine, np.asarray(figurine.getchannel("A")) > 127, True
 
     def prepared():
@@ -822,7 +859,8 @@ def around(template, gen_data, callback, make):
         if not colours:
             return result
         stage("Matching the picture's colours")
-        path = mesh_paint.run(result.path, picture, run_graph, figure, sides)
+        front = drawn if drawn is not None and not sides else picture
+        path = mesh_paint.run(result.path, front, run_graph, figure, sides)
         Path(result.path).unlink(missing_ok=True)
         return type(result)(path, result.kind, result.info)
 
