@@ -22,13 +22,13 @@ COLOURS = "rf.mesh_colours"
 OPTIONS = (
     {
         "name": mesh_head.HEAD,
-        "label": "Model the head separately",
+        "label": "Better face",
         "kind": "BOOLEAN",
         "default": True,
         "choices": [],
         "info": (
-            "A character's head is made as a model of its own and joined to the body: in a full "
-            "figure the face is too small to get eyes and a mouth. Takes about twice as long."
+            "Makes a character's head on its own and joins it to the body, so that the face "
+            "gets real eyes and a mouth. Takes about twice as long."
         ),
         "advanced": False,
     },
@@ -39,9 +39,8 @@ OPTIONS = (
         "default": True,
         "choices": [],
         "info": (
-            "A drawing with outlines first becomes a picture of a figurine, in the same pose "
-            "and colours: a 3D model takes the lines for wrinkles. Needs a model that "
-            "edits pictures and about a minute. Photos and renders are used as they are."
+            "Turns a drawing into a picture of a figurine first, so that its lines do not "
+            "become wrinkles. Photos stay as they are. Takes about a minute."
         ),
         "advanced": False,
     },
@@ -52,10 +51,10 @@ OPTIONS = (
         "default": AUTOMATIC,
         "choices": [AUTOMATIC],  # The installed ones are added when the page asks.
         "info": (
-            "Turns a drawing into a figurine and draws the other sides. Automatic takes one "
-            "that keeps the character best. A smaller one needs less graphics memory."
+            "The model that turns a drawing into a figurine and draws the hidden sides. "
+            "Automatic is right for most pictures."
         ),
-        "advanced": False,
+        "advanced": True,
     },
     {
         "name": SIDES,
@@ -66,9 +65,8 @@ OPTIONS = (
         "default": False,
         "choices": [],
         "info": (
-            "For a character: an edit model draws the back and the side to match your picture, "
-            "and the multi-view model builds from all of them. Otherwise the 3D model guesses "
-            "what the picture does not show. Needs Pixal3D multi-view and about a minute."
+            "Draws the back and the side of a character before it is built. Turn it on when the "
+            "back matters most. Needs Pixal3D multi-view and about a minute."
         ),
         "advanced": False,
     },

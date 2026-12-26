@@ -871,6 +871,7 @@ def media_settings(model, picked=""):
         "needs_views": takes_views(picked or fields.get("template")),
         # 3D: coloured, detailed models (Pixal3D, TRELLIS.2) before bare shapes.
         "detailed": fields.get("kind") == "3d" and _shape(fields["template"])["detailed"],
+        "about": mesh_about(picked or fields["template"]) if fields.get("kind") == "3d" else [],
     }
 
 
@@ -923,6 +924,35 @@ def safe_template_kind(template_id):
         return "image"
 
 
+def mesh_about(template_id):
+    """What a 3D workflow gives and needs, in plain words: sentences the pages translate."""
+    from ruinedfooocus.features.generation import mesh_head
+
+    try:
+        if template_kind(template_id) != "3d":
+            return []
+        classes = {node["class_type"] for node in workflow(template_id).prompt.values()}
+        views = _shape(template_id)["views"]
+    except Exception:
+        return []
+    if any("Splat" in name for name in classes):
+        about = [GIVES_DOTS]
+    elif mesh_head.applies(template_id):
+        about = [GIVES_FACE]
+    elif "BakeTextureFromVoxel" in classes:
+        about = [GIVES_PAINTED]
+    elif "VAEDecodeHunyuan3D" in classes:
+        about = [GIVES_SHAPE]
+    else:
+        return []
+    return [*about, NEEDS_VIEWS] if views else about
+
+
+GIVES_FACE = "A 3D model with colours and a real face, for games, Blender and printing."
+GIVES_PAINTED = "A 3D model with colours and fine detail, for games, Blender and printing."
+GIVES_SHAPE = "Only the shape, without colours. Good for printing."
+GIVES_DOTS = "Made of coloured dots: lifelike from all sides, but not for games or printing."
+NEEDS_VIEWS = "Needs one picture that shows several sides."
 VIEWS_KEY = "_comfy_character_views"
 MULTI_VIEW_NODES = ("Pixal3DMultiViewConditioning", "Hunyuan3Dv2ConditioningMultiView")
 
@@ -4536,9 +4566,8 @@ MESH_QUALITY_OPTION = {
     "default": "High",
     "choices": list(MESH_QUALITIES),
     "info": (
-        "High keeps fine details such as hair and buckles in a file of about 40 MB. Best is "
-        "for sculpting and printing: 3 million triangles and lossless textures, about 200 MB. "
-        "Both take 5 to 7 minutes. Values you set below are kept."
+        "Standard: small file, fewer details; High: for games and viewing, about 40 MB; "
+        "Best: for printing and sculpting, about 200 MB, and slower."
     ),
     "advanced": False,
 }

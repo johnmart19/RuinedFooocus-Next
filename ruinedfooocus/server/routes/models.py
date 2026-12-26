@@ -1148,6 +1148,7 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
             kind == "video" and edit and edit["videos"] and not edit["images"]
         )
         row["editor_kind"] = editor_kind
+        row["about"] = comfy_templates.mesh_about(template) if kind == "3d" else []
         row["small"] = _small_version(row["template"])
     unknown = [entry for entry, row in zip(entries, rows, strict=True) if row["vram_bytes"] is None]
     key = task or "*"

@@ -297,6 +297,8 @@ export interface MediaRange {
 
 export interface MediaSettings {
   kind: "video" | "audio" | "3d";
+  /** 3D: what the model gives and needs, in plain words. */
+  about?: string[];
   /** One picture that shows every side of the subject. */
   needs_views?: boolean;
   template: string;

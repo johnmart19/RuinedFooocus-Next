@@ -5,7 +5,7 @@ import { FitBadge } from "@/components/models/ModelCard";
 import { Badge } from "@/components/ui/Badge";
 import { useNeeds } from "@/components/models/useNeeds";
 import { useI18n } from "@/i18n/useI18n";
-import { betterChoice, firstChoices, type Choice } from "@/lib/modelChoices";
+import { betterChoice, describeChoice, firstChoices, type Choice } from "@/lib/modelChoices";
 import { useAppStore } from "@/stores/useAppStore";
 
 /** A page without a model: a few that make this kind of thing, those the graphics card holds
@@ -75,6 +75,7 @@ export function ModelChoices({ media, better = false }: { media: string; better?
               {t(choice.title)}
               {choice.purpose && ` (${t("Small")})`}
             </div>
+            <p className="rf-hint mt-0.5">{describeChoice(choice, t)}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--rf-text-muted)]">
               <span>{needs(choice.missing_bytes, choice.vram_bytes)}</span>
               {choice.suggested && choice.fits && <Badge tone="accent">{t("Suggested")}</Badge>}

@@ -14,7 +14,7 @@ const GROUP_TITLES: Record<string, string> = {
 
 const OPTION_LABELS: Record<string, string> = {
   "rf.mesh_quality": "3D quality",
-  "rf.mesh_head": "Model the head separately",
+  "rf.mesh_head": "Better face",
   "rf.mesh_prepare": "Prepare drawings",
   "rf.mesh_edit_model": "Model that redraws",
   "rf.mesh_sides": "Draw the other sides first",

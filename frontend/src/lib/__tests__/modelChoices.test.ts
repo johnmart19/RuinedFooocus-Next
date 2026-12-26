@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { betterChoice, firstChoices, type Choice } from "../modelChoices.ts";
+import { betterChoice, describeChoice, firstChoices, type Choice } from "../modelChoices.ts";
 
 const GB = 1024 ** 3;
 const model = (template: string, size: number | null, vram: number | null, more = {}): Choice => ({
@@ -54,6 +54,21 @@ describe("models a page without one offers", () => {
     assert.equal(betterChoice(all, null), undefined);
     const here = model("good", 11, 10, { suggested: true, installed: true });
     assert.equal(betterChoice([all[0], here], 24 * GB), undefined);
+  });
+
+  it("says in one line what a model does", () => {
+    const t = (text: string) => text;
+    const tasks = ["Text to Video", "Video", "Image to Video"];
+    assert.equal(
+      describeChoice(model("wan", 1, 2, { tasks }), t),
+      "Text to Video · Image to Video",
+    );
+    const about = ["Only the shape.", "Needs several sides."];
+    assert.equal(
+      describeChoice(model("mesh", 1, 2, { tasks, about }), t),
+      "Only the shape. Needs several sides.",
+    );
+    assert.equal(describeChoice(model("plain", 1, 2), t), "");
   });
 
   it("takes a model's smaller files where the card does not hold the full ones", () => {

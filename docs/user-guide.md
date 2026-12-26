@@ -78,19 +78,27 @@ and wallpapers: on all sides, left and right, or top and bottom. Not together wi
 
 **3D quality** (Pixal3D and similar workflows): **High** keeps fine details such as hair, eyes and buckles: 500,000 triangles, an 8K texture and a normal map that carries the finest relief, in a file of about 40 MB. **Best** is for sculpting and 3D printing: 3 million triangles and lossless PNG textures, about 200 MB. Both take 5 to 7 minutes on a 24 GB card; cards under 15 GB get a smaller shape grid. **Standard** is the workflow as published. Values you set yourself under it are kept. Generating again gives another model; the same seed gives the same one.
 
-**Which 3D model?** RF suggests **SDForcer** (10 GB) on graphics cards with 12 GB or more: it is offered first when no 3D model is installed, and below the picture field when you only have others. Once installed, the 3D page starts with it unless you choose another. On smaller cards RF offers the models that fit. For characters SDForcer is the best choice: the finest shape, the picture's own colours on the side it shows, and a head with a real face. A character takes 5 to 10 minutes on a fast card. Even light is best: RF redraws a drawing in studio light first, but the light of a photo or render is painted onto the model. **Pixal3D** also builds from several sides.
+**Which 3D model?** Take the one marked **Suggested**. RF offers it on the 3D page when your graphics card holds it, with its size and a **Download** button; everything it needs comes with it. Each model says in one line what it gives:
 
-**A 3D model from one drawing or photo** (Pixal3D, TRELLIS.2), also one that shows all sides, takes three more steps, each about a minute and all on by default:
+- **With colours and a real face** (SDForcer, 10 GB, for cards with 12 GB or more): the best choice for characters. A character takes 5 to 10 minutes on a fast card.
+- **With colours and fine detail** (Pixal3D, TRELLIS.2): also for cards with 10 GB. Pixal3D multi-view builds from a picture that shows several sides.
+- **Only the shape** (Hunyuan3D): quick, for smaller cards and 3D printing.
+- **Made of coloured dots** (TripoSplat, Idol): lifelike to look at, for the smallest cards, but not for games or printing.
 
-- **Model the head separately** (SDForcer): a 3D model sees your whole picture in 1024 pixels. In a full figure the face gets only about 100 of them, too few for eyes and a mouth. RF therefore cuts the head out, makes it as a model of its own and joins it to the body at the neck. Takes about twice as long. It is left out for a portrait and when no face looks out of the picture; when something goes wrong, you get the model with its first head. Behind, long hair changes over into the body's hair just above the neck. The paint of the sides your picture does not show is guessed three times, and RF keeps what the guesses agree on.
-- **Prepare drawings**: a 3D model takes ink outlines for wrinkles and ridges. RF recognises a picture with outlines and first turns it into a picture of a figurine, in the same pose and colours. This needs an installed model that edits by words, such as FLUX.2 Klein; without one the drawing is used as it is, and RF offers one to download. Photos and renders are never changed.
-- **Model that redraws**: which installed model turns a drawing into a figurine and draws the other sides. **Automatic** takes one that keeps the character best (FLUX.2 Klein, then Qwen Image Edit). A smaller one needs less graphics memory.
-- **Draw the other sides first** (off at the start): one picture does not show the back, so a 3D model has to guess it. The shape is cleanest from your picture alone, so turn this on only when the back matters more. For a character that looks out of the picture, the edit model draws the back and the side to match, and Pixal3D multi-view builds from all four. RF checks the drawn sides (no face on the back, the same height and pose) and works from your picture alone when they are wrong, when no edit model or no multi-view model is installed, or when you set values of the workflow by hand. A picture that shows the character from the front and from behind needs only the side drawn.
-- **Match the picture's colors**: paints the finished model with the pictures' own colours: exactly where they show it, the rest to match. It is left out when the model's outline does not fit the picture.
+**The best picture** shows one large figure from the front on a plain background, with the arms away from the body and in even light. The larger the face, the better it comes out. The light of a photo is painted onto the model.
+
+**What the options do.** They are set right for most pictures:
+
+- **3D quality**: **Standard** gives a small file, **High** suits games and viewing, **Best** suits printing and sculpting.
+- **Better face** (SDForcer): makes the head on its own and joins it to the body, because the face in a full figure is too small to get eyes and a mouth. Takes about twice as long. It is left out for a portrait and when no face looks out of the picture.
+- **Prepare drawings**: turns a drawing into a picture of a figurine first, in the same pose and colours, so that its lines do not become wrinkles. This needs a model that edits pictures, such as FLUX.2 Klein; RF offers one to download when there is none. Photos stay as they are.
+- **Draw the other sides first** (off at the start): draws the back and the side of a character before it is built. Turn it on only when the back matters most: the shape is cleanest from your picture alone.
+- **Match the picture's colors**: paints the finished model with the colours of your picture.
+- **Model that redraws** (under **Advanced model options**): the model that prepares drawings and draws the other sides. **Automatic** is right for most pictures; a smaller one needs less graphics memory.
+
+What your picture does not show, such as the back, is a guess. RF paints it three times and keeps what the guesses agree on.
 
 A figure that comes out leaning forward, as drawings seen a little from above do, is stood upright at the end.
-
-One large figure on a plain background works best: the larger the face, the better it comes out.
 
 **Which model?** **Images → Generate → Image model** lists every installed one, and **More models** all that can be
 downloaded. Without any image model, RF offers a few to start with that your graphics card holds, smallest first, each with

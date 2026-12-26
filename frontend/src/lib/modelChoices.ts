@@ -4,6 +4,10 @@ export interface Choice {
   family: string;
   page: string | null;
   installed: boolean;
+  /** What it gives and needs, in plain words. */
+  about?: string[];
+  /** The tasks ComfyUI names ("Image to Video"). */
+  tasks?: string[];
   /** Runs on Generate; not one that only changes something given. */
   can_create?: boolean;
   edit_only?: boolean;
@@ -53,4 +57,15 @@ export function firstChoices(
       return !seen.has(family) && Boolean(seen.add(family));
     })
     .slice(0, 3);
+}
+
+/** One line on what a model does: RF's sentences, else the tasks its workflow names. A bare
+ * "Video" beside "Text to Video" says nothing more. */
+export function describeChoice(item: Choice, t: (text: string) => string): string {
+  if (item.about?.length) return item.about.map((text) => t(text)).join(" ");
+  const tasks = item.tasks ?? [];
+  return tasks
+    .filter((task) => !tasks.some((other) => other !== task && other.endsWith(` ${task}`)))
+    .map((task) => t(task))
+    .join(" · ");
 }

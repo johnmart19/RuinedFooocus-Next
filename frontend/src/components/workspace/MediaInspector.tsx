@@ -101,7 +101,9 @@ export const MediaInspector = memo(function MediaInspector({
   // Its only choice is "Automatic" while no model that edits by words is installed.
   const lacksRedraw =
     !bootstrap?.health?.guest &&
-    primaryShown.some((opt) => opt.name === "rf.mesh_edit_model" && (opt.choices ?? []).length < 2);
+    advancedShown.some(
+      (opt) => opt.name === "rf.mesh_edit_model" && (opt.choices ?? []).length < 2,
+    );
   const media = activeConfig?.media;
   const inputs = (
     [
@@ -155,9 +157,12 @@ export const MediaInspector = memo(function MediaInspector({
         <div className="flex items-center justify-between gap-2">
           <h3 className="rf-heading flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="truncate">{modelLabel}</span>
-            {activeConfig?.family && activeConfig.family !== "Unknown" && (
-              <Badge>{familyLabel(activeConfig.family)}</Badge>
-            )}
+            {/* A 3D model says below what it gives; its family's name is another model's. */}
+            {activeConfig?.family &&
+              activeConfig.family !== "Unknown" &&
+              !activeConfig.media?.about?.length && (
+                <Badge>{familyLabel(activeConfig.family)}</Badge>
+              )}
           </h3>
           {bootstrap && (
             <button
@@ -237,6 +242,9 @@ export const MediaInspector = memo(function MediaInspector({
         {!caps.supportsWorkflowTemplates && activeConfig?.templates?.summary && (
           <p className="rf-hint">{activeConfig.templates.summary}</p>
         )}
+        {activeConfig?.media?.about?.length ? (
+          <p className="rf-hint">{activeConfig.media.about.map((text) => t(text)).join(" ")}</p>
+        ) : null}
         {activeConfig?.templates.route_state === "failed" && (
           <RouteStatus
             state="failed"
