@@ -210,6 +210,8 @@ export function StageStart({
         </div>
       )}
 
+      {workspace === "3d" && !isGuest && <ModelChoices media={workspace} better />}
+
       {caps.supportsPrompt && !needsSource && examples.length > 0 && (
         <Examples
           title={t("Try an example")}

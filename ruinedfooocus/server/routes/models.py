@@ -1045,16 +1045,9 @@ _TASK_SIZES_ACTIVE = set()
 
 
 def _gpu_vram_bytes():
-    try:
-        import comfy.model_management as mm
+    from ruinedfooocus.features.models import model_tasks
 
-        device = mm.get_torch_device()
-        # On CPU ComfyUI's device memory is system RAM: there is no GPU VRAM to report.
-        if getattr(device, "type", str(device)) == "cpu":
-            return None
-        return int(mm.get_total_memory(device))
-    except Exception:
-        return None
+    return model_tasks.card_bytes()
 
 
 @router.get("/tool-downloads", dependencies=[Depends(require_owner_mode)])

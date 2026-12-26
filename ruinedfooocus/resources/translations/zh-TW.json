@@ -3784,5 +3784,6 @@
   "Making the head": "正在製作頭部",
   "Joining head and body": "正在接合頭部與身體",
   "Laying the picture onto the model": "正在將圖片貼到模型上",
-  "Finding the camera of the picture": "正在推算圖片的相機位置"
+  "Finding the camera of the picture": "正在推算圖片的相機位置",
+  "This model gives better results:": "此模型效果更好："
 }

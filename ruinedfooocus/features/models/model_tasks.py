@@ -148,6 +148,36 @@ def first_use(template, manager, cache_dir, *, fetch=False):
     )
 
 
+def card_bytes():
+    """The graphics card's memory; None without one, or when it cannot be read."""
+    try:
+        import comfy.model_management as mm
+
+        device = mm.get_torch_device()
+        # On CPU ComfyUI's device memory is system RAM: there is no GPU VRAM to report.
+        if getattr(device, "type", str(device)) == "cpu":
+            return None
+        return int(mm.get_total_memory(device))
+    except Exception:
+        return None
+
+
+def holds(card, need):
+    """Whether a card holds a run; None while either is unknown."""
+    return None if not card or need is None else need <= card * 0.95
+
+
+def suggested_templates(manager, cache_dir, *, media=None, card=None):
+    """The templates to start with that this card holds: a suggestion it cannot run well
+    would only disappoint."""
+    sizes = known_sizes(cache_dir)
+    return {
+        entry["template"]
+        for entry in _templates(media)
+        if entry.get("suggested") and holds(card, vram_estimate(_file_rows(entry, manager, sizes)))
+    }
+
+
 def items(task, manager, cache_dir, *, options=None, canvas=None, kind=None, media=None):
     """The templates for one task, with files, sizes, VRAM and options. ``canvas``
     gives a template's (width, height, frames) and ``kind`` what it makes."""
@@ -166,6 +196,7 @@ def items(task, manager, cache_dir, *, options=None, canvas=None, kind=None, med
                 family=entry.get("family") or "",
                 tasks=task_tags(entry),
                 usage=entry.get("downloads") or 0,
+                suggested=bool(entry.get("suggested")),
                 page=entry.get("page"),
                 files=files,
                 total_bytes=entry.get("bytes"),

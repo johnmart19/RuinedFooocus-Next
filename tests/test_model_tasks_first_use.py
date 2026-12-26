@@ -57,6 +57,37 @@ class FirstUseTests(unittest.TestCase):
         cached = model_tasks.first_use("image_demo", None, self.cache)
         self.assertEqual(cached["missing_bytes"], online["missing_bytes"])
 
+    def test_a_model_is_suggested_only_where_the_card_holds_it(self):
+        def suggested(card, mark=True, sizes=SIZES):
+            with (
+                patch.object(model_tasks, "_templates", return_value=[ENTRY | {"suggested": mark}]),
+                patch.object(model_tasks, "known_sizes", return_value=sizes),
+            ):
+                return model_tasks.suggested_templates(None, self.cache, card=card)
+
+        # 6.25 GB are needed.
+        self.assertEqual(suggested(8 * GB), {"image_demo"})
+        self.assertEqual(suggested(6 * GB), set())
+        self.assertEqual(suggested(None), set())  # No card, or not readable.
+        self.assertEqual(suggested(8 * GB, sizes={}), set())  # Size not known yet.
+        self.assertEqual(suggested(8 * GB, mark=False), set())
+
+    def test_the_index_suggests_one_3d_model(self):
+        import json
+
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+        index = json.loads((catalogue.own_root() / "index.json").read_text(encoding="utf-8"))
+        marked = [
+            (group["type"], row["name"])
+            for group in index
+            for row in group["templates"]
+            if row.get("suggested")
+        ]
+        self.assertEqual([kind for kind, _ in marked], ["3d"])
+        entries = catalogue.entries(category="3D templates")
+        self.assertEqual([e["template"] for e in entries if e["suggested"]], [marked[0][1]])
+
     def test_an_unknown_template_has_no_first_use(self):
         self.assertIsNone(model_tasks.first_use("image_other", None, self.cache))
 

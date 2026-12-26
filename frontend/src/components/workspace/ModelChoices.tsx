@@ -2,14 +2,16 @@ import { Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/api/client";
 import { FitBadge } from "@/components/models/ModelCard";
+import { Badge } from "@/components/ui/Badge";
 import { useNeeds } from "@/components/models/useNeeds";
 import { useI18n } from "@/i18n/useI18n";
-import { firstChoices, type Choice } from "@/lib/modelChoices";
+import { betterChoice, firstChoices, type Choice } from "@/lib/modelChoices";
 import { useAppStore } from "@/stores/useAppStore";
 
 /** A page without a model: a few that make this kind of thing, those the graphics card holds
- * first, each with its download and the memory it needs. */
-export function ModelChoices({ media }: { media: string }) {
+ * first, each with its download and the memory it needs. ``better``: a page with models, and
+ * the suggested one is not among them; nothing shows when there is none. */
+export function ModelChoices({ media, better = false }: { media: string; better?: boolean }) {
   const { t } = useI18n();
   const needs = useNeeds();
   const pushToast = useAppStore((s) => s.pushToast);
@@ -33,7 +35,13 @@ export function ModelChoices({ media }: { media: string }) {
     return () => request.abort();
   }, [media, artworkTick]);
 
-  const choices = data ? firstChoices(data.items, data.gpu_vram_bytes) : [];
+  const suggested = better && data ? betterChoice(data.items, data.gpu_vram_bytes) : undefined;
+  if (better && !suggested) return null;
+  const choices = suggested
+    ? [suggested]
+    : data
+      ? firstChoices(data.items, data.gpu_vram_bytes)
+      : [];
   // The sizes are looked up at first use; an event brings them.
   const waiting = !data || (!offline && !choices.length && data.items.some((i) => i.can_create));
   if (waiting) return <p className="rf-hint text-center">{t("Loading...")}</p>;
@@ -55,7 +63,7 @@ export function ModelChoices({ media }: { media: string }) {
     }
   };
 
-  return (
+  const list = (
     <ul className="mx-auto w-full max-w-xl space-y-2">
       {choices.map((choice) => (
         <li
@@ -69,6 +77,7 @@ export function ModelChoices({ media }: { media: string }) {
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--rf-text-muted)]">
               <span>{needs(choice.missing_bytes, choice.vram_bytes)}</span>
+              {choice.suggested && choice.fits && <Badge tone="accent">{t("Suggested")}</Badge>}
               <FitBadge fits={choice.fits} />
               {choice.page && (
                 <a
@@ -94,5 +103,12 @@ export function ModelChoices({ media }: { media: string }) {
         </li>
       ))}
     </ul>
+  );
+  if (!better) return list;
+  return (
+    <div className="space-y-2">
+      <p className="rf-hint text-center">{t("This model gives better results:")}</p>
+      {list}
+    </div>
   );
 }

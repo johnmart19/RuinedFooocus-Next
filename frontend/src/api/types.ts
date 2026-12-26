@@ -39,6 +39,8 @@ export interface ChoiceOption {
   needs_views?: boolean;
   /** A 3D model with colours and fine detail (Pixal3D), not a bare shape. */
   detailed?: boolean;
+  /** The model to start with; only where the graphics card holds it. */
+  suggested?: boolean;
   /** Video, audio and 3D models: whether the model can start from a prompt. */
   from_prompt?: boolean;
   /** Video, audio and 3D models: input media the model always needs. */

@@ -291,6 +291,8 @@ def _entries(root: str, stamp: float) -> tuple:
                             or f"https://github.com/Comfy-Org/workflow_templates/blob/main/templates/{name}.json"
                         ),
                         mature=False,
+                        # The index names what to start with; only RF's own does.
+                        suggested=template.get("suggested") is True,
                     )
                 )
     return tuple(entries)

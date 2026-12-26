@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { firstChoices, type Choice } from "../modelChoices.ts";
+import { betterChoice, firstChoices, type Choice } from "../modelChoices.ts";
 
 const GB = 1024 ** 3;
 const model = (template: string, size: number | null, vram: number | null, more = {}): Choice => ({
@@ -42,6 +42,18 @@ describe("models a page without one offers", () => {
       ["large", false],
     ]);
     assert.deepEqual(names(null)[0], ["small", null]);
+  });
+
+  it("puts the suggested model first, but only where the card holds it", () => {
+    const all = [model("small", 2, 4), model("good", 11, 10, { suggested: true })];
+    const first = (gpu: number | null) => firstChoices(all, gpu && gpu * GB)[0].template;
+    assert.equal(first(24), "good");
+    for (const gpu of [8, 3, null]) assert.equal(first(gpu), "small");
+    assert.equal(betterChoice(all, 24 * GB)?.template, "good");
+    assert.equal(betterChoice(all, 8 * GB), undefined);
+    assert.equal(betterChoice(all, null), undefined);
+    const here = model("good", 11, 10, { suggested: true, installed: true });
+    assert.equal(betterChoice([all[0], here], 24 * GB), undefined);
   });
 
   it("takes a model's smaller files where the card does not hold the full ones", () => {

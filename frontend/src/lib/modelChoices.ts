@@ -7,6 +7,8 @@ export interface Choice {
   /** Runs on Generate; not one that only changes something given. */
   can_create?: boolean;
   edit_only?: boolean;
+  /** The model to start with, where the card holds it. */
+  suggested?: boolean;
   missing_bytes: number | null;
   vram_bytes: number | null;
   /** The same model in smaller files, asked for by its purpose. */
@@ -19,8 +21,13 @@ const forCard = (item: Choice, gpu: number | null): Choice & { purpose?: string 
     ? { ...item, ...item.small }
     : item;
 
-/** Up to three models to start with, one of each family: those the card holds first, the
- * smaller download before the larger. One of unknown size is no honest offer. */
+/** A better model than those installed: the suggested one, not here yet, that the card holds. */
+export const betterChoice = (items: readonly Choice[], gpu: number | null) =>
+  firstChoices(items, gpu).find((item) => item.suggested && item.fits);
+
+/** Up to three models to start with, one of each family: the suggested one where the card holds
+ * it, then what else it holds, the smaller download before the larger. One of unknown size is
+ * no honest offer. */
 export function firstChoices(
   items: readonly Choice[],
   gpu: number | null,
@@ -33,9 +40,11 @@ export function firstChoices(
     .sort((a, b) =>
       a.fits !== b.fits
         ? Number(b.fits) - Number(a.fits)
-        : a.fits === false
-          ? a.vram_bytes! - b.vram_bytes!
-          : a.missing_bytes! - b.missing_bytes!,
+        : a.fits && Boolean(a.suggested) !== Boolean(b.suggested)
+          ? Number(Boolean(b.suggested)) - Number(Boolean(a.suggested))
+          : a.fits === false
+            ? a.vram_bytes! - b.vram_bytes!
+            : a.missing_bytes! - b.missing_bytes!,
     );
   const seen = new Set<string>();
   return known

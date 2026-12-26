@@ -215,6 +215,7 @@
         "searchRank": 0,
         "username": "RuinedFooocus",
         "tutorialUrl": "https://huggingface.co/Voxoul/SDForcer",
+        "suggested": true,
         "io": {
           "inputs": [
             {

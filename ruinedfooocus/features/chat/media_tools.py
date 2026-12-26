@@ -68,8 +68,20 @@ def installed(media):
         template_for,
     )
 
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.models import model_tasks
     from ruinedfooocus.features.models.utility_models import is_image_utility
 
+    suggested = (
+        model_tasks.suggested_templates(
+            shared.path_manager,
+            configured_cache_root(shared.path_manager) / "popular",
+            media=media,
+            card=model_tasks.card_bytes(),
+        )
+        if media == "3d"
+        else ()
+    )
     found = []
     for name in shared.models.get_names("checkpoints"):
         path = shared.models.get_file("checkpoints", name)
@@ -94,12 +106,13 @@ def installed(media):
                 "from_prompt": bool(settings.get("from_prompt")),
                 "about": about,
                 "detailed": bool(settings.get("detailed")),
+                "suggested": settings.get("template") in suggested,
                 "kind": media,
                 "length": _clip_length(settings) if media == "video" else None,
             }
         )
-    if media == "3d":  # Coloured, detailed models first: the first one is the likeliest pick.
-        found.sort(key=lambda model: not model["detailed"])
+    if media == "3d":  # The suggested model, then coloured ones: the first is the likeliest pick.
+        found.sort(key=lambda model: (not model["suggested"], not model["detailed"]))
     if media == "audio":
         try:
             from ruinedfooocus.backends.audiocpp import models as audiocpp_models

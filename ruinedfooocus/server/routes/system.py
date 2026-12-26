@@ -223,7 +223,14 @@ def get_bootstrap(request: Request, include_prompt_models: bool = True):
             media_settings,
             model_kind,
         )
+        from ruinedfooocus.core.cache_contract import configured_cache_root
+        from ruinedfooocus.features.models import model_tasks
 
+        suggested = model_tasks.suggested_templates(
+            shared.path_manager,
+            configured_cache_root(shared.path_manager) / "popular",
+            card=model_tasks.card_bytes(),
+        )
         for choice in ckpt_choices:
             path = shared.models.get_file("checkpoints", choice["value"])
             choice["kind"] = model_kind(path) if path else "image"
@@ -238,6 +245,8 @@ def get_bootstrap(request: Request, include_prompt_models: bool = True):
                 choice["accepts"] = settings.get("accepts") or []
                 if settings.get("detailed"):
                     choice["detailed"] = True
+                if settings.get("template") in suggested:
+                    choice["suggested"] = True
                 choice["ways"] = settings.get("ways") or []
     except Exception:
         pass

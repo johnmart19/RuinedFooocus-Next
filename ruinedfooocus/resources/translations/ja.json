@@ -3784,5 +3784,6 @@
   "Making the head": "頭部を作成中",
   "Joining head and body": "頭部と体を接合中",
   "Laying the picture onto the model": "画像をモデルに重ねています",
-  "Finding the camera of the picture": "画像のカメラ位置を推定中"
+  "Finding the camera of the picture": "画像のカメラ位置を推定中",
+  "This model gives better results:": "このモデルのほうが良い結果になります:"
 }
