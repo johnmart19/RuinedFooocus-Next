@@ -68,7 +68,33 @@ def find_figures(mask):
         rows = np.flatnonzero(solid[:, left:right].sum(axis=1) > 1)
         if len(rows) and rows[-1] - rows[0] > height * 0.4 and right - left > width * 0.02:
             found.append(Figure(int(left), int(rows[0]), int(right), int(rows[-1] + 1)))
-    return _filter_figures(found)
+    return _whole(_filter_figures(found), solid)
+
+
+def _whole(figures, solid):
+    """The figures with what reaches out below: a long ponytail or a coat swings past the
+    upper body, which alone told the figures apart. Never into a neighbour, and without the
+    floor, where a shadow may join two of them."""
+    from scipy import ndimage
+
+    above = solid[: round(len(solid) * 0.9)]
+    labels, _count = ndimage.label(above)
+    boxes, whole = ndimage.find_objects(labels), []
+    for index, figure in enumerate(figures):
+        own = np.unique(labels[:, figure.left : figure.right])
+        # A part that touches a neighbour as well belongs to neither alone.
+        others = [figures[k] for k in (index - 1, index + 1) if 0 <= k < len(figures)]
+        shared = {n for other in others for n in np.unique(labels[:, other.left : other.right])}
+        reach = [boxes[n - 1][1] for n in own if n and n not in shared]
+        whole.append(
+            Figure(
+                min([figure.left, *(columns.start for columns in reach)]),
+                figure.top,
+                max([figure.right, *(columns.stop for columns in reach)]),
+                figure.bottom,
+            )
+        )
+    return whole
 
 
 def find_shapes(mask):
@@ -146,7 +172,8 @@ def split_views(image, shows_face=_shows_face):
 
     The first figure is the front. Of the others the narrowest is the side, whatever the
     order. The back is as wide as the front but shows hair instead of a face, which tells
-    it from a front that was drawn twice. The side seen is mirrored for the other one."""
+    it from a front that was drawn twice. A second side that looks the other way is the other
+    side; without one, the side seen is mirrored."""
     from PIL import ImageOps
 
     image = image.convert("RGB")
@@ -163,13 +190,20 @@ def split_views(image, shows_face=_shows_face):
             "a side and the back, next to each other on a plain background."
         )
     front, *others = figures
-    side = min(others, key=lambda figure: figure.width)
-    if side.width > 0.85 * front.width:
+
+    def slim(figure):
+        """How wide its upper body is: hair or a coat may swing out below."""
+        part = mask[figure.top : figure.top + round(figure.height * 0.55)]
+        filled = np.flatnonzero(part[:, figure.left : figure.right].sum(axis=0) > 0.01 * len(part))
+        return int(np.ptp(filled)) + 1 if len(filled) else figure.width
+
+    side = min(others, key=slim)
+    if slim(side) > 0.85 * slim(front):
         raise ValueError(
             "The character is seen from the same side every time. Ask for the front, the side "
             "in profile and the back, or try another seed."
         )
-    wide = [f for f in others if f.width >= 0.7 * max(o.width for o in others) and f is not side]
+    wide = [f for f in others if slim(f) >= 0.7 * max(map(slim, others)) and f is not side]
     behind = [figure for figure in wide if shows_face(image, figure) is False]
     face = _head(image, front)
     back = max(behind or wide, key=lambda figure: float(np.abs(_head(image, figure) - face).mean()))
@@ -193,14 +227,26 @@ def split_views(image, shows_face=_shows_face):
             )
         )
 
-    own = mask if labels is None else labels == figures.index(side) + 1
-    seen = "left" if faces_left(own, side) else "right"
+    def looks(figure):
+        own = mask if labels is None else labels == figures.index(figure) + 1
+        return "left" if faces_left(own, figure) else "right"
+
+    seen = looks(side)
     other = "right" if seen == "left" else "left"
+    # As narrow as the side and facing the other way: a sheet with both sides.
+    second = [
+        figure
+        for figure in others
+        if figure is not side
+        and figure is not back
+        and slim(figure) <= min(1.3 * slim(side), 0.85 * slim(front))
+        and looks(figure) == other
+    ]
     return {
         "front": view(front),
         seen: view(side),
         "back": view(back),
-        other: ImageOps.mirror(view(side)),
+        other: view(second[0]) if second else ImageOps.mirror(view(side)),
     }
 
 

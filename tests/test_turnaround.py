@@ -54,6 +54,25 @@ class SplitTests(unittest.TestCase):
         self.assertEqual(back.getpixel((back.width // 2, 40)), HAIR)
         self.assertEqual(len(seen), 2)
 
+    def test_long_hair_from_the_side_is_kept_whole(self):
+        image = sheet(("front", "side", "back"))
+        ImageDraw.Draw(image).line((470, 90, 520, 300, 575, 500), fill=HAIR, width=12)
+        views = turnaround.split_views(image, lambda *_: None)
+        colours = views["left"].crop((views["left"].width - 45, 380, views["left"].width, 500))
+        self.assertIn(HAIR, [colour for _count, colour in colours.getcolors(100000)])
+
+    def test_a_drawn_right_side_is_used_instead_of_a_mirror(self):
+        image = sheet(("front", "side", "back", "side"))
+        other = sheet(("side",), looks_left=False)
+        ImageDraw.Draw(other).rectangle((130, 250, 170, 300), fill=(220, 220, 40))
+        image.paste(other, (900, 0))
+        views = turnaround.split_views(image, lambda *_: None)
+        yellow = [
+            any(colour == (220, 220, 40) for _count, colour in views[name].getcolors(100000))
+            for name in ("left", "right")
+        ]
+        self.assertEqual(yellow, [False, True])
+
     def test_the_side_that_was_drawn_is_told_from_its_shoes(self):
         for looks_left in (True, False):
             image = sheet(("front", "side", "back"), looks_left)
