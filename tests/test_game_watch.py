@@ -281,6 +281,32 @@ class PaceTests(unittest.TestCase):
         self.assertEqual(len(waits), 1)
         self.assertEqual(len(torch_module._global_forward_hooks), before)
 
+    def test_the_mesh_steps_pause_between_their_operations(self):
+        from contextlib import nullcontext
+
+        from ruinedfooocus.backends.comfy import pacing
+
+        def node(module):
+            body = {"__module__": module, "execute": classmethod(lambda cls, value: (cls, value))}
+            return type("Node", (), body)
+
+        mesh, picture = node("comfy_extras.nodes_mesh_postprocess"), node("nodes_images")
+        original, playing, modes = mesh.__dict__["execute"], [True], []
+
+        def mode(pace):
+            modes.append(pace)
+            return nullcontext()
+
+        steps = pacing.Steps([mesh, mesh, picture], lambda: playing[0], "pace", mode)
+        self.assertEqual(mesh.execute(3), (mesh, 3))
+        self.assertEqual(picture.execute(4), (picture, 4))
+        self.assertEqual(modes, ["pace"])
+        playing[0] = False
+        mesh.execute(5)
+        self.assertEqual(modes, ["pace"])
+        steps.remove()
+        self.assertIs(mesh.__dict__["execute"], original)
+
 
 if __name__ == "__main__":
     unittest.main()

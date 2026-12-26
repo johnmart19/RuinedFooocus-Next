@@ -7,6 +7,7 @@ picture takes about twice as long; without a game nothing changes.
 """
 
 import os
+import sys
 import time
 
 SHARE = 0.5
@@ -84,6 +85,66 @@ class Pace:
         self.begun = self.card.mark()
 
 
+# ComfyUI's nodes that work on the card without a model's layers: rebuilding, unwrapping and
+# painting a 3D model. Unpaced they held a game at a few frames a second for minutes.
+STEP_MODULES = ("nodes_mesh_postprocess", "nodes_trellis2", "nodes_hunyuan3d", "nodes_direct3d_v3")
+# A smaller result is no work worth waiting for.
+LEAST_VALUES = 4096
+
+
+def _between_operations(pace):
+    """A mode in which ``pace`` is called after each larger operation on the card."""
+    import torch
+    from torch.utils._python_dispatch import TorchDispatchMode
+
+    class Operations(TorchDispatchMode):
+        def __torch_dispatch__(self, function, types, args=(), kwargs=None):
+            result = function(*args, **(kwargs or {}))
+            if isinstance(result, torch.Tensor) and result.numel() > LEAST_VALUES:
+                if result.device.type == "cuda":
+                    pace()
+            return result
+
+    return Operations()
+
+
+class Steps:
+    """While it lasts, ComfyUI's steps without layers pause between their operations."""
+
+    def __init__(self, nodes, game, pace, mode=_between_operations):
+        self.changed = []
+        for node in dict.fromkeys(nodes):
+            execute = node.__dict__.get("execute")
+            module = str(node.__module__).rsplit(".", 1)[-1].removesuffix(".py")
+            if module in STEP_MODULES and isinstance(execute, classmethod):
+                self.changed.append((node, execute))
+                node.execute = classmethod(self._paced(execute.__func__, game, pace, mode))
+
+    @staticmethod
+    def _paced(run, game, pace, mode):
+        def execute(cls, *args, **kwargs):
+            if not game():  # Nothing is slower without a game.
+                return run(cls, *args, **kwargs)
+            with mode(pace):
+                return run(cls, *args, **kwargs)
+
+        return execute
+
+    def remove(self):
+        for node, execute in self.changed:
+            node.execute = execute
+        self.changed = []
+
+
+class _Both:
+    def __init__(self, *parts):
+        self.parts = parts
+
+    def remove(self):
+        for part in self.parts:
+            part.remove()
+
+
 def start():
     """Pace this run while a game is there. Returns what ends it (``remove``), or None."""
     import torch
@@ -95,4 +156,10 @@ def start():
         return None
     from torch.nn.modules.module import register_module_forward_hook
 
-    return register_module_forward_hook(Pace(Card(), game_watch.running, share))
+    known = getattr(sys.modules.get("nodes"), "NODE_CLASS_MAPPINGS", {})
+
+    def pace():
+        return Pace(Card(), game_watch.running, share)
+
+    steps = Steps(known.values(), game_watch.running, pace())
+    return _Both(register_module_forward_hook(pace()), steps)
