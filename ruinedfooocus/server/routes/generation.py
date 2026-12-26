@@ -138,6 +138,14 @@ def _ensure_ws_listener():
                     {"job_id": task_id, "error": err},
                     owner=owner,
                 )
+            elif (
+                not product
+                and job_rec is not None
+                and not (job_rec.get("text") or job_rec.get("details"))
+            ):
+                # Stopped before it made anything. The worker is often quicker to say so than
+                # the request that stopped it: such a job once read "Done".
+                _mark_cancelled(task_id, owner)
             else:
                 files = [str(p) for p in (product or []) if p]
                 from ruinedfooocus.server.security_policy import grant, owner_key
