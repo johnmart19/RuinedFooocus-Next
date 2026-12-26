@@ -78,6 +78,17 @@ class MeshQualityTests(unittest.TestCase):
     def test_a_smaller_card_keeps_the_usual_shape_size(self):
         self.assertNotIn("94.target_resolution", self.chosen({ct.MESH_QUALITY: "Best"}, 12))
 
+    def test_the_surface_is_not_rebuilt_finer_than_the_shape(self):
+        shape = ct.workflow("mesh").prompt["94"]["inputs"]
+        shape["target_resolution"] = 1024
+        self.assertEqual(self.chosen({})["241.resolution"], 1024)
+        shape["target_resolution"] = 1536
+        self.assertEqual(self.chosen({})["241.resolution"], 1536)
+        # A smaller card leaves the finest shape out, and its grid with it.
+        best = {ct.MESH_QUALITY: "Best"}
+        self.assertEqual(self.chosen(best, card_gb=12)["241.resolution"], 1536)
+        self.assertEqual(self.chosen(best)["241.resolution"], 2048)
+
     def test_values_set_by_hand_win_and_standard_changes_nothing(self):
         found = self.chosen({ct.MESH_QUALITY: "High", "241.smooth_iters": 0})
         self.assertEqual((found["241.smooth_iters"], found["241.resolution"]), (0, 1536))

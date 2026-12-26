@@ -4557,6 +4557,20 @@ def mesh_quality_values(template_id, level, card_bytes=None):
     if not wanted:
         return {}
     prompt = workflow(template_id).prompt
+    # The surface is never rebuilt on a finer grid than the shape has: that gave ribs in the
+    # hair, and blocks and black patches where no colour was computed.
+    computed = wanted.get(("Trellis2UpsampleStage", "target_resolution")) or max(
+        (
+            node["inputs"]["target_resolution"]
+            for node in prompt.values()
+            if node["class_type"] == "Trellis2UpsampleStage"
+            and isinstance(node["inputs"].get("target_resolution"), int)
+        ),
+        default=None,
+    )
+    rebuilt = wanted.get(("RemeshMesh", "resolution"))
+    if computed and rebuilt:
+        wanted["RemeshMesh", "resolution"] = min(rebuilt, computed)
     found = {}
     for option in options(template_id):
         if option["name"].startswith(MESH_OWN):
