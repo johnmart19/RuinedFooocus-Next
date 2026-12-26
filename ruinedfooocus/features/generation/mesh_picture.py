@@ -325,8 +325,13 @@ def _on_ground(colours, figure):
 def as_drawn(drawing, figure):
     """The drawing itself, placed like its figurine: the paint for the finished model. The
     figurine gives the shape; painted on, its soft face and shiny hair were someone else's."""
+    from ruinedfooocus.features.generation.mesh_paint import beyond_edge
+
     drawing, figure = cropped(drawing, figure)
-    return _on_ground(np.asarray(drawing.convert("RGB")).astype(np.float32) / 255, figure)
+    # The sky behind white hair shines through its rim: the colours from further inside.
+    inset = max(4, round(max(figure.shape) / 250))
+    colours = beyond_edge(np.asarray(drawing.convert("RGB")), figure, inset=inset)
+    return _on_ground(colours.astype(np.float32) / 255, figure)
 
 
 def editor():

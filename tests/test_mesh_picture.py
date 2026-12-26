@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import cv2  # noqa: F401 - loaded before the tests swap sys.modules, as are scipy and torch
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage  # noqa: F401
 import torch
 
@@ -43,6 +43,16 @@ class PictureTests(unittest.TestCase):
         portrait, figure = drawing()  # The picture's border cuts the figure off.
         half = portrait.crop((0, 0, 400, 220)), figure[:220]
         self.assertGreater(mp.ink_share(*half), 0.95)
+
+    def test_the_background_does_not_colour_the_rim_of_the_drawing(self):
+        source, figure = drawing(lines=False)
+        pixels = np.asarray(source).copy()
+        pixels[~figure] = (40, 90, 230)
+        blurred = Image.fromarray(pixels).filter(ImageFilter.GaussianBlur(1.5))
+        drawn = np.asarray(mp.as_drawn(blurred, figure)).astype(int)
+        inside = drawn[..., 3] > 127
+        # Skin everywhere on the figure, nowhere bluish.
+        self.assertGreater((drawn[..., 0] - drawn[..., 2])[inside].min(), 0)
 
     def test_the_drawing_lies_where_its_figurine_does(self):
         source, figure = drawing()
