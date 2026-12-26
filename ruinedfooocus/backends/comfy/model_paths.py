@@ -45,9 +45,24 @@ def _register(folder_paths, native, roots):
     _REGISTERED[native] = set(roots)
 
 
+def use_rf_folders():
+    """ComfyUI's working folders inside RF's cache, so that nothing a user makes stays in
+    the program's folder. Returns the output folder."""
+    import folder_paths
+
+    from ruinedfooocus.core.paths import COMFY_FOLDERS, data_path
+
+    for kind, name in COMFY_FOLDERS.items():
+        folder = data_path("cache", name)
+        folder.mkdir(parents=True, exist_ok=True)
+        getattr(folder_paths, f"set_{kind}_directory")(str(folder))
+    return data_path("cache", COMFY_FOLDERS["output"])
+
+
 def register_image_model_paths(path_manager):
     import folder_paths
 
+    use_rf_folders()
     # Prefer profile roots, retaining native defaults and their extension rules.
     # Registration never scans, moves, creates or downloads model files.
     for native, folder in NATIVE_IMAGE_FOLDERS.items():

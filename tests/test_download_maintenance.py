@@ -35,14 +35,24 @@ class CacheFolderTests(unittest.TestCase):
             system.mkdir()
             old, new = tmp / "old.bin", tmp / "new.bin"
             leftover, foreign = system / "ruinedfooocus-bootstrap-x", system / "other-app"
+            comfy = Path(temp) / "repositories" / "ComfyUI"
+            preview = comfy / "temp" / "ComfyUI_temp_abc_00001_.png"
+            staged, own = comfy / "input" / "rf-media-1.png", comfy / "input" / "example.png"
+            stopped = Path(temp) / "cache" / "comfy-input" / "rf-edit-1.png"
+            for path in (preview, staged, own, stopped):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"x")
             for path in (old, new):
                 path.write_bytes(b"x")
             for path in (leftover, foreign):
                 path.mkdir()
             day_ago = time.time() - 2 * 86400
-            for path in (old, leftover, foreign):
+            for path in (old, leftover, foreign, preview, staged, own, stopped):
                 os.utime(path, (day_ago, day_ago))
-            self.assertEqual(paths.prune_temp(system_temp=system), 2)
+            with patch.object(paths, "APP_ROOT", Path(temp)):
+                self.assertEqual(paths.prune_temp(system_temp=system), 5)
+            self.assertEqual([p.exists() for p in (preview, staged, stopped)], [False] * 3)
+            self.assertTrue(own.exists())  # ComfyUI's own file.
             self.assertFalse(old.exists())
             self.assertTrue(new.exists())
             self.assertFalse(leftover.exists())

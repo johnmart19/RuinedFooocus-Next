@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from ruinedfooocus.backends.comfy import workflow_runner as runner
+from ruinedfooocus.backends.comfy import model_paths, workflow_runner as runner
 from ruinedfooocus.features.generation import comfy_templates as ct
 
 GB = 1024**3
@@ -85,14 +85,17 @@ class FailedRunTests(unittest.TestCase):
             "comfy": SimpleNamespace(model_management=card, utils=utils),
             "comfy.model_management": card,
             "comfy.utils": utils,
-            "folder_paths": SimpleNamespace(),
+            "folder_paths": SimpleNamespace(
+                get_temp_directory=lambda: str(folder / "temp"),
+                get_directory_by_type=lambda kind: str(folder / kind),
+            ),
         }
         with (
             patch.dict("sys.modules", modules),
             patch.object(runner, "_server", server),
             patch.object(runner, "ensure_builtin_nodes"),
             patch.object(runner, "validation_errors", return_value=[]),
-            patch.object(runner, "_use_rf_output_folder", return_value=folder),
+            patch.object(model_paths, "use_rf_folders", return_value=folder),
             patch.object(runner, "_get_executor", return_value=executor),
             patch.object(runner, "damaged_model_files", return_value=[]),
             patch.object(vram_budget, "Watch", return_value=self.watch),
@@ -114,6 +117,43 @@ class FailedRunTests(unittest.TestCase):
                 self.run_with(folder, execute)
             self.assertEqual([file.name for file in folder.iterdir()], ["rf-other_00001_.png"])
         self.watch.__exit__.assert_called_once()
+
+    def test_pictures_of_preview_nodes_go_when_the_run_ends(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "temp" / "deep").mkdir(parents=True)
+
+            def execute(_prefix):
+                for file in ("ComfyUI_temp_a.png", "deep/b.png", "wanted.png"):
+                    (folder / "temp" / file).touch()
+                saved = {"images": [{"filename": "wanted.png", "type": "temp"}]}
+                return SimpleNamespace(success=True, history_result={"outputs": {"1": saved}})
+
+            files = self.run_with(folder, execute)
+            self.assertEqual(files, [folder / "temp" / "wanted.png"])
+            left = [file.name for file in (folder / "temp").rglob("*") if file.is_file()]
+            self.assertEqual(left, ["wanted.png"])
+
+    def test_comfyui_works_inside_rfs_cache(self):
+        chosen = {}
+        folder_paths = SimpleNamespace(
+            **{
+                f"set_{kind}_directory": lambda path, kind=kind: chosen.update({kind: path})
+                for kind in ("input", "output", "temp", "user")
+            }
+        )
+        with (
+            tempfile.TemporaryDirectory() as name,
+            patch.dict("os.environ", {"RF_DATA_DIR": name}),
+            patch.dict("sys.modules", {"folder_paths": folder_paths}),
+        ):
+            output = model_paths.use_rf_folders()
+            cache = (Path(name) / "cache").resolve()
+            self.assertEqual(str(output), chosen["output"])
+            self.assertEqual(set(chosen), {"input", "output", "temp", "user"})
+            for path in chosen.values():
+                self.assertEqual(Path(path).resolve().parent, cache)
+                self.assertTrue(Path(path).is_dir())
 
 
 class WorkingMemoryTests(unittest.TestCase):

@@ -203,7 +203,7 @@ It can also clear, as whole folders:
 
 | Category                            | What                                                            | Comes back                         |
 | ----------------------------------- | --------------------------------------------------------------- | ---------------------------------- |
-| Temporary files                     | `tmp`, `conversions`, `comfy-output`, `3d-posters`, `3d-views`  | made again when needed             |
+| Temporary files                     | `tmp`, `conversions`, `comfy-*`, `3d-posters`, `3d-views`       | made again when needed             |
 | GPU kernel caches                   | `gpu-kernels` (MIOpen, Triton, Inductor, CUDA)                  | rebuilt; the next runs slower once |
 | Download chunk cache                | `downloads/hf-xet`                                              | not needed by installed models     |
 | Caption models (Hugging Face cache) | `huggingface-hub`, `torch-hub` (Florence-2, BLIP, anime tagger) | downloaded again when next used    |

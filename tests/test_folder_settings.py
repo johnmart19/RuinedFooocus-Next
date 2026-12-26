@@ -299,6 +299,7 @@ class FolderSettingTests(unittest.TestCase):
         with (
             patch.dict("sys.modules", folder_paths=native),
             patch.object(model_paths, "_REGISTERED", {}),
+            patch.object(model_paths, "use_rf_folders"),
         ):
             model_paths.register_image_model_paths(self.manager)
             listed = native.folder_names_and_paths["loras"][0]

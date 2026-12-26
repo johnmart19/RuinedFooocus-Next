@@ -236,13 +236,26 @@ def release():
         comfy.model_management.soft_empty_cache()
 
 
-def _use_rf_output_folder(folder_paths):
-    from ruinedfooocus.core.paths import data_path
+def _saved(result, outputs):
+    """What the ``outputs`` nodes reported: ComfyUI's save nodes put images and videos under
+    "images", audio under "audio" and 3D models under "3d"."""
+    if not getattr(result, "success", False):
+        return
+    for node_id in outputs:
+        saved = result.history_result.get("outputs", {}).get(node_id, {}) or {}
+        for item in (*saved.get("images", []), *saved.get("audio", []), *saved.get("3d", [])):
+            if isinstance(item, dict) and "filename" in item:
+                yield item
 
-    folder = data_path("cache", "comfy-output")
-    folder.mkdir(parents=True, exist_ok=True)
-    folder_paths.set_output_directory(str(folder))
-    return folder
+
+def _clear_previews(folder, wanted):
+    """Delete the pictures a graph's preview nodes wrote: nobody looks at them in RF."""
+    for file in Path(folder).rglob("*"):
+        if file.is_file() and file.name not in wanted:
+            try:
+                file.unlink()
+            except OSError:  # Still open: the next run or start takes it.
+                continue
 
 
 def validation_errors(prompt, outputs):
@@ -385,6 +398,8 @@ def run(
     import comfy.utils
     import folder_paths
 
+    from ruinedfooocus.backends.comfy.model_paths import use_rf_folders
+
     ensure_builtin_nodes()
     # As ComfyUI's server does: retired node ids become their replacements first.
     _server.node_replace_manager.apply_replacements(prompt)
@@ -428,7 +443,7 @@ def run(
                 comfy.model_management.interrupt_current_processing(True)
 
     with _lock:
-        folder = _use_rf_output_folder(folder_paths)
+        folder = use_rf_folders()
         from ruinedfooocus.backends.comfy import pacing, vram_budget
 
         # Other applications' VRAM, measured now and while it runs: ComfyUI keeps out of it
@@ -506,6 +521,10 @@ def run(
             comfy.utils.set_progress_bar_global_hook(previous)
             comfy.model_management.interrupt_current_processing(False)
             _return_memory(comfy.model_management)
+        _clear_previews(
+            folder_paths.get_temp_directory(),
+            {item["filename"] for item in _saved(result, outputs)},
+        )
     if not getattr(result, "success", False):
         for unfinished in folder.glob(f"rf-{run_id}*"):  # Nobody reads what it wrote so far.
             unfinished.unlink(missing_ok=True)
@@ -526,13 +545,7 @@ def run(
             message = f"{text}\n{', '.join(damaged)}\n{message}"
         raise WorkflowError(message)
     files = []
-    for node_id in outputs:
-        saved = result.history_result.get("outputs", {}).get(node_id, {}) or {}
-        # ComfyUI's save nodes report images and videos under "images", audio under
-        # "audio" and 3D models under "3d".
-        for item in (*saved.get("images", []), *saved.get("audio", []), *saved.get("3d", [])):
-            if not isinstance(item, dict) or "filename" not in item:
-                continue
-            directory = folder_paths.get_directory_by_type(item.get("type", "output"))
-            files.append(Path(directory) / item.get("subfolder", "") / item["filename"])
+    for item in _saved(result, outputs):
+        directory = folder_paths.get_directory_by_type(item.get("type", "output"))
+        files.append(Path(directory) / item.get("subfolder", "") / item["filename"])
     return files

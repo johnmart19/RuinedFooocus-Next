@@ -74,6 +74,13 @@ TOOL_CACHES = {
     "CUDA_CACHE_PATH": ("gpu-kernels", "cuda"),
 }
 TEMP_FOLDER = ("tmp",)
+# ComfyUI's working folders, inside RF's cache (backends/comfy/model_paths.py sets them).
+COMFY_FOLDERS = {
+    "output": "comfy-output",
+    "temp": "comfy-temp",
+    "input": "comfy-input",
+    "user": "comfy-user",
+}
 
 
 def redirect_tool_caches(environ=None) -> dict:
@@ -102,14 +109,22 @@ def redirect_tool_caches(environ=None) -> dict:
 
 
 def prune_temp(max_age=86400, *, system_temp=None) -> int:
-    """Delete day-old entries of RF's temp folder, and RF's own leftover folders
-    (``ruinedfooocus-*``) in the system temp folder from earlier versions."""
+    """Delete day-old entries of RF's temp folder and ComfyUI's working folders, which a
+    stopped program leaves, and what earlier versions left in ComfyUI's own folder and
+    (``ruinedfooocus-*``) in the system temp folder."""
     import shutil
     import time
 
     now = time.time()
     removed = 0
+    comfy = APP_ROOT / "repositories" / "ComfyUI"
     places = [(data_path("cache", *TEMP_FOLDER), "*")]
+    places += [(data_path("cache", COMFY_FOLDERS[kind]), "*") for kind in ("output", "temp")]
+    places += [
+        (data_path("cache", COMFY_FOLDERS["input"]), "rf-*"),
+        (comfy / "temp", "ComfyUI_temp_*"),
+        (comfy / "input", "rf-*"),
+    ]
     if system_temp:
         places.append((Path(system_temp), "ruinedfooocus-bootstrap-*"))
     for folder, pattern in places:

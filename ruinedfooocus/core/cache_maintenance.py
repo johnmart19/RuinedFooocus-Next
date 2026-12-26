@@ -125,6 +125,8 @@ def _categories(manager):
                     "tmp",
                     "conversions",
                     "comfy-output",
+                    "comfy-temp",
+                    "comfy-input",
                     "3d-posters",
                     "3d-views",
                     "video-posters",

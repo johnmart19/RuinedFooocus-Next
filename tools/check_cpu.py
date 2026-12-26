@@ -47,6 +47,8 @@ def run(patterns, *, root=ROOT, timeout=900):
         environment = dict(
             os.environ,
             RF_DATA_DIR=private_data,
+            # What a test leaves in the temp folder goes with it.
+            **dict.fromkeys(("TMP", "TEMP", "TMPDIR"), private_data),
             HF_HUB_OFFLINE="1",
             TRANSFORMERS_OFFLINE="1",
         )
