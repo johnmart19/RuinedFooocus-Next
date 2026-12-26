@@ -28,6 +28,7 @@ EXPECTED = {
     "rf_video_svd_i2v": "SVD_img2vid",
     "rf_3d_hunyuan3d_v2_mini": "Hunyuan3Dv2mini",
     "rf_3d_sdforcer_image_to_model": "Trellis2",
+    "rf_audio_yue2_ftw_text2music": "YuE2",
 }
 
 
@@ -52,7 +53,7 @@ class RFTemplateDataTests(unittest.TestCase):
         for name, (group, entry) in entries.items():
             with self.subTest(name):
                 self.assertTrue(name.startswith(wt.RF_PREFIX))
-                self.assertIn(group, ("Image", "Video", "3D & Textures"))
+                self.assertIn(group, ("Image", "Video", "3D & Textures", "Music & SFX"))
                 self.assertGreater(entry["size"], 0)
                 document = json.loads((ROOT / f"{name}.json").read_text(encoding="utf-8"))
                 files = catalogue._model_files(document)
@@ -187,6 +188,24 @@ class RFTemplateAdmissionTests(unittest.TestCase):
             # Before ComfyUI loads, only the fixed list answers.
             self.assertTrue(image_scope.without_template("PixArtSigma"))
             self.assertFalse(image_scope.without_template("SDXL"))
+
+
+class SavedValueTests(unittest.TestCase):
+    def test_both_copies_of_a_value_agree(self):
+        """ComfyUI saves a node's values as a list and by name, and reads the names: a value
+        changed only in the list had no effect."""
+
+        def nodes(document):
+            yield from document.get("nodes") or []
+            for graph in (document.get("definitions") or {}).get("subgraphs") or []:
+                yield from graph["nodes"]
+
+        for path in ROOT.glob("rf_*.json"):
+            for node in nodes(json.loads(path.read_text(encoding="utf-8"))):
+                named, listed = node.get("widgets_values_named"), node.get("widgets_values")
+                if named and isinstance(listed, list) and node["type"] != "MarkdownNote":
+                    for name, value in named.items():
+                        self.assertIn(value, listed, f"{path.stem}: {node['type']} {name}")
 
 
 if __name__ == "__main__":

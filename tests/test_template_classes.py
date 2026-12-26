@@ -258,6 +258,20 @@ class TemplateClassTests(unittest.TestCase):
             self.assertEqual(tc.template_for_file("anima.safetensors"), "image_anima_a")
             self.assertIsNone(tc.template_for_file("other.safetensors"))
 
+    def test_rfs_own_templates_come_from_this_rf_not_from_a_kept_map(self):
+        with tempfile.TemporaryDirectory() as folder:
+            bundled = Path(folder) / "bundled.json"
+            rows = {"rf_new": {"class": "Song", "file": "new.safetensors"}, "official": {}}
+            bundled.write_text(json.dumps({"templates": rows}), encoding="utf-8")
+            kept = {"official": {"class": "Song", "file": "a"}, "rf_gone": {"class": "Old"}}
+            with patch.object(tc, "bundled_path", return_value=bundled):
+                self.assertEqual(
+                    tc._with_own(kept),
+                    {"official": kept["official"], "rf_new": rows["rf_new"]},
+                )
+            with patch.object(tc, "bundled_path", return_value=Path(folder) / "none.json"):
+                self.assertEqual(tc._with_own(kept), kept)
+
     def test_bundled_map_covers_the_installed_template_data(self):
         document = json.loads(tc.bundled_path().read_text(encoding="utf-8"))
         self.assertGreater(len(document["templates"]), 100)

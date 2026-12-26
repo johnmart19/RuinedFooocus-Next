@@ -72,21 +72,23 @@ class FirstUseTests(unittest.TestCase):
         self.assertEqual(suggested(8 * GB, sizes={}), set())  # Size not known yet.
         self.assertEqual(suggested(8 * GB, mark=False), set())
 
-    def test_the_index_suggests_one_3d_model(self):
+    def test_the_index_suggests_one_3d_and_one_music_model(self):
         import json
 
         from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
 
         index = json.loads((catalogue.own_root() / "index.json").read_text(encoding="utf-8"))
-        marked = [
-            (group["type"], row["name"])
+        marked = {
+            group["type"]: row["name"]
             for group in index
             for row in group["templates"]
             if row.get("suggested")
-        ]
-        self.assertEqual([kind for kind, _ in marked], ["3d"])
-        entries = catalogue.entries(category="3D templates")
-        self.assertEqual([e["template"] for e in entries if e["suggested"]], [marked[0][1]])
+        }
+        self.assertEqual(sorted(marked), ["3d", "audio"])
+        for kind, category in catalogue.CATEGORIES.items():
+            if catalogue.CATEGORY_MEDIA.get(kind) in marked and category:
+                found = [e["template"] for e in catalogue.entries(category=kind) if e["suggested"]]
+                self.assertEqual(found, [marked[catalogue.CATEGORY_MEDIA[kind]]])
 
     def test_an_unknown_template_has_no_first_use(self):
         self.assertIsNone(model_tasks.first_use("image_other", None, self.cache))

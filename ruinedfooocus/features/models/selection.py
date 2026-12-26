@@ -44,6 +44,10 @@ _NAMES = {
     "minimax": "MiniMax",
     "moss": "MOSS",
     "h3": "H3",
+    "yue2": "YuE2",
+    "ftw": "FTW",
+    "rs": "RS",
+    "ace": "ACE",
     "sft": "SFT",
     "mv": "multi-view",
     "multiview": "multi-view",
@@ -91,6 +95,7 @@ def model_label(name, metadata=None):
     title = " ".join(title.strip(" ✨★☆⭐").split())
     # Publisher titles often list every merge ancestor after the primary name.
     short = re.sub(r"\s+trained$", "", title.split(" + ", 1)[0], flags=re.IGNORECASE)
+    short = re.sub(r"\s+-\s+ComfyUI\b", "", short)  # Its file format, not its name.
     short = short if len(short) <= 80 else short[:77] + "…"
     version = metadata.get("name")
     if isinstance(version, str) and version.strip() and version.casefold() not in short.casefold():

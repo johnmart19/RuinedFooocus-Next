@@ -11,6 +11,7 @@ from ruinedfooocus.server.schemas import (
     OneButtonRequest,
     QwenRewriteRequest,
     RewriteRequest,
+    SongRequest,
     StyleTextRequest,
     VariationsRequest,
 )
@@ -199,6 +200,23 @@ def rewrite_prompt(payload: RewriteRequest):
 
     try:
         return {"prompt": rewrite(payload.prompt, payload.preset)}
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+
+
+@router.post("/song", dependencies=[Depends(require_owner_mode)])
+def improve_song(payload: SongRequest):
+    """A song's description or lyrics, improved by the chat model."""
+    from ruinedfooocus.features.prompting import song_helper
+
+    from ruinedfooocus.features.chat.llama_models import local_models
+
+    model = next(
+        (path for name, path in local_models().items() if payload.model in (path, name)), None
+    )
+    improve = {"style": song_helper.improve_style, "lyrics": song_helper.improve_lyrics}
+    try:
+        return {"text": improve[payload.part](payload.style, payload.lyrics, payload.wish, model)}
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
 

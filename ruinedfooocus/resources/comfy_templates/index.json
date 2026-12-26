@@ -255,5 +255,30 @@
         "size": 3819958234
       }
     ]
+  },
+  {
+    "moduleName": "default",
+    "title": "Music & SFX",
+    "type": "audio",
+    "category": "Foundation",
+    "templates": [
+      {
+        "name": "rf_audio_yue2_ftw_text2music",
+        "title": "YuE2 FTW: Text to Music",
+        "description": "Whole songs of up to 8 minutes with vocals, from a description and lyrics. Trained further than YuE2, also on Russian songs.",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": ["Text to Music"],
+        "models": ["YuE2 FTW", "YuE2"],
+        "date": "2026-11-26",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B_v2",
+        "suggested": true,
+        "size": 4969432512
+      }
+    ]
   }
 ]

@@ -580,6 +580,24 @@ already installed. In Offline mode, install those files before running the job.
 - **Keep the closest voice** (voice cloning, with a speaker model such as WeSpeaker
   installed): speaks the text 2, 3 or 5 times and keeps the recording that sounds most
   like the voice. The result says how similar it is.
+- **Songs** (**Music & sound**, with a model that sings): describe the sound in the prompt
+  and put the words into **Lyrics**. Empty lyrics give music without singing.
+  - **Lyrics:** put `[Verse]`, `[Chorus]`, `[Bridge]`, `[Instrumental]` or `[Solo]` on a
+    line of its own. Notes such as "(bass drops, 20 s)" are not sung: they become an
+    instrumental part. Write abbreviations as they are spoken ("drum and bass", not
+    "DnB"). `[Instrumental]` between the verses gives the song its breaks.
+  - **Song length** is the longest a song may get, 4 minutes to begin with and up to 10
+    where the model can; most songs end with their words. Songs are saved as 24-bit FLAC,
+    without loss.
+  - **Styles this model knows** lists the genres a model learned most, to add with a
+    click. RF reads them from the pages of the model's makers, so new models need no
+    update of RF; a model whose makers publish nothing has no list. When your description
+    names a style the model hardly knows, a note says so and offers models that know it.
+    The lists are read once while online and kept for 30 days.
+  - **Improve with chat model** lets a chat model on your PC describe the sound in detail
+    (tempo, drums, instruments, voice), write lyrics from an idea, or tidy yours without
+    changing your words. Nothing changes until **Use this**. Larger chat models write
+    clearly better.
 - **Render with YuE2** (ACE Music, with YuE2 installed): ACE Music writes the song and
   YuE2 plays it.
 - **Languages:** the model list shows what each model speaks (Irodori:

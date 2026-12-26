@@ -214,8 +214,24 @@ def cache_path(current: dict) -> Path:
     return Path(data_path("cache", "native-snapshots")) / f"template-classes-{key}.json"
 
 
+def _with_own(rows: dict) -> dict:
+    """The map with RF's own templates as this RF ships them. A map kept from an earlier RF
+    did not know a new one: its model ran another workflow, without what the page had set."""
+    try:
+        bundled = json.loads(bundled_path().read_text(encoding="utf-8")).get("templates", {})
+    except (OSError, ValueError):
+        return rows
+    own = {name: row for name, row in bundled.items() if name.startswith("rf_")}
+    return {**{name: row for name, row in rows.items() if not name.startswith("rf_")}, **own}
+
+
 @lru_cache(maxsize=1)
 def _loaded() -> tuple[dict, str]:
+    rows, freshness = _kept_map()
+    return _with_own(rows), freshness
+
+
+def _kept_map() -> tuple[dict, str]:
     """(map, freshness): "current" for the installed versions, "comfy" when only the
     ComfyUI revision differs or some files were out of reach, "stale" for an earlier
     template version, "missing"."""

@@ -290,6 +290,15 @@ class EditorWorkflowStartRequest(BaseModel):
     background: str = "image"  # new background from "image" (Gallery/upload) or "prompt"
 
 
+class SongRequest(BaseModel):
+    part: Literal["style", "lyrics"]
+    style: str = Field("", max_length=8000)
+    lyrics: str = Field("", max_length=20000)
+    wish: str = Field("", max_length=2000)
+    # A chat model of this PC, by the name or path Chat lists; empty takes the one in Settings.
+    model: str = Field("", max_length=1000)
+
+
 class StyleTextRequest(BaseModel):
     prompt: str = ""
     negative_prompt: str = ""

@@ -82,7 +82,11 @@ def restore_tags(original, rewritten):
 
 
 @chat_operation
-def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, prepared=None):
+def run_llama(
+    system_file, prompt, *, instruction=None, write=0, check_cancelled=None, prepared=None
+):
+    """The chat model's rewrite of a prompt, or with ``write`` (the most tokens) its own text;
+    a failure then raises RuntimeError, while a rewrite falls back to the prompt."""
 
     if prepared is None:
         raise ValueError("Prompt helper preparation is required before compute admission")
@@ -137,7 +141,10 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
                 {"role": "user", "content": prompt},
             ],
         }
-        if instruction is not None:
+        if write:
+            # A model that thinks gets room for it, and as little of it as it can do with.
+            parameters.update(_rf_task="writing", max_tokens=write, reasoning_effort="low")
+        elif instruction is not None:
             from ruinedfooocus.features.prompting.prompt_enhancement import PROMPT_ADDITION_FORMAT
 
             parameters["response_format"] = PROMPT_ADDITION_FORMAT
@@ -145,6 +152,10 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
         if check_cancelled:
             check_cancelled()
         choice["message"] = {"content": "".join(parts)}
+        if write:
+            if choice["finish_reason"] == "length":
+                raise RuntimeError("Its answer became too long.")
+            return choice["message"]["content"]
         if instruction is not None:
             from ruinedfooocus.features.prompting.prompt_enhancement import image_prompt_result
 
@@ -154,6 +165,8 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
         raise
     except Exception as error:
         print(f"LLAMA ERROR: {error}")
+        if write:
+            raise RuntimeError(str(error)) from error
         return prompt
     finally:
         llama.unload()

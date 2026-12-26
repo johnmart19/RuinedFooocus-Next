@@ -28,6 +28,7 @@ _KINDS = (
     ("MiniMaxMusic3TextEncode", "Writing the song"),
     ("GenerateMusic", "Writing the song"),
     ("GenerateABC", "Writing the song"),
+    ("RFSongPlan", "Writing the song"),
     ("TextEncode", "Encoding the prompt"),
     ("CLIPVisionEncode", "Reading the input picture"),
     ("VAEEncode", "Encoding the input"),

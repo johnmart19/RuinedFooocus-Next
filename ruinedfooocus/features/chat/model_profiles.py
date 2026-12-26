@@ -859,7 +859,7 @@ class ProfiledChatClient:
 
     def reasoning_state(self, data):
         task = data.get("_rf_task", "chat")
-        rewrite = task in ("rewrite", "prompt_enhancement")
+        rewrite = task in ("rewrite", "prompt_enhancement", "writing")
         prefix = "llm_rewrite" if rewrite else "llm_chat"
         explicit = "_rf_reasoning" in data
         legacy = (

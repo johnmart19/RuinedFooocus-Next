@@ -13,6 +13,8 @@ import { RedrawModelOffer } from "@/components/workspace/RedrawModelOffer";
 import { RouteStatus } from "@/components/workspace/RouteStatus";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
 import { SeedField } from "@/components/workspace/SeedField";
+import { MusicStyles } from "@/components/workspace/MusicStyles";
+import { SongHelper } from "@/components/workspace/SongHelper";
 import { SettingsList } from "@/components/workspace/SettingsList";
 import { SizeFields } from "@/components/workspace/SizeFields";
 import { SpeedPanel } from "@/components/workspace/SpeedPanel";
@@ -105,6 +107,9 @@ export const MediaInspector = memo(function MediaInspector({
       (opt) => opt.name === "rf.mesh_edit_model" && (opt.choices ?? []).length < 2,
     );
   const media = activeConfig?.media;
+  // A music model that sings: RF names its field for the words the same for all of them.
+  const song =
+    media?.kind === "audio" ? primaryShown.find((opt) => opt.label === "Lyrics") : undefined;
   const inputs = (
     [
       ["image", caps.supportsMediaImage],
@@ -274,6 +279,19 @@ export const MediaInspector = memo(function MediaInspector({
         />
       )}
 
+      {media?.kind === "audio" && song && (
+        <MusicStyles
+          checkpoint={draft.checkpoint}
+          text={draft.prompt}
+          onAdd={(style) =>
+            onUpdateDraft({
+              prompt: draft.prompt.trim() ? `${draft.prompt.trimEnd()}, ${style}` : style,
+            })
+          }
+          onModel={onSelectCheckpoint}
+        />
+      )}
+
       {/* The options people change: a voice, lyrics, a 3D model's quality. */}
       {primaryShown.length > 0 && (
         <div className="space-y-3" data-rf-field="templateOptions">
@@ -339,6 +357,14 @@ export const MediaInspector = memo(function MediaInspector({
       )}
 
       <SettingsList>
+        {song && !bootstrap?.health?.guest && (
+          <SongHelper
+            style={draft.prompt}
+            lyrics={String(draftValueOf(draft.templateValues, song) ?? "")}
+            onStyle={(prompt) => onUpdateDraft({ prompt })}
+            onLyrics={(text) => setOption(song, text)}
+          />
+        )}
         {media &&
           extra.map((kind) => {
             const field = kind === "video" ? "inputVideo" : "inputAudio";

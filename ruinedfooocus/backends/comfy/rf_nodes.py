@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import sys
 
-from ruinedfooocus.backends.comfy import mesh_nodes, placed_loras
+from ruinedfooocus.backends.comfy import mesh_nodes, placed_loras, song_plan
 
 # The end of the files RFSaveImage writes: plain NumPy arrays.
 PIXELS = "pixels.npy"
@@ -1064,6 +1064,7 @@ class RFSaveAudio:
 NODE_CLASS_MAPPINGS = {
     "RFSaveImage": RFSaveImage,
     "RFSaveAudio": RFSaveAudio,
+    "RFSongPlan": song_plan.RFSongPlan,
     "RFPlacedLoras": placed_loras.RFPlacedLoras,
     "RFVOIDTiledVAE": RFVOIDTiledVAE,
     "RFBlockMappedLora": RFBlockMappedLora,
@@ -1083,6 +1084,7 @@ NODE_CLASS_MAPPINGS = {
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RFSaveImage": "Finished pictures for RuinedFooocus",
     "RFSaveAudio": "Lossless sound for RuinedFooocus",
+    "RFSongPlan": "A song's plan, checked for loops (RuinedFooocus)",
     "RFPlacedLoras": "LoRAs in their own part of the picture (RuinedFooocus)",
     "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",
     "RFVideoDecode": "Video decode for the free GPU memory (RuinedFooocus)",

@@ -210,7 +210,9 @@ export function StageStart({
         </div>
       )}
 
-      {workspace === "3d" && !isGuest && <ModelChoices media={workspace} better />}
+      {(workspace === "3d" || (workspace === "audio" && !caps.isAudioCpp)) && !isGuest && (
+        <ModelChoices media={workspace} better />
+      )}
 
       {caps.supportsPrompt && !needsSource && examples.length > 0 && (
         <Examples

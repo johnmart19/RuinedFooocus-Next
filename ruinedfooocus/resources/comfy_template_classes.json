@@ -1125,6 +1125,10 @@
     "wan2.1_fun_inp": {
       "class": "WAN21_I2V",
       "file": "wan2.1_fun_inp_1.3B_bf16.safetensors"
+    },
+    "rf_audio_yue2_ftw_text2music": {
+      "class": "YuE2",
+      "file": "yue2_rs_ftw_4.6b_v2_int8_convrot.safetensors"
     }
   }
 }

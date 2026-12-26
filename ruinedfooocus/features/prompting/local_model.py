@@ -38,12 +38,15 @@ def helper_requested(data):
     )
 
 
-def capture_helper(values, manager):
+def capture_helper(values, manager, model=None):
     from ruinedfooocus.features.chat.model_preparation import capture_model
     from ruinedfooocus.features.chat.llama_models import DEFAULT_MODEL, local_models
 
     return capture_model(
-        values.get("llama_localfile") or DEFAULT_MODEL, values, manager, local=local_models()
+        model or values.get("llama_localfile") or DEFAULT_MODEL,
+        values,
+        manager,
+        local=local_models(),
     )
 
 
@@ -82,14 +85,19 @@ def prompt_preparation_scope(item, data):
             item.state[PREPARATION_KEY] = previous
 
 
-def run_prompt(prompt, system_file=None, *, instruction=None, check_cancelled=None):
+def run_prompt(
+    prompt, system_file=None, *, instruction=None, write=0, model=None, check_cancelled=None
+):
+    """``write``: the instruction asks for a text of its own of up to so many tokens; without
+    it the answer only adds a few words to an image prompt. ``model``: a chat model's path in
+    place of the one from Settings."""
     from ruinedfooocus.app import async_worker as worker
 
     if threading.current_thread() is not worker.worker_thread:
         from ruinedfooocus.app.api_runtime import submit, wait_for_result
         from ruinedfooocus.app import state as shared
 
-        prepared = capture_helper(shared.settings.default_settings, shared.path_manager)
+        prepared = capture_helper(shared.settings.default_settings, shared.path_manager, model)
 
         def operation(job, task_id):
             def check():
@@ -103,6 +111,7 @@ def run_prompt(prompt, system_file=None, *, instruction=None, check_cancelled=No
                 system_file,
                 prompt,
                 instruction=instruction,
+                write=write,
                 check_cancelled=check,
                 prepared=prepared,
             )
@@ -128,6 +137,7 @@ def run_prompt(prompt, system_file=None, *, instruction=None, check_cancelled=No
         system_file,
         prompt,
         instruction=instruction,
+        write=write,
         check_cancelled=check_cancelled,
         prepared=prepared,
     )

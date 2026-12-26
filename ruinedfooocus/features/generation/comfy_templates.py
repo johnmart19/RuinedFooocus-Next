@@ -4423,8 +4423,9 @@ def options(template_id):
     try:
         kept = _kept_options(template_id)
         found = copy.deepcopy(kept) if kept is not None else _options(template_id)
-        from ruinedfooocus.features.generation import mesh_picture
+        from ruinedfooocus.features.generation import mesh_picture, song_text
 
+        found = song_text.plain_options(found)
         return mesh_picture.with_installed(found)  # Read live: models come and go.
     except Exception:  # No template data or ComfyUI not initialised: no options.
         return []
@@ -4636,6 +4637,13 @@ def _with_mesh_quality(template_id, chosen):
 
     card = (resource_monitor.sample().get("vram") or {}).get("total")
     return {**mesh_quality_values(template_id, level, card), **rest}
+
+
+def _with_rf_values(template_id, chosen):
+    """``chosen`` with what RF sets itself: a 3D quality's values, a song's length and words."""
+    from ruinedfooocus.features.generation import song_text
+
+    return song_text.with_song(options(template_id), _with_mesh_quality(template_id, chosen))
 
 
 # What a template option does, for the many the template author gave no tooltip.
@@ -6288,7 +6296,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
     ):
         # A picture-only workflow (Marigold depth, normals) runs on its picture alone.
         raise ValueError("the template has no prompt input")
-    advanced = _chosen_options(template_id, _with_mesh_quality(template_id, chosen), values)
+    advanced = _chosen_options(template_id, _with_rf_values(template_id, chosen), values)
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
     if gguf:
@@ -6348,6 +6356,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
     from ruinedfooocus.features.generation import mesh_head
 
     mesh_head.use_camera(prompt, data)
+    from ruinedfooocus.backends.comfy import song_plan
+
+    song_plan.check_plans(prompt)
     _use_installed_encoder(prompt)
     # RF's chosen external text encoder / VAE replace the template defaults.
     unplaced = {}
@@ -8108,7 +8119,7 @@ def compose_as_is(template_id, data, *, check=True):
     chosen = data.get(OPTIONS_KEY) or {}
     if any(isinstance(value, dict) for value in chosen.values()):
         chosen = chosen.get(template_id) or {}
-    advanced = _chosen_options(template_id, _with_mesh_quality(template_id, chosen), values)
+    advanced = _chosen_options(template_id, _with_rf_values(template_id, chosen), values)
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
     _apply_values(prompt, flow, found, values, advanced)

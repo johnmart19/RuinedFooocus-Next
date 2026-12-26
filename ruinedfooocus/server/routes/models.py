@@ -1176,6 +1176,16 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
     }
 
 
+@router.get("/music-styles", dependencies=[Depends(require_auth)])
+def get_music_styles(checkpoint: str = Query(...), text: str = Query("", max_length=4000)):
+    """The styles a music model knows, from what its makers publish, and which of a
+    description's styles it hardly knows."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import music_styles
+
+    return music_styles.advice(checkpoint, text, offline=bool(shared.models.offline))
+
+
 class TaskDownloadRequest(BaseModel):
     template: str
 
