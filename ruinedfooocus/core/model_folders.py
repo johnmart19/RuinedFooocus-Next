@@ -336,6 +336,21 @@ def canonical_model_root(folder, root, resolve):
     return aliases[0] if root in aliases else root
 
 
+def files_once(folders):
+    """(folder, path) for every file below ``folders``, each file once, by the first folder
+    that holds it: a folder of the user's own is searched beside its media folders, which lie
+    inside it, and every model in them was listed twice."""
+    seen = set()
+    for folder in folders:
+        for path in Path(folder).rglob("*"):
+            if not path.is_file():
+                continue
+            key = os.path.normcase(os.path.abspath(path))
+            if key not in seen:
+                seen.add(key)
+                yield folder, path
+
+
 def model_folders(paths, folder, resolve):
     """Preserve configured priority; pair standard local aliases without any I/O.
 

@@ -357,7 +357,7 @@ class Models:
 
         # A live folder deletion produces an empty inventory, not a permanently
         # missing default category. Custom roots and legacy aliases stay untouched.
-        from ruinedfooocus.core.model_folders import ensure_model_root
+        from ruinedfooocus.core.model_folders import ensure_model_root, files_once
 
         recover = getattr(path_manager, "ensure_model_directories", None)
         if recover is not None:
@@ -374,9 +374,8 @@ class Models:
             else:
                 names = [
                     str(path.relative_to(folder))
-                    for folder in folders
-                    for path in folder.rglob("*")
-                    if path.is_file() and path.suffix.lower() in self.EXTENSIONS
+                    for folder, path in files_once(folders)
+                    if path.suffix.lower() in self.EXTENSIONS
                 ]
             self._adopt_subfolder_caches(model_type, names)
             self.names[model_type] = sorted(

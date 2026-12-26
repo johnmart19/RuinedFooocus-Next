@@ -1,12 +1,13 @@
 """Model folders: ComfyUI's folders without an RF setting map to models/<name>."""
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
 
-from ruinedfooocus.core.model_folders import ensure_model_root, model_folders
+from ruinedfooocus.core.model_folders import ensure_model_root, files_once, model_folders
 from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
 
 
@@ -27,7 +28,6 @@ class ModelFolderTests(unittest.TestCase):
         create.assert_called_once_with("models", "images", "text_encoders")
 
     def test_chats_own_folders_are_made_on_a_new_install(self):
-        import tempfile
 
         with (
             tempfile.TemporaryDirectory() as temporary,
@@ -38,7 +38,6 @@ class ModelFolderTests(unittest.TestCase):
                 self.assertTrue(ensure_model_root(folder, required=True).is_dir())
 
     def test_a_missing_custom_folder_is_not_made_and_says_how_to_recover(self):
-        import tempfile
 
         with tempfile.TemporaryDirectory() as temporary:
             missing = Path(temporary) / "external" / "llm"
@@ -63,6 +62,21 @@ class ModelFolderTests(unittest.TestCase):
         )
         configured = model_folders({"path_llm": "D:/llm"}, "llm", lambda value: value)
         self.assertEqual(configured, ["D:/llm"])
+
+    def test_a_model_in_the_users_own_folder_is_listed_once(self):
+        from ruinedfooocus.features.models.gguf_adapters import discover_image_loras
+
+        with tempfile.TemporaryDirectory() as temporary:
+            own = Path(temporary) / "own"
+            for name in ("a.safetensors", "images/b.safetensors", "images/style/c.safetensors"):
+                (own / name).parent.mkdir(parents=True, exist_ok=True)
+                (own / name).write_bytes(b"x")
+            folders = model_folders({"path_loras": [str(own)]}, "loras", Path)
+            self.assertIn(own / "images", folders)
+            found = {path.relative_to(folder).as_posix() for folder, path in files_once(folders)}
+            self.assertEqual(found, {"a.safetensors", "b.safetensors", "style/c.safetensors"})
+            names = sorted(Path(name).as_posix() for name in discover_image_loras(folders))
+            self.assertEqual(names, sorted(found))
 
     def test_template_files_in_comfyui_only_folders_download(self):
         models_dir = Path("C:/ComfyUI/models")

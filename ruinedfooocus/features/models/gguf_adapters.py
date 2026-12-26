@@ -5,6 +5,7 @@ from functools import lru_cache
 import math
 from pathlib import Path
 
+from ruinedfooocus.core.model_folders import files_once
 from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
 from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
 from ruinedfooocus.features.models.model_identity import file_signature
@@ -76,24 +77,19 @@ def _inspect(path, signature):
 def discover_image_loras(roots):
     """Keep native file candidates and admit typed GGUF adapters in root priority."""
     names, seen = [], set()
-    for folder in roots:
-        folder = Path(folder)
-        resolved = folder.resolve()
-        for path in folder.rglob("*"):
-            if not path.is_file():
+    for folder, path in files_once(Path(root) for root in roots):
+        name = str(path.relative_to(folder))
+        if name in seen:
+            continue
+        seen.add(name)
+        if path.suffix.lower() in NATIVE_STATE_DICT_SUFFIXES:
+            names.append(name)
+        elif path.suffix.lower() == ".gguf":
+            try:
+                adapter = inspect_gguf_lora(path)
+                if Path(adapter.signature[0]).is_relative_to(folder.resolve()):
+                    names.append(name)
+            except (OSError, ValueError):
+                # Wrong-role or partial files are never exposed as image LoRAs.
                 continue
-            name = str(path.relative_to(folder))
-            if name in seen:
-                continue
-            seen.add(name)
-            if path.suffix.lower() in NATIVE_STATE_DICT_SUFFIXES:
-                names.append(name)
-            elif path.suffix.lower() == ".gguf":
-                try:
-                    adapter = inspect_gguf_lora(path)
-                    if Path(adapter.signature[0]).is_relative_to(resolved):
-                        names.append(name)
-                except (OSError, ValueError):
-                    # Wrong-role or partial files are never exposed as image LoRAs.
-                    continue
     return names
