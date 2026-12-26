@@ -22,6 +22,7 @@ from ruinedfooocus.features.chat import (
     model_discovery,
     model_preparation,
 )
+from ruinedfooocus.backends.llama import llama_server  # noqa: F401
 from ruinedfooocus.server.routes import chat, models as model_routes, system  # noqa: F401
 from ruinedfooocus.server.schemas import ChatCompletionRequest, ChatLoadRequest
 from tests.test_chat_documents import pdf
