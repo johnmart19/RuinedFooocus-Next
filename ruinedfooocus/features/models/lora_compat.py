@@ -72,6 +72,8 @@ def _key_map(signature):
         if key != "__metadata__" and isinstance(value, dict) and "shape" in value
     }
     prefix = comfy.model_detection.unet_prefix_from_state_dict(state)
+    if not any(key.startswith(prefix) for key in state):
+        prefix = ""  # A file with only the diffusion model, as ComfyUI's loader reads it.
     config = comfy.model_detection.model_config_from_unet(state, prefix)
     if config is None:
         return None

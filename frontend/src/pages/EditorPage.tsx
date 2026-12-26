@@ -165,6 +165,8 @@ export const EditorPage: React.FC = () => {
   const [inpaintMaskGrow, setInpaintMaskGrow] = useState(kept.inpaintMaskGrow ?? 20);
   const [workflowChoice, setWorkflowChoice] = useState<WorkflowChoice | null>(null);
   const [kreaStyleLora, setKreaStyleLora] = useState("krea2_style_reference.safetensors");
+  // The LoRAs whose layers are this model's, read from the files.
+  const [kreaLoras, setKreaLoras] = useState<string[]>([]);
   const [kreaStyleStrength, setKreaStyleStrength] = useState(1);
   const [checkpointFamily, setCheckpointFamily] = useState("");
   /** The model follows an instruction (FLUX.2 Klein, MiniMax H3): it has no denoise; its
@@ -193,6 +195,20 @@ export const EditorPage: React.FC = () => {
     };
   }, [checkpoint]);
   const isKrea2 = checkpointFamily === "Krea2";
+  useEffect(() => {
+    if (action !== "edit" || !isKrea2 || !checkpoint) return;
+    let current = true;
+    apiFetch<{ loras: Record<string, string> }>(
+      `/api/v1/models/loras/fit?checkpoint=${encodeURIComponent(checkpoint)}`,
+    )
+      .then(({ loras }) => {
+        if (current) setKreaLoras(Object.keys(loras).filter((name) => loras[name] === "fits"));
+      })
+      .catch(() => undefined); // The workflow's own adapter stays offered.
+    return () => {
+      current = false;
+    };
+  }, [action, isKrea2, checkpoint]);
 
   // Upscale & SeedVR2 options
   const [upscaler, setUpscaler] = useState("");
@@ -1668,21 +1684,18 @@ export const EditorPage: React.FC = () => {
               value={kreaStyleLora}
               onChange={setKreaStyleLora}
               searchable
-              options={[
-                ...new Set([
-                  "krea2_style_reference.safetensors",
-                  ...(bootstrap?.loras || []).filter((l) => l.toLowerCase().includes("krea")),
-                ]),
-              ].map((name) => {
-                // The registered adapter not on disk yet: its size (prepared on Run).
-                const row = capabilities?.downloads?.["krea-style"]?.find(
-                  (r) => r.filename === name,
-                );
-                return {
-                  value: name,
-                  label: row ? downloadLabel({ ...row, label: name }, t) : name,
-                };
-              })}
+              options={[...new Set(["krea2_style_reference.safetensors", ...kreaLoras])].map(
+                (name) => {
+                  // The registered adapter not on disk yet: its size (prepared on Run).
+                  const row = capabilities?.downloads?.["krea-style"]?.find(
+                    (r) => r.filename === name,
+                  );
+                  return {
+                    value: name,
+                    label: row ? downloadLabel({ ...row, label: name }, t) : name,
+                  };
+                },
+              )}
             />
             <ToolSlider
               label={t("Krea2 style strength")}

@@ -10,6 +10,8 @@ from safetensors.torch import save_file
 
 from ruinedfooocus.features.models import lora_compat
 
+REAL_KEY_MAP = lora_compat._key_map
+
 
 def _write(path, names, metadata=None):
     save_file({name: torch.zeros(1) for name in names}, str(path), metadata=metadata)
@@ -54,6 +56,30 @@ class LoraFitTests(unittest.TestCase):
         with patch.object(lora_compat, "_key_map", return_value=frozenset({"add_embedding"})):
             self.assertEqual(lora_compat.fit(self.model, lora), lora_compat.FITS)
             self.assertEqual(lora_compat.fit(anima, lora), lora_compat.FITS)
+
+    def test_the_map_is_built_for_a_file_with_only_the_diffusion_model(self):
+        import sys
+        from types import ModuleType, SimpleNamespace
+
+        asked = []
+
+        def config(state, prefix):
+            asked.append(prefix)
+            return SimpleNamespace(get_model=lambda _state: "model")
+
+        comfy, lora = ModuleType("comfy"), ModuleType("comfy.lora")
+        detection = ModuleType("comfy.model_detection")
+        # ComfyUI's answer when no key has a known prefix.
+        detection.unet_prefix_from_state_dict = lambda state: "model."
+        detection.model_config_from_unet = config
+        lora.model_lora_keys_unet = lambda model, keys: {"transformer.first": "blocks.0"}
+        comfy.lora, comfy.model_detection = lora, detection
+        bare = _write(self.tmp / "bare.safetensors", ["blocks.0.attn.wq.weight"])
+        modules = {"comfy": comfy, "comfy.lora": lora, "comfy.model_detection": detection}
+        with patch.dict(sys.modules, modules):
+            for model, prefix in ((bare, ""), (self.model, "model.")):
+                found = REAL_KEY_MAP.__wrapped__(lora_compat._signature(model))
+                self.assertEqual((found, asked[-1]), (frozenset({"transformer.first"}), prefix))
 
     def test_an_adapter_kept_in_several_parts_fits_too(self):
         for name, parts in (
