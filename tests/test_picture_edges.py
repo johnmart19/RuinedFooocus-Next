@@ -50,9 +50,6 @@ class PictureEdgeTests(unittest.TestCase):
                 results[f"{method} {size}"] = transform(
                     self.disc, width=size, height=size, interpolation=method
                 )
-        results["fsr"] = transform(
-            self.disc, width=256, height=256, interpolation="amd-fsr", fsr_version="fsr1"
-        )
         for name, result in results.items():
             with self.subTest(name):
                 seen = result[result[..., 3] > 8]

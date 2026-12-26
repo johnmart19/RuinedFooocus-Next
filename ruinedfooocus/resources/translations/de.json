@@ -726,12 +726,6 @@
   "image_processing.white_point": "Weißpunkt",
   "image_processing.midtone_gamma": "Mitteltöne-Gamma",
   "gallery.apply_painting": "Bemalung anwenden",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "FSR-Version",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "Extras",
   "models.create_int8_copy": "INT8-Kopie erstellen",
   "models.benchmark_pair": "Paar vergleichen",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "Prompt wird geschrieben · {count} Token",
   "models.the_models_comfyui_workflow": "Der ComfyUI-Workflow des Modells",
   "desktop.add_bounding_box": "+ Begrenzungsrahmen hinzufügen",
-  "desktop.amd_fsr_version": "AMD-FSR-Version",
   "desktop.adapter_reference_image": "Adapter-Referenzbild",
   "desktop.add_image_from_gallery_to_grid": "Bild aus der Galerie zum Raster hinzufügen",
   "desktop.add_reference_image": "Referenzbild hinzufügen",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "Weich (bilinear)",
   "polish.for_shrinking_area": "Zum Verkleinern (area)",
   "polish.hard_pixels_nearest": "Harte Pixel (nearest)",
-  "polish.sharp_amd_fsr": "Scharf (AMD FSR)",
   "polish.90_to_the_right": "90° nach rechts",
   "polish.90_to_the_left": "90° nach links",
   "polish.upside_down_180": "Auf den Kopf (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "Mit seinem eigenen Bildleser sieht es jedes Detail selbst. {helper} ist sofort bereit, beschreibt ihm das Bild aber nur.",
   "chat.download_its_reader_size": "Eigenen Bildleser laden ({size})",
   "chat.let_helper_describe_it": "{helper} beschreiben lassen",
-  "chat.downloading_its_picture_reader": "Der Bildleser wird geladen: {percent} %. Bis dahin beschreibt {helper} das Bild."
+  "chat.downloading_its_picture_reader": "Der Bildleser wird geladen: {percent} %. Bis dahin beschreibt {helper} das Bild.",
+  "create.saved_size_largest": "Gespeichert mit {width} × {height}: die größte Bildgröße, die RF speichert (64 MP), im gleichen Seitenverhältnis.",
+  "create.saved_size": "Gespeichert mit {width} × {height} ({megapixels} MP)"
 }

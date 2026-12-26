@@ -726,12 +726,6 @@
   "image_processing.white_point": "Punto di bianco",
   "image_processing.midtone_gamma": "Gamma dei mezzitoni",
   "gallery.apply_painting": "Applica la pittura",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "Versione FSR",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "Potenziamenti",
   "models.create_int8_copy": "Crea copia INT8",
   "models.benchmark_pair": "Confronta la coppia",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "Scrittura del prompt · {count} token",
   "models.the_models_comfyui_workflow": "Il workflow ComfyUI del modello",
   "desktop.add_bounding_box": "+ Aggiungi riquadro",
-  "desktop.amd_fsr_version": "Versione AMD FSR",
   "desktop.adapter_reference_image": "Immagine di riferimento dell’adattatore",
   "desktop.add_image_from_gallery_to_grid": "Aggiungi immagine dalla galleria alla griglia",
   "desktop.add_reference_image": "Aggiungi immagine di riferimento",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "Morbido (bilineare)",
   "polish.for_shrinking_area": "Per rimpicciolire (area)",
   "polish.hard_pixels_nearest": "Pixel netti (nearest)",
-  "polish.sharp_amd_fsr": "Nitido (AMD FSR)",
   "polish.90_to_the_right": "90° a destra",
   "polish.90_to_the_left": "90° a sinistra",
   "polish.upside_down_180": "Capovolto (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "Con il proprio lettore di immagini vede da sé ogni dettaglio. {helper} funziona subito, ma gli descrive soltanto l’immagine.",
   "chat.download_its_reader_size": "Scarica il suo lettore ({size})",
   "chat.let_helper_describe_it": "Falla descrivere a {helper}",
-  "chat.downloading_its_picture_reader": "Download del suo lettore di immagini: {percent}%. Nel frattempo {helper} descrive l’immagine."
+  "chat.downloading_its_picture_reader": "Download del suo lettore di immagini: {percent}%. Nel frattempo {helper} descrive l’immagine.",
+  "create.saved_size_largest": "Salvata a {width} × {height}: la dimensione massima che RF salva (64 MP), con le stesse proporzioni.",
+  "create.saved_size": "Salvata a {width} × {height} ({megapixels} MP)"
 }

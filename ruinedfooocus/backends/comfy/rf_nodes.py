@@ -13,38 +13,6 @@ from ruinedfooocus.backends.comfy import mesh_nodes, placed_loras
 
 # The end of the files RFSaveImage writes: plain NumPy arrays.
 PIXELS = "pixels.npy"
-FSR_VERSIONS = ("fsr4", "fsr3", "fsr2", "fsr1")
-
-
-class RFAMDFSRUpscale:
-    """AMD FSR spatial upscaling of an image batch to an exact size."""
-
-    CATEGORY = "RuinedFooocus/image"
-    RETURN_TYPES = ("IMAGE",)
-    FUNCTION = "upscale"
-
-    @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "image": ("IMAGE",),
-                "version": (list(FSR_VERSIONS),),
-                "width": ("INT", {"default": 1024, "min": 8, "max": 16384}),
-                "height": ("INT", {"default": 1024, "min": 8, "max": 16384}),
-            }
-        }
-
-    def upscale(self, image, version, width, height):
-        import torch
-        import comfy.model_management
-        from ruinedfooocus.features.image_processing import amd_fsr
-
-        check = comfy.model_management.throw_exception_if_processing_interrupted
-        frames = [
-            amd_fsr.upscale(version, image[index : index + 1], width, height, check_cancelled=check)
-            for index in range(image.shape[0])
-        ]
-        return (torch.cat(frames, dim=0),)
 
 
 class RFVOIDTiledVAE:
@@ -1020,9 +988,12 @@ class RFSaveImage:
         import folder_paths
         import numpy as np
 
+        from ruinedfooocus.core.picture_limits import limited
+
         folder, name, counter, subfolder, _ = folder_paths.get_save_image_path(
             filename_prefix, folder_paths.get_output_directory()
         )
+        images = limited(images)
         saved = []
         for number, image in enumerate(images, counter):
             pixels = image.detach().cpu().float().numpy()
@@ -1037,7 +1008,6 @@ class RFSaveImage:
 NODE_CLASS_MAPPINGS = {
     "RFSaveImage": RFSaveImage,
     "RFPlacedLoras": placed_loras.RFPlacedLoras,
-    "RFAMDFSRUpscale": RFAMDFSRUpscale,
     "RFVOIDTiledVAE": RFVOIDTiledVAE,
     "RFBlockMappedLora": RFBlockMappedLora,
     "RFBlockMappedPatch": RFBlockMappedPatch,
@@ -1054,7 +1024,6 @@ NODE_CLASS_MAPPINGS = {
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RFSaveImage": "Finished pictures for RuinedFooocus",
     "RFPlacedLoras": "LoRAs in their own part of the picture (RuinedFooocus)",
-    "RFAMDFSRUpscale": "AMD FSR upscale (RuinedFooocus)",
     "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",
     "RFVideoDecode": "Video decode for the free GPU memory (RuinedFooocus)",
     "RFBlockMappedLora": "LoRA for a model with more blocks (RuinedFooocus)",

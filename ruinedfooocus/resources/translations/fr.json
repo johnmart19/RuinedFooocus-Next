@@ -726,12 +726,6 @@
   "image_processing.white_point": "Point blanc",
   "image_processing.midtone_gamma": "Gamma des tons moyens",
   "gallery.apply_painting": "Appliquer la peinture",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "Version de FSR",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "Bonus",
   "models.create_int8_copy": "Créer une copie INT8",
   "models.benchmark_pair": "Comparer la paire",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "Écriture du prompt · {count} tokens",
   "models.the_models_comfyui_workflow": "Le workflow ComfyUI du modèle",
   "desktop.add_bounding_box": "+ Ajouter un cadre",
-  "desktop.amd_fsr_version": "Version d’AMD FSR",
   "desktop.adapter_reference_image": "Image de référence de l’adaptateur",
   "desktop.add_image_from_gallery_to_grid": "Ajouter une image de la galerie à la grille",
   "desktop.add_reference_image": "Ajouter une image de référence",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "Doux (bilinéaire)",
   "polish.for_shrinking_area": "Pour réduire (area)",
   "polish.hard_pixels_nearest": "Pixels nets (nearest)",
-  "polish.sharp_amd_fsr": "Net (AMD FSR)",
   "polish.90_to_the_right": "90° vers la droite",
   "polish.90_to_the_left": "90° vers la gauche",
   "polish.upside_down_180": "À l’envers (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "Avec son propre lecteur d’images, il voit lui-même chaque détail. {helper} est prêt tout de suite, mais ne fait que lui décrire l’image.",
   "chat.download_its_reader_size": "Télécharger son lecteur ({size})",
   "chat.let_helper_describe_it": "Laisser {helper} la décrire",
-  "chat.downloading_its_picture_reader": "Téléchargement de son lecteur d’images : {percent} %. En attendant, {helper} décrit l’image."
+  "chat.downloading_its_picture_reader": "Téléchargement de son lecteur d’images : {percent} %. En attendant, {helper} décrit l’image.",
+  "create.saved_size_largest": "Enregistrée en {width} × {height} : la plus grande taille que RF enregistre (64 MP), aux mêmes proportions.",
+  "create.saved_size": "Enregistrée en {width} × {height} ({megapixels} MP)"
 }

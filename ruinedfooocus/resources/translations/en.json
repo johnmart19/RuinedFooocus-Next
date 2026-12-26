@@ -726,12 +726,6 @@
   "image_processing.white_point": "White point",
   "image_processing.midtone_gamma": "Midtone gamma",
   "gallery.apply_painting": "Apply painting",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "FSR version",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "Power-ups",
   "models.create_int8_copy": "Create INT8 copy",
   "models.benchmark_pair": "Benchmark pair",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "Writing the prompt · {count} tokens",
   "models.the_models_comfyui_workflow": "The model's ComfyUI workflow",
   "desktop.add_bounding_box": "+ Add bounding box",
-  "desktop.amd_fsr_version": "AMD FSR version",
   "desktop.adapter_reference_image": "Adapter reference image",
   "desktop.add_image_from_gallery_to_grid": "Add image from Gallery to grid",
   "desktop.add_reference_image": "Add reference image",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "Soft (bilinear)",
   "polish.for_shrinking_area": "For shrinking (area)",
   "polish.hard_pixels_nearest": "Hard pixels (nearest)",
-  "polish.sharp_amd_fsr": "Sharp (AMD FSR)",
   "polish.90_to_the_right": "90° to the right",
   "polish.90_to_the_left": "90° to the left",
   "polish.upside_down_180": "Upside down (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "With its own picture reader it sees every detail itself. {helper} works at once, but only describes the picture to it.",
   "chat.download_its_reader_size": "Download its reader ({size})",
   "chat.let_helper_describe_it": "Let {helper} describe it",
-  "chat.downloading_its_picture_reader": "Downloading its picture reader: {percent}%. Until then {helper} describes the picture."
+  "chat.downloading_its_picture_reader": "Downloading its picture reader: {percent}%. Until then {helper} describes the picture.",
+  "create.saved_size_largest": "Saved at {width} × {height}: the largest size RF saves (64 MP), in the same proportions.",
+  "create.saved_size": "Saved at {width} × {height} ({megapixels} MP)"
 }

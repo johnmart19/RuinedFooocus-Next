@@ -12,37 +12,30 @@ PRESETS = {
     "2× Anime cleanup (AniScale)": ("2x-AniScale.pth", 2),
     "2× Anime sharp (AnimeSharp V4 Fast)": ("2x-AnimeSharpV4_Fast_RCAN_PU.safetensors", 2),
     "2× General (RealESRGAN)": ("RealESRGAN_x2plus.pth", 2),
-    "2× AMD FSR 4": ("amd-fsr:fsr4", 2),
-    "2× AMD FSR 3": ("amd-fsr:fsr3", 2),
-    "2× AMD FSR 2": ("amd-fsr:fsr2", 2),
-    "2× AMD FSR 1": ("amd-fsr:fsr1", 2),
     "4× Anime (RealESRGAN)": ("RealESRGAN_x4plus_anime_6B.pth", 4),
     "4× General (RealESRGAN)": ("RealESRGAN_x4plus.pth", 4),
     "4× UltraSharp": ("4x-UltraSharp.pth", 4),
-    "4× AMD FSR 4": ("amd-fsr:fsr4", 4),
-    "4× AMD FSR 3": ("amd-fsr:fsr3", 4),
-    "4× AMD FSR 2": ("amd-fsr:fsr2", 4),
-    "4× AMD FSR 1": ("amd-fsr:fsr1", 4),
 }
 # Saved selections from the first version remain valid without family guessing.
-ALIASES = {"2×": "2× General (RealESRGAN)", "4×": "4× General (RealESRGAN)"}
+ALIASES = {
+    **{f"{factor}×": f"{factor}× General (RealESRGAN)" for factor in (2, 4)},
+    # AMD FSR is made for the moving frames of games; RF no longer offers it for pictures.
+    **{
+        f"{factor}× AMD FSR {version}": f"{factor}× General (RealESRGAN)"
+        for factor in (2, 4)
+        for version in (1, 2, 3, 4)
+    },
+    **{f"amd-fsr:fsr{version}": "2× General (RealESRGAN)" for version in (1, 2, 3, 4)},
+}
 
 
 def file_labels():
     """{file: Create's preset name for it}; a file in two presets keeps the first."""
     labels = {}
     for name, (file, _factor) in PRESETS.items():
-        if file and not file.startswith("amd-fsr:"):
+        if file:
             labels.setdefault(file, name)
     return labels
-
-
-def fsr_version_for(name):
-    """Return the AMD FSR version ('fsr4'..'fsr1') for a built-in FSR upscaler target, or None."""
-    if not isinstance(name, str) or not name.startswith("amd-fsr:"):
-        return None
-    version = name.split(":", 1)[1]
-    return version if version in ("fsr4", "fsr3", "fsr2", "fsr1") else None
 
 
 @lru_cache(maxsize=1)
@@ -157,8 +150,6 @@ def choices(factor=None, *, advanced=True):
     names = set(registered_upscalers()) | set(getattr(manager, "upscaler_filenames", ()))
 
     def compatible(name):
-        if fsr_version_for(name) is not None:
-            return factor in (None, 2)
         metadata = native_metadata(name, manager)
         return (
             metadata is not None
@@ -171,14 +162,7 @@ def choices(factor=None, *, advanced=True):
         )
 
     presets = [
-        label
-        for label, (name, preset_scale) in PRESETS.items()
-        if name is None
-        or (
-            (factor is None or preset_scale == factor)
-            if fsr_version_for(name) is not None
-            else compatible(name)
-        )
+        label for label, (name, _factor) in PRESETS.items() if name is None or compatible(name)
     ]
     preset_models = {model for model, _ in PRESETS.values()}
     return presets + sorted(
@@ -190,14 +174,7 @@ def resolve(selection):
     selection = ALIASES.get(selection, selection) or "Off"
     if selection == "Off":
         return None, 1
-    if selection in PRESETS:
-        name, preset_scale = PRESETS[selection]
-        if fsr_version_for(name) is not None:
-            return name, preset_scale
-    else:
-        name = selection
-        if fsr_version_for(name) is not None:
-            return name, 2
+    name = PRESETS[selection][0] if selection in PRESETS else selection
     metadata = native_metadata(name)
     if metadata is None:
         raise ValueError(

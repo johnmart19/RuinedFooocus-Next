@@ -18,13 +18,11 @@ HIRES_FIELDS = (
 
 
 def hires_upscaler_choices():
-    """Return 'Latent' followed by all available pixel upscalers (neural models and AMD FSR)."""
+    """Return 'Latent' followed by all available pixel upscalers."""
     from ruinedfooocus.features.generation import automatic_upscale
 
     return [HIRES_UPSCALER_LATENT] + [
-        choice
-        for choice in automatic_upscale.choices()
-        if choice != "Off" and not choice.startswith("4× AMD FSR ")
+        choice for choice in automatic_upscale.choices() if choice != "Off"
     ]
 
 

@@ -378,9 +378,7 @@ sides**, **From one color**, **Make it black and white**, **From a color channel
 **Transforming.** **Transform operation** offers **Resize**, **Crop**, **Crop to the painted part**, **Add a border**,
 **Turn**, **Mirror** and **Straighten**. **Crop** cuts out a width and height, starting at **From the left (px)** and
 **From the top (px)**. **Add a border** adds the margins you enter; **Soft edge (px)** blends them into the picture, 0
-leaves it as it is. **Straighten** turns by any angle and crops so there are no empty corners. **Resize** offers **Sharp
-(AMD FSR)** as its **Method**: FSR 4, 3 and 2 run on supported GPUs once the AMD runtime is built, FSR 1 on any device,
-also the processor.
+leaves it as it is. **Straighten** turns by any angle and crops so there are no empty corners.
 
 **Colour and text.** Blending and taking colours need a **Second picture**. Text goes at the top or bottom.
 

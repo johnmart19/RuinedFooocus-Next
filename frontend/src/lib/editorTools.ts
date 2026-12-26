@@ -97,7 +97,6 @@ const SCALING: Record<string, string> = {
   bilinear: "Soft (bilinear)",
   area: "For shrinking (area)",
   "nearest-exact": "Hard pixels (nearest)",
-  "amd-fsr": "Sharp (AMD FSR)",
 };
 const TURNS: Record<string, string> = {
   "90 degrees": "90° to the right",

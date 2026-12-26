@@ -53,7 +53,6 @@ exclude = [
   "ruinedfooocus/backends/vendor",
   "**/__pycache__",
   "tools/format",
-  "tools/native/**/build",
 ]
 extraPaths = ["repositories/ComfyUI"]
 venvPath = "."

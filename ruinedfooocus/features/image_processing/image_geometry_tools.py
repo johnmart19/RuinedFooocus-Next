@@ -6,15 +6,14 @@ import hashlib
 import re
 
 from ruinedfooocus.features.image_processing import geometry_native as native
-from ruinedfooocus.features.image_processing.alpha_scale import filled, has_transparency, resample
+from ruinedfooocus.features.image_processing.alpha_scale import has_transparency, resample
 from ruinedfooocus.features.image_processing.image_histogram import native_revision
 
 KINDS = ("image-transform",)
 KEY = "_image_transform_request"
 MAX_PIXELS = 16777216
 MAX_DIMENSION = 16384
-FSR_REACH = 4  # pixels around one that FSR's filter reads
-INTERPOLATIONS = ("nearest-exact", "bilinear", "area", "bicubic", "amd-fsr")
+INTERPOLATIONS = ("nearest-exact", "bilinear", "area", "bicubic")
 DEFAULTS = dict(
     transform_operation="resize",
     transform_width=0,
@@ -33,7 +32,6 @@ DEFAULTS = dict(
     transform_rotation="none",
     transform_flip="horizontal",
     transform_angle=0.0,
-    transform_fsr_version="fsr4",
 )
 FIELDS = tuple(DEFAULTS)
 IMAGE_FIELDS = ("mask_image",)
@@ -89,7 +87,6 @@ def parameters(data):
         transform_padding_style=("transparent", "color", "mirror"),
         transform_rotation=("none", "90 degrees", "180 degrees", "270 degrees"),
         transform_flip=("horizontal", "vertical"),
-        transform_fsr_version=("fsr4", "fsr3", "fsr2", "fsr1"),
     )
     for name, options in choices.items():
         if values[name] not in options:
@@ -261,19 +258,6 @@ def capture_selection(value, source_size):
     return selection, (left, top, right - left, bottom - top)
 
 
-def _fsr_cover(source_size, size, values):
-    """The size FSR produces before an optional centre crop to the exact target."""
-    if values["transform_fit"] != "center-crop":
-        return size
-    import math
-
-    scale = max(size[0] / source_size[0], size[1] / source_size[1])
-    return (
-        max(size[0], math.ceil(source_size[0] * scale)),
-        max(size[1], math.ceil(source_size[1] * scale)),
-    )
-
-
 def capture_assets(data, manager, models=None):
     from PIL import Image
     from ruinedfooocus.features.image_processing.native_image_formats import format_settings
@@ -286,18 +270,6 @@ def capture_assets(data, manager, models=None):
     elif data.get("mask_image") is not None:
         raise ValueError("Only Crop to selection mask uses an input selection mask.")
     size = output_size(source.size, values, crop_region)
-    if values["transform_operation"] == "resize" and values["transform_interpolation"] == "amd-fsr":
-        from ruinedfooocus.features.image_processing import amd_fsr
-        from ruinedfooocus.features.image_processing.image_shaders import cpu_mode
-
-        amd_fsr.check(
-            values["transform_fsr_version"],
-            dtype=source.dtype,
-            color_space=source.color_space,
-            source_size=source.size,
-            target_size=_fsr_cover(source.size, size, values),
-            cpu=cpu_mode(),
-        )
     choice = format_settings(data)
     creates_alpha = (
         values["transform_operation"] == "pad"
@@ -476,19 +448,7 @@ def _process_pixels(request, policy, check_cancelled):
     operation = values["transform_operation"]
     transparent = has_transparency(pixels)
     with torch.inference_mode():
-        if operation == "resize" and values["transform_interpolation"] == "amd-fsr":
-            from ruinedfooocus.features.image_processing import amd_fsr
-
-            cover = _fsr_cover(source.size, (width, height), values)
-            if transparent:
-                color = filled(pixels[..., :3], pixels[..., 3:], FSR_REACH)
-                pixels = torch.cat((color, pixels[..., 3:]), dim=-1)
-            pixels = amd_fsr.upscale(
-                values["transform_fsr_version"], pixels, *cover, check_cancelled=check_cancelled
-            )
-            left, top = (cover[0] - width) // 2, (cover[1] - height) // 2
-            pixels = pixels[:, top : top + height, left : left + width]
-        elif operation == "resize":
+        if operation == "resize":
             if values["transform_fit"] == "center-crop":
                 pixels = center_crop(pixels, width, height)
 
@@ -607,10 +567,6 @@ def process(owner, data, manager, check_cancelled):
         "straighten": "torch.grid_sample (RF straighten: rotate and crop to fit)",
         "flip": "ImageFlip",
     }[values["transform_operation"]]
-    if values["transform_operation"] == "resize" and values["transform_interpolation"] == "amd-fsr":
-        from ruinedfooocus.features.image_processing import amd_fsr
-
-        node = amd_fsr.source(values["transform_fsr_version"])
     information = dict(
         operation=KINDS[0],
         native_node=node,

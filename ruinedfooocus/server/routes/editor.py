@@ -703,7 +703,6 @@ def get_editor_capabilities():
         ],
         "transform_fits": ["contain", "stretch", "center-crop"],
         "transform_interpolations": list(image_geometry_tools.INTERPOLATIONS),
-        "transform_fsr_versions": ["fsr4", "fsr3", "fsr2", "fsr1"],
         "transform_rotations": ["none", "90 degrees", "180 degrees", "270 degrees"],
         "transform_flips": ["horizontal", "vertical"],
         "transform_padding_styles": ["transparent", "color", "mirror"],

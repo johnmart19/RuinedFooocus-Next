@@ -723,12 +723,6 @@
   "White point": "image_processing.white_point",
   "Midtone gamma": "image_processing.midtone_gamma",
   "Apply painting": "gallery.apply_painting",
-  "AMD FSR": "image_processing.amd_fsr",
-  "FSR version": "image_processing.fsr_version",
-  "FSR 4": "image_processing.fsr_4",
-  "FSR 3": "image_processing.fsr_3",
-  "FSR 2": "image_processing.fsr_2",
-  "FSR 1": "image_processing.fsr_1",
   "Power-ups": "shell.power_ups",
   "Create INT8 copy": "models.create_int8_copy",
   "Benchmark pair": "models.benchmark_pair",
@@ -899,7 +893,6 @@
   "Writing the prompt · {count} tokens": "generation.writing_the_prompt_count_tokens",
   "The model's ComfyUI workflow": "models.the_models_comfyui_workflow",
   "+ Add bounding box": "desktop.add_bounding_box",
-  "AMD FSR version": "desktop.amd_fsr_version",
   "Adapter reference image": "desktop.adapter_reference_image",
   "Add image from Gallery to grid": "desktop.add_image_from_gallery_to_grid",
   "Add reference image": "desktop.add_reference_image",
@@ -2949,7 +2942,6 @@
   "Soft (bilinear)": "polish.soft_bilinear",
   "For shrinking (area)": "polish.for_shrinking_area",
   "Hard pixels (nearest)": "polish.hard_pixels_nearest",
-  "Sharp (AMD FSR)": "polish.sharp_amd_fsr",
   "90° to the right": "polish.90_to_the_right",
   "90° to the left": "polish.90_to_the_left",
   "Upside down (180°)": "polish.upside_down_180",
@@ -3780,5 +3772,7 @@
   "With its own picture reader it sees every detail itself. {helper} works at once, but only describes the picture to it.": "chat.own_picture_reader_or_helper",
   "Download its reader ({size})": "chat.download_its_reader_size",
   "Let {helper} describe it": "chat.let_helper_describe_it",
-  "Downloading its picture reader: {percent}%. Until then {helper} describes the picture.": "chat.downloading_its_picture_reader"
+  "Downloading its picture reader: {percent}%. Until then {helper} describes the picture.": "chat.downloading_its_picture_reader",
+  "Saved at {width} × {height}: the largest size RF saves (64 MP), in the same proportions.": "create.saved_size_largest",
+  "Saved at {width} × {height} ({megapixels} MP)": "create.saved_size"
 }

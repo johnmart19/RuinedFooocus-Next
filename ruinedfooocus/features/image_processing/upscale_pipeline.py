@@ -112,47 +112,21 @@ class pipeline:
         if not upscaler_name or upscaler_name == "None":
             raise ValueError("Choose an upscale model first.")
 
-        from ruinedfooocus.features.generation.automatic_upscale import fsr_version_for
-
-        fsr_version = fsr_version_for(upscaler_name)
-        if fsr_version is not None:
-            from ruinedfooocus.features.generation.automatic_upscale import resolve
-
-            # "4x AMD FSR" and "2x AMD FSR" name the same runtime; the factor is in
-            # the selection, not in the runtime's name.
-            chosen, factor = resolve(gen_data.get("automatic_upscale"))
-            factor = factor if chosen == upscaler_name else 2
-            if isinstance(plan, SizePlan) and plan.scale != factor:
-                raise ValueError("Loaded upscaler scale disagrees with the captured output target.")
-            worker.add_result(gen_data["task_id"], "preview", (-1, "Upscaling image ...", None))
-            from ruinedfooocus.features.image_processing import amd_fsr
-
-            target_w = int(input_image.shape[2]) * factor
-            target_h = int(input_image.shape[1]) * factor
-            decoded = amd_fsr.upscale(
-                fsr_version,
-                input_image,
-                target_w,
-                target_h,
-                check_cancelled=lambda: worker.check_interrupt(gen_data),
+        upscaler_model = self.load_upscaler_model(upscaler_name, gen_data)
+        if isinstance(plan, SizePlan) and upscaler_model.scale != plan.scale:
+            raise ValueError("Loaded upscaler scale disagrees with the captured output target.")
+        if isinstance(plan, SizePlan) and any(
+            getattr(upscaler_model, key, 3) != 3 for key in ("input_channels", "output_channels")
+        ):
+            raise ValueError(
+                "Exact image targets require a native RGB upscaler; source alpha is preserved separately."
             )
-        else:
-            upscaler_model = self.load_upscaler_model(upscaler_name, gen_data)
-            if isinstance(plan, SizePlan) and upscaler_model.scale != plan.scale:
-                raise ValueError("Loaded upscaler scale disagrees with the captured output target.")
-            if isinstance(plan, SizePlan) and any(
-                getattr(upscaler_model, key, 3) != 3
-                for key in ("input_channels", "output_channels")
-            ):
-                raise ValueError(
-                    "Exact image targets require a native RGB upscaler; source alpha is preserved separately."
-                )
-            worker.add_result(gen_data["task_id"], "preview", (-1, "Upscaling image ...", None))
-            from comfy_extras.nodes_upscale_model import ImageUpscaleWithModel
+        worker.add_result(gen_data["task_id"], "preview", (-1, "Upscaling image ...", None))
+        from comfy_extras.nodes_upscale_model import ImageUpscaleWithModel
 
-            decoded = ImageUpscaleWithModel.execute(
-                InterruptibleUpscaler(upscaler_model, gen_data), input_image
-            )[0]
+        decoded = ImageUpscaleWithModel.execute(
+            InterruptibleUpscaler(upscaler_model, gen_data), input_image
+        )[0]
         if alpha is not None and decoded.shape[-1] == 3:
             from ruinedfooocus.features.image_processing.alpha_scale import scaled_alpha
 
@@ -173,6 +147,7 @@ class pipeline:
                 ).hexdigest(),
             )
         worker.check_interrupt(gen_data)
+        from ruinedfooocus.core.picture_limits import limited
         from ruinedfooocus.features.image_processing.native_image_formats import pipeline_images
 
-        return pipeline_images(decoded, gen_data)
+        return pipeline_images(limited(decoded), gen_data)

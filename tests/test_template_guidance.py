@@ -155,13 +155,11 @@ class AutomaticUpscaleTests(unittest.TestCase):
         g["5"] = {"class_type": "SaveImage", "inputs": {"images": ["4", 0]}}
         return g
 
-    def test_fsr_upscale_reaches_the_scaled_size_before_saving(self):
-        g = self.graph()
-        ct._use_automatic_upscale(g, "2× AMD FSR 4")
-        upscale = g[g["5"]["inputs"]["images"][0]]
-        self.assertEqual(upscale["class_type"], "RFAMDFSRUpscale")
-        self.assertEqual(upscale["inputs"]["image"], ["4", 0])
-        self.assertEqual(g["rf:upscale-fit:5"]["inputs"]["scale_by"], 2)
+    def test_a_saved_fsr_choice_becomes_the_general_enlarger(self):
+        from ruinedfooocus.features.generation import automatic_upscale
+
+        for saved, now in (("4× AMD FSR 4", "x4plus"), ("amd-fsr:fsr1", "x2plus")):
+            self.assertEqual(automatic_upscale.resolve(saved)[0], f"RealESRGAN_{now}.pth")
 
     def test_a_model_upscale_uses_comfyuis_upscale_nodes(self):
         g = self.graph()

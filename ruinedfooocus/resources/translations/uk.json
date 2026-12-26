@@ -726,12 +726,6 @@
   "image_processing.white_point": "Точка білого",
   "image_processing.midtone_gamma": "Гама середніх тонів",
   "gallery.apply_painting": "Застосувати малюнок",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "Версія FSR",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "Підсилення",
   "models.create_int8_copy": "Створити копію INT8",
   "models.benchmark_pair": "Порівняти пару",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "Пишеться промпт · токенів: {count}",
   "models.the_models_comfyui_workflow": "Робочий процес ComfyUI моделі",
   "desktop.add_bounding_box": "+ Додати рамку",
-  "desktop.amd_fsr_version": "Версія AMD FSR",
   "desktop.adapter_reference_image": "Референсне зображення адаптера",
   "desktop.add_image_from_gallery_to_grid": "Додати зображення з галереї до сітки",
   "desktop.add_reference_image": "Додати референсне зображення",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "М’яко (bilinear)",
   "polish.for_shrinking_area": "Для зменшення (area)",
   "polish.hard_pixels_nearest": "Чіткі пікселі (nearest)",
-  "polish.sharp_amd_fsr": "Різко (AMD FSR)",
   "polish.90_to_the_right": "90° праворуч",
   "polish.90_to_the_left": "90° ліворуч",
   "polish.upside_down_180": "Догори дриґом (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "Зі своїм модулем зору модель сама бачить кожну деталь. {helper} працює одразу, але лише описує їй зображення.",
   "chat.download_its_reader_size": "Завантажити її модуль зору ({size})",
   "chat.let_helper_describe_it": "Нехай опише {helper}",
-  "chat.downloading_its_picture_reader": "Завантажується модуль зору: {percent}%. Поки що зображення описує {helper}."
+  "chat.downloading_its_picture_reader": "Завантажується модуль зору: {percent}%. Поки що зображення описує {helper}.",
+  "create.saved_size_largest": "Зберігається у {width} × {height}: це найбільший розмір, який зберігає RF (64 Мп), з тими самими пропорціями.",
+  "create.saved_size": "Зберігається у {width} × {height} ({megapixels} Мп)"
 }

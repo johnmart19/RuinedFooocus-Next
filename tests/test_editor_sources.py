@@ -285,32 +285,6 @@ class EditorSourceTests(unittest.TestCase):
             self.assertEqual(answer is not None, notice)
 
 
-class FsrBuildTests(unittest.TestCase):
-    def test_the_build_script_reads_its_folders_as_utf_8(self):
-        from ruinedfooocus.backends.amd_fsr import runtime
-
-        with tempfile.TemporaryDirectory() as folder:
-            sdk, seen = Path(folder, "Иван"), []
-            for name in (
-                "signedbin/amd_fidelityfx_loader_dx12.lib",
-                *("signedbin/" + name for name in runtime.DLLS),
-                "api/include/ffx_api.h",
-            ):
-                path = sdk / "Kits/FidelityFX" / name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.touch()
-
-            def build(command, cwd, **_options):
-                seen.append(Path(command[-1]).read_text(encoding="utf-8"))
-                Path(cwd, runtime.HELPER).touch()
-                return SimpleNamespace(returncode=0, stdout="", stderr="")
-
-            with patch.object(runtime.subprocess, "run", side_effect=build):
-                runtime.build(sdk, Path(folder, "out"), script=Path("vcvars64.bat"))
-            self.assertIn("Иван", seen[0])
-            self.assertLess(seen[0].index("chcp 65001"), seen[0].index("Иван"))
-
-
 class SamPresenceTests(unittest.TestCase):
     def test_a_thing_that_is_not_in_the_picture_is_not_found(self):
         import torch

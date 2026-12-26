@@ -726,12 +726,6 @@
   "image_processing.white_point": "白場",
   "image_processing.midtone_gamma": "中間調伽瑪",
   "gallery.apply_painting": "套用繪畫",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "FSR 版本",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "強化功能",
   "models.create_int8_copy": "建立 INT8 副本",
   "models.benchmark_pair": "比較這兩個模型的速度",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "正在撰寫提示詞 · {count} 個 token",
   "models.the_models_comfyui_workflow": "模型的 ComfyUI 工作流程",
   "desktop.add_bounding_box": "+ 新增邊界框",
-  "desktop.amd_fsr_version": "AMD FSR 版本",
   "desktop.adapter_reference_image": "轉接器參考影像",
   "desktop.add_image_from_gallery_to_grid": "從圖庫新增影像到網格",
   "desktop.add_reference_image": "新增參考影像",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "柔和 (bilinear)",
   "polish.for_shrinking_area": "適合縮小 (area)",
   "polish.hard_pixels_nearest": "硬像素 (nearest)",
-  "polish.sharp_amd_fsr": "銳利 (AMD FSR)",
   "polish.90_to_the_right": "向右 90°",
   "polish.90_to_the_left": "向左 90°",
   "polish.upside_down_180": "上下顛倒 (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "使用自己的圖片讀取器，它能親自看到每個細節。{helper} 可立即使用，但只會向它描述圖片。",
   "chat.download_its_reader_size": "下載它的讀取器（{size}）",
   "chat.let_helper_describe_it": "讓 {helper} 描述",
-  "chat.downloading_its_picture_reader": "正在下載它的圖片讀取器：{percent}%。在此之前由 {helper} 描述圖片。"
+  "chat.downloading_its_picture_reader": "正在下載它的圖片讀取器：{percent}%。在此之前由 {helper} 描述圖片。",
+  "create.saved_size_largest": "將以 {width} × {height} 儲存：這是 RF 可儲存的最大尺寸（64 MP），比例不變。",
+  "create.saved_size": "將以 {width} × {height} 儲存（{megapixels} MP）"
 }

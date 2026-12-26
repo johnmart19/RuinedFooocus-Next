@@ -1,6 +1,8 @@
 import { Boxes, Download, RotateCcw, Save, Search } from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
+import { OutputSizeHint } from "@/components/ui/OutputSizeHint";
+import { upscaleFactor } from "@/lib/outputSize";
 import { RfSelect } from "@/components/RfSelect";
 import { GuidanceFields } from "@/components/create/GuidanceFields";
 import { LayeredPanel } from "@/components/create/LayeredPanel";
@@ -201,9 +203,7 @@ export function InspectorMainTab({
               })}
             </div>
             <p className="rf-hint">
-              {t(
-                chosenPurpose?.hint ?? "What should the picture be? One click picks the model.",
-              )}
+              {t(chosenPurpose?.hint ?? "What should the picture be? One click picks the model.")}
             </p>
             {offer && starters && !bootstrap?.models_by_purpose?.[offer] && (
               <StarterOffer purpose={offer} starters={starters} onClose={() => setOffer(null)} />
@@ -571,6 +571,17 @@ export function InspectorMainTab({
               className="flex-1 min-w-0"
             />
           </div>
+          {draft.upscaler !== "Off" &&
+            !(draft.img2imgPath && draft.upscaleTarget === "Input image only") && (
+              <OutputSizeHint
+                width={draft.width}
+                height={draft.height}
+                factor={
+                  (upscaleFactor(bootstrap?.upscaler_factors, draft.upscaler) ?? 0) *
+                  (caps.supportsHires && draft.hiresEnabled ? draft.hiresScale : 1)
+                }
+              />
+            )}
           {draft.upscaler !== "Off" && Boolean(draft.img2imgPath) && (
             <label className="block space-y-1">
               <span className="rf-label block">{t("Upscale target")}</span>

@@ -39,5 +39,4 @@ or install, and draws labelled placeholder media. `/__fixture/set?route_delay=15
 `route_fail=1`, `config_fail=<workflow>` or `config_delay=` delay or fail those
 replies; `/__fixture/log` lists requests and counts blocked ones (`live`).
 
-`tools/format/` holds the pinned formatter dependencies; `tools/native/amd_fsr/` holds
-the AMD FSR node sources used by Hires fix.
+`tools/format/` holds the pinned formatter dependencies.

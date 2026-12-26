@@ -726,12 +726,6 @@
   "image_processing.white_point": "白色点",
   "image_processing.midtone_gamma": "中間調ガンマ",
   "gallery.apply_painting": "ペイントを適用",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "FSR バージョン",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "パワーアップ",
   "models.create_int8_copy": "INT8 コピーを作成",
   "models.benchmark_pair": "ペアをベンチマーク",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "プロンプトを作成中 · {count} トークン",
   "models.the_models_comfyui_workflow": "モデルの ComfyUI ワークフロー",
   "desktop.add_bounding_box": "+ バウンディングボックスを追加",
-  "desktop.amd_fsr_version": "AMD FSR バージョン",
   "desktop.adapter_reference_image": "アダプター参照画像",
   "desktop.add_image_from_gallery_to_grid": "ギャラリーの画像をグリッドに追加",
   "desktop.add_reference_image": "参照画像を追加",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "やわらか (bilinear)",
   "polish.for_shrinking_area": "縮小向け (area)",
   "polish.hard_pixels_nearest": "くっきりしたピクセル (nearest)",
-  "polish.sharp_amd_fsr": "シャープ (AMD FSR)",
   "polish.90_to_the_right": "右に 90°",
   "polish.90_to_the_left": "左に 90°",
   "polish.upside_down_180": "上下逆 (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "専用の画像リーダーがあれば、細部まで自分で見られます。{helper} はすぐに使えますが、画像の説明を伝えるだけです。",
   "chat.download_its_reader_size": "専用リーダーをダウンロード ({size})",
   "chat.let_helper_describe_it": "{helper} に説明してもらう",
-  "chat.downloading_its_picture_reader": "専用の画像リーダーをダウンロード中: {percent}%。それまでは {helper} が画像を説明します。"
+  "chat.downloading_its_picture_reader": "専用の画像リーダーをダウンロード中: {percent}%。それまでは {helper} が画像を説明します。",
+  "create.saved_size_largest": "{width} × {height} で保存します。RF が保存できる最大サイズ（64 MP）で、縦横比は同じです。",
+  "create.saved_size": "{width} × {height} で保存します（{megapixels} MP）"
 }

@@ -726,12 +726,6 @@
   "image_processing.white_point": "Точка белого",
   "image_processing.midtone_gamma": "Гамма средних тонов",
   "gallery.apply_painting": "Применить рисунок",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "Версия FSR",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "Усиления",
   "models.create_int8_copy": "Создать копию INT8",
   "models.benchmark_pair": "Сравнить пару",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "Пишется промпт · токенов: {count}",
   "models.the_models_comfyui_workflow": "Рабочий процесс ComfyUI модели",
   "desktop.add_bounding_box": "+ Добавить рамку",
-  "desktop.amd_fsr_version": "Версия AMD FSR",
   "desktop.adapter_reference_image": "Референсное изображение адаптера",
   "desktop.add_image_from_gallery_to_grid": "Добавить изображение из галереи в сетку",
   "desktop.add_reference_image": "Добавить референсное изображение",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "Мягко (bilinear)",
   "polish.for_shrinking_area": "Для уменьшения (area)",
   "polish.hard_pixels_nearest": "Чёткие пиксели (nearest)",
-  "polish.sharp_amd_fsr": "Резко (AMD FSR)",
   "polish.90_to_the_right": "90° вправо",
   "polish.90_to_the_left": "90° влево",
   "polish.upside_down_180": "Вверх ногами (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "Со своим модулем зрения модель сама видит каждую деталь. {helper} работает сразу, но только описывает ей изображение.",
   "chat.download_its_reader_size": "Скачать её модуль зрения ({size})",
   "chat.let_helper_describe_it": "Пусть опишет {helper}",
-  "chat.downloading_its_picture_reader": "Загружается модуль зрения: {percent}%. Пока изображение описывает {helper}."
+  "chat.downloading_its_picture_reader": "Загружается модуль зрения: {percent}%. Пока изображение описывает {helper}.",
+  "create.saved_size_largest": "Сохраняется в {width} × {height}: это наибольший размер, который сохраняет RF (64 Мп), с теми же пропорциями.",
+  "create.saved_size": "Сохраняется в {width} × {height} ({megapixels} Мп)"
 }

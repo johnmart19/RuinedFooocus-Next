@@ -726,12 +726,6 @@
   "image_processing.white_point": "Punto blanco",
   "image_processing.midtone_gamma": "Gamma de medios tonos",
   "gallery.apply_painting": "Aplicar la pintura",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "Versión de FSR",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "Potenciadores",
   "models.create_int8_copy": "Crear copia INT8",
   "models.benchmark_pair": "Comparar el par",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "Escribiendo el prompt · {count} tokens",
   "models.the_models_comfyui_workflow": "El flujo de trabajo de ComfyUI del modelo",
   "desktop.add_bounding_box": "+ Añadir cuadro delimitador",
-  "desktop.amd_fsr_version": "Versión de AMD FSR",
   "desktop.adapter_reference_image": "Imagen de referencia del adaptador",
   "desktop.add_image_from_gallery_to_grid": "Añadir imagen de la galería a la cuadrícula",
   "desktop.add_reference_image": "Añadir imagen de referencia",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "Blando (bilineal)",
   "polish.for_shrinking_area": "Para reducir (area)",
   "polish.hard_pixels_nearest": "Píxeles duros (nearest)",
-  "polish.sharp_amd_fsr": "Nítido (AMD FSR)",
   "polish.90_to_the_right": "90° a la derecha",
   "polish.90_to_the_left": "90° a la izquierda",
   "polish.upside_down_180": "Boca abajo (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "Con su propio lector de imágenes ve él mismo cada detalle. {helper} funciona al momento, pero solo le describe la imagen.",
   "chat.download_its_reader_size": "Descargar su lector ({size})",
   "chat.let_helper_describe_it": "Que {helper} la describa",
-  "chat.downloading_its_picture_reader": "Descargando su lector de imágenes: {percent} %. Hasta entonces, {helper} describe la imagen."
+  "chat.downloading_its_picture_reader": "Descargando su lector de imágenes: {percent} %. Hasta entonces, {helper} describe la imagen.",
+  "create.saved_size_largest": "Se guarda a {width} × {height}: el mayor tamaño que guarda RF (64 MP), con las mismas proporciones.",
+  "create.saved_size": "Se guarda a {width} × {height} ({megapixels} MP)"
 }

@@ -392,7 +392,7 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertEqual(
             caps_body["upscaler_labels"]["RealESRGAN_x2plus.pth"], "2× General (RealESRGAN)"
         )
-        self.assertNotIn("amd-fsr:fsr4", caps_body["upscaler_labels"])
+        self.assertNotIn("FSR", str(caps_body["upscaler_labels"]) + str(caps_body["upscalers"]))
         self.assertGreater(len(caps_body["shader_effects"]), 0)
 
         popular = self.client.get(

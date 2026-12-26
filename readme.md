@@ -60,7 +60,7 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
 - **Edit & Inpaint** for images, and **Process** tabs for video, 3D and audio: run any ComfyUI workflow on the current image (edit, inpaint with a
   painted mask, style reference, ControlNet, relight, upscale, background removal,
   depth...), plus RF's own tools: use a cutout as the mask, compose onto a new
-  background, paint on the picture, crop and resize, RGB curves, WeVisOne object detection/matting, and resize with AMD FSR. Each
+  background, paint on the picture, crop and resize, RGB curves and WeVisOne object detection/matting. Each
   step is kept: **Undo** takes it back, a click on a step returns to it. Videos, audio and 3D models open with
   every ComfyUI workflow that takes them: video upscale, frame interpolation, video
   depth and inpainting, audio editing, music cover, 3D texturing.

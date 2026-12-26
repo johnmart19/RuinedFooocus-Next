@@ -440,7 +440,6 @@ export interface EditorCapabilities {
   transform_operations?: string[];
   transform_fits?: string[];
   transform_interpolations?: string[];
-  transform_fsr_versions?: string[];
   transform_rotations?: string[];
   transform_flips?: string[];
   transform_padding_styles?: string[];

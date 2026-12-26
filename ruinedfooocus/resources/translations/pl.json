@@ -726,12 +726,6 @@
   "image_processing.white_point": "Punkt bieli",
   "image_processing.midtone_gamma": "Gamma półtonów",
   "gallery.apply_painting": "Zastosuj malowanie",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "Wersja FSR",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "Dodatki",
   "models.create_int8_copy": "Utwórz kopię INT8",
   "models.benchmark_pair": "Porównaj parę",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "Pisanie promptu · tokeny: {count}",
   "models.the_models_comfyui_workflow": "Workflow ComfyUI modelu",
   "desktop.add_bounding_box": "+ Dodaj ramkę",
-  "desktop.amd_fsr_version": "Wersja AMD FSR",
   "desktop.adapter_reference_image": "Obraz referencyjny adaptera",
   "desktop.add_image_from_gallery_to_grid": "Dodaj obraz z galerii do siatki",
   "desktop.add_reference_image": "Dodaj obraz referencyjny",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "Miękko (bilinear)",
   "polish.for_shrinking_area": "Do zmniejszania (area)",
   "polish.hard_pixels_nearest": "Ostre piksele (nearest)",
-  "polish.sharp_amd_fsr": "Ostro (AMD FSR)",
   "polish.90_to_the_right": "90° w prawo",
   "polish.90_to_the_left": "90° w lewo",
   "polish.upside_down_180": "Do góry nogami (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "Z własnym czytnikiem obrazów sam widzi każdy szczegół. {helper} działa od razu, ale tylko opisuje mu obraz.",
   "chat.download_its_reader_size": "Pobierz jego czytnik ({size})",
   "chat.let_helper_describe_it": "Niech opisze go {helper}",
-  "chat.downloading_its_picture_reader": "Pobieranie czytnika obrazów: {percent}%. Do tego czasu obraz opisuje {helper}."
+  "chat.downloading_its_picture_reader": "Pobieranie czytnika obrazów: {percent}%. Do tego czasu obraz opisuje {helper}.",
+  "create.saved_size_largest": "Zapis w {width} × {height}: największy rozmiar, jaki zapisuje RF (64 MP), z tymi samymi proporcjami.",
+  "create.saved_size": "Zapis w {width} × {height} ({megapixels} MP)"
 }

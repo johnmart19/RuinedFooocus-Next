@@ -537,7 +537,7 @@ class _GenerationRequest(BaseModel):
     hires_upscaler: str | None = Field(
         default=None,
         max_length=256,
-        description="Hires upscaler: 'Latent' (LatentUpscaleBy) or any pixel upscaler preset/model (including AMD FSR 1-4).",
+        description="Hires upscaler: 'Latent' (LatentUpscaleBy) or any pixel upscaler preset/model.",
     )
     hires_upscale_method: (
         Literal["nearest-exact", "bilinear", "area", "bicubic", "bislerp"] | None
@@ -728,9 +728,7 @@ class ImageRequest(_GenerationRequest):
     transform_width: int | None = Field(default=None, strict=True, ge=0, le=16384)
     transform_height: int | None = Field(default=None, strict=True, ge=0, le=16384)
     transform_fit: Literal["contain", "stretch", "center-crop"] | None = None
-    transform_interpolation: (
-        Literal["nearest-exact", "bilinear", "area", "bicubic", "amd-fsr"] | None
-    ) = None
+    transform_interpolation: Literal["nearest-exact", "bilinear", "area", "bicubic"] | None = None
     transform_x: int | None = Field(default=None, strict=True, ge=0, le=16384)
     transform_y: int | None = Field(default=None, strict=True, ge=0, le=16384)
     transform_left: int | None = Field(default=None, strict=True, ge=0, le=16384)
@@ -742,7 +740,6 @@ class ImageRequest(_GenerationRequest):
     transform_feather: int | None = Field(default=None, strict=True, ge=0, le=16384)
     transform_rotation: Literal["none", "90 degrees", "180 degrees", "270 degrees"] | None = None
     transform_flip: Literal["horizontal", "vertical"] | None = None
-    transform_fsr_version: Literal["fsr4", "fsr3", "fsr2", "fsr1"] | None = None
     transform_angle: float | None = Field(
         default=None, strict=True, ge=-180, le=180, allow_inf_nan=False
     )

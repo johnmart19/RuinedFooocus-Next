@@ -194,10 +194,10 @@ def render(request, pixels, curves, check_cancelled):
         effect = native_call(check_cancelled, median3, pixels)
         operators = ["cv2.medianBlur(RF 3x3 recipe)", "ImageBlend"]
     elif request.recipe == "rcas-sharpen":
-        from ruinedfooocus.features.image_processing import amd_fsr1
+        from ruinedfooocus.features.image_processing import contrast_sharpening
 
-        effect = native_call(check_cancelled, amd_fsr1.rcas, pixels.clamp(0, 1), 0.0)
-        operators = ["AMD FSR 1 RCAS (tensor port)", "ImageBlend"]
+        effect = native_call(check_cancelled, contrast_sharpening.rcas, pixels.clamp(0, 1), 0.0)
+        operators = ["RCAS (tensor port)", "ImageBlend"]
     elif request.recipe in ADJUSTMENTS:
         # These recipes are their own arithmetic; amount is the adjustment, not an opacity.
         check_cancelled()

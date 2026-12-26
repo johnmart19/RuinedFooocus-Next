@@ -726,12 +726,6 @@
   "image_processing.white_point": "Vitpunkt",
   "image_processing.midtone_gamma": "Mellantonsgamma",
   "gallery.apply_painting": "Använd målningen",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "FSR-version",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "Power-ups",
   "models.create_int8_copy": "Skapa INT8-kopia",
   "models.benchmark_pair": "Jämför paret",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "Skriver prompten · {count} token",
   "models.the_models_comfyui_workflow": "Modellens ComfyUI-arbetsflöde",
   "desktop.add_bounding_box": "+ Lägg till ruta",
-  "desktop.amd_fsr_version": "AMD FSR-version",
   "desktop.adapter_reference_image": "Referensbild för adapter",
   "desktop.add_image_from_gallery_to_grid": "Lägg till bild från galleriet i rutnätet",
   "desktop.add_reference_image": "Lägg till referensbild",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "Mjukt (bilinjär)",
   "polish.for_shrinking_area": "För att förminska (area)",
   "polish.hard_pixels_nearest": "Hårda pixlar (nearest)",
-  "polish.sharp_amd_fsr": "Skarpt (AMD FSR)",
   "polish.90_to_the_right": "90° åt höger",
   "polish.90_to_the_left": "90° åt vänster",
   "polish.upside_down_180": "Upp och ner (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "Med sin egen bildläsare ser den själv varje detalj. {helper} fungerar direkt, men beskriver bara bilden för den.",
   "chat.download_its_reader_size": "Ladda ner dess bildläsare ({size})",
   "chat.let_helper_describe_it": "Låt {helper} beskriva den",
-  "chat.downloading_its_picture_reader": "Laddar ner bildläsaren: {percent} %. Till dess beskriver {helper} bilden."
+  "chat.downloading_its_picture_reader": "Laddar ner bildläsaren: {percent} %. Till dess beskriver {helper} bilden.",
+  "create.saved_size_largest": "Sparas i {width} × {height}: den största storlek som RF sparar (64 MP), med samma proportioner.",
+  "create.saved_size": "Sparas i {width} × {height} ({megapixels} MP)"
 }

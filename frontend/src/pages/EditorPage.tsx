@@ -88,6 +88,8 @@ import {
   type SpaceSide,
 } from "@/lib/editTasks";
 import { historyLine } from "@/lib/editorTools";
+import { OutputSizeHint } from "@/components/ui/OutputSizeHint";
+import { upscaleFactor } from "@/lib/outputSize";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { DownloadLink } from "@/components/media/DownloadLink";
@@ -262,7 +264,7 @@ export const EditorPage: React.FC = () => {
   const [gridCellHeight, setGridCellHeight] = useState(512);
   const [gridPadding, setGridPadding] = useState(8);
 
-  // Transform / FSR / Color / Mask Utilities
+  // Transform / Color / Mask Utilities
   const [transformOp, setTransformOp] = useState("resize");
   // 0: the picture's own size, so that Run never shrinks it unasked.
   const [transformOwnWidth, setTransformWidth] = useState(0);
@@ -278,7 +280,6 @@ export const EditorPage: React.FC = () => {
     transformOwnHeight || Math.max(1, (frame?.height || 1024) - (cropped ? transformY : 0));
   const [transformFit, setTransformFit] = useState("contain");
   const [transformInterp, setTransformInterp] = useState("bicubic");
-  const [transformFsrVer, setTransformFsrVer] = useState("fsr4");
   const [transformRotation, setTransformRotation] = useState("90 degrees");
   const [transformFlip, setTransformFlip] = useState("horizontal");
   const [transformAngle, setTransformAngle] = useState(0);
@@ -839,7 +840,6 @@ export const EditorPage: React.FC = () => {
         transform_y: transformY,
         transform_fit: transformFit,
         transform_interpolation: transformInterp,
-        transform_fsr_version: transformFsrVer,
         transform_rotation: transformRotation,
         transform_flip: transformFlip,
         transform_angle: transformAngle,
@@ -1851,6 +1851,19 @@ export const EditorPage: React.FC = () => {
               <p className="rf-hint">
                 {t("0 enlarges by the upscaler's own factor. For another size, set both.")}
               </p>
+              {frame && !(upscaleWidth > 0 && upscaleHeight > 0) && (
+                <OutputSizeHint
+                  width={frame.width}
+                  height={frame.height}
+                  factor={
+                    upscaleFactor(bootstrap?.upscaler_factors, upscaler) ??
+                    upscaleFactor(
+                      bootstrap?.upscaler_factors,
+                      capabilities?.upscaler_labels?.[upscaler] ?? "",
+                    )
+                  }
+                />
+              )}
             </div>
           </>
         )}
@@ -2041,8 +2054,6 @@ export const EditorPage: React.FC = () => {
             setTransformFit={setTransformFit}
             transformInterp={transformInterp}
             setTransformInterp={setTransformInterp}
-            transformFsrVer={transformFsrVer}
-            setTransformFsrVer={setTransformFsrVer}
             transformRotation={transformRotation}
             setTransformRotation={setTransformRotation}
             transformFlip={transformFlip}

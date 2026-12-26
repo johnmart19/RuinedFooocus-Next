@@ -6,7 +6,7 @@ __pycache__
 *.gguf
 !taesdxl_decoder.pth
 /repositories
-# Locally built native runtimes, such as the AMD FSR helper and AMD's signed DLLs.
+# Native runtimes fetched or built on this computer.
 /runtime/
 /venv
 /python/

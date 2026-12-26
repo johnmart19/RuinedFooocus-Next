@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "ruinedfooocus/features/generation/comfy_templates.py"
 # Graphs RF builds whole: the Editor's GPU mesh tools.
 GRAPHS = ROOT / "ruinedfooocus/features/generation/mesh_tools_pipeline.py"
-RF_NODES = {"RFAMDFSRUpscale", "RFBlockMappedLora"}  # RF's own nodes, registered by rf_nodes.py
+RF_NODES = {"RFBlockMappedLora"}  # RF's own nodes, registered by rf_nodes.py
 
 
 def inserted_nodes():

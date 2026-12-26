@@ -726,12 +726,6 @@
   "image_processing.white_point": "Witpunt",
   "image_processing.midtone_gamma": "Middentonen-gamma",
   "gallery.apply_painting": "Schilderwerk toepassen",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "FSR-versie",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "Power-ups",
   "models.create_int8_copy": "INT8-kopie maken",
   "models.benchmark_pair": "Paar benchmarken",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "Prompt wordt geschreven · {count} tokens",
   "models.the_models_comfyui_workflow": "De ComfyUI-workflow van het model",
   "desktop.add_bounding_box": "+ Kader toevoegen",
-  "desktop.amd_fsr_version": "AMD FSR-versie",
   "desktop.adapter_reference_image": "Referentieafbeelding voor adapter",
   "desktop.add_image_from_gallery_to_grid": "Afbeelding uit galerij aan raster toevoegen",
   "desktop.add_reference_image": "Referentieafbeelding toevoegen",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "Zacht (bilineair)",
   "polish.for_shrinking_area": "Om te verkleinen (area)",
   "polish.hard_pixels_nearest": "Harde pixels (nearest)",
-  "polish.sharp_amd_fsr": "Scherp (AMD FSR)",
   "polish.90_to_the_right": "90° naar rechts",
   "polish.90_to_the_left": "90° naar links",
   "polish.upside_down_180": "Ondersteboven (180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "Met zijn eigen beeldlezer ziet het zelf elk detail. {helper} werkt meteen, maar beschrijft de afbeelding alleen.",
   "chat.download_its_reader_size": "Eigen beeldlezer downloaden ({size})",
   "chat.let_helper_describe_it": "{helper} laten beschrijven",
-  "chat.downloading_its_picture_reader": "Beeldlezer wordt gedownload: {percent}%. Tot die tijd beschrijft {helper} de afbeelding."
+  "chat.downloading_its_picture_reader": "Beeldlezer wordt gedownload: {percent}%. Tot die tijd beschrijft {helper} de afbeelding.",
+  "create.saved_size_largest": "Opgeslagen als {width} × {height}: het grootste formaat dat RF opslaat (64 MP), in dezelfde verhouding.",
+  "create.saved_size": "Opgeslagen als {width} × {height} ({megapixels} MP)"
 }

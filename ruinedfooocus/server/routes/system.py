@@ -176,7 +176,7 @@ def get_bootstrap(request: Request, include_prompt_models: bool = True):
     try:
         from ruinedfooocus.features.generation.automatic_upscale import choices as upscale_choices
 
-        # Create's automatic upscale: the app's presets (AMD FSR, anime and general
+        # Create's automatic upscale: the app's presets (anime and general
         # models) plus 2x/4x models, downloaded on first use when registered.
         upscalers = [name for name in upscale_choices(advanced=False) if name != "Off"]
         # Which of them enlarge by exactly 2× or 4×, for the factor filter.

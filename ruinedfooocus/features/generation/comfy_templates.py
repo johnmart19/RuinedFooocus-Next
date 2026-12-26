@@ -1711,9 +1711,6 @@ def _use_hires(prompt, guidance, seed, size=None, fast=None, model_class=None):
             },
         }
     else:
-        from ruinedfooocus.features.generation import automatic_upscale
-
-        fsr = automatic_upscale.fsr_version_for(upscaler)
         nodes.update(
             {
                 "rf:hires-decode": {"class_type": "VAEDecode", "inputs": {**decode}},
@@ -1756,19 +1753,6 @@ def _use_hires(prompt, guidance, seed, size=None, fast=None, model_class=None):
                 },
             }
         )
-        if fsr is not None:
-            # RF's FSR node (rf_nodes) reaches the fitted size directly.
-            for key in ("rf:hires-loader", "rf:hires-model"):
-                nodes.pop(key)
-            nodes["rf:hires-size"] = {
-                "class_type": "RFAMDFSRUpscale",
-                "inputs": {
-                    "image": ["rf:hires-decode", 0],
-                    "version": fsr,
-                    "width": ["rf:hires-fit-size", 0],
-                    "height": ["rf:hires-fit-size", 1],
-                },
-            }
     second = json.loads(json.dumps(sampler))
     second["inputs"]["latent_image"] = ["rf:hires-scale", 0]
     if sampler["class_type"] == "KSampler":
@@ -1941,51 +1925,30 @@ def _use_seamless(prompt, choice, model_class):
 
 
 def _use_automatic_upscale(prompt, selection):
-    """Upscale every saved result after decoding: AMD FSR or an upscale model."""
+    """Upscale every saved result with an upscale model after decoding."""
     from ruinedfooocus.features.generation import automatic_upscale
 
-    name, scale = automatic_upscale.resolve(selection)
+    name, _scale = automatic_upscale.resolve(selection)
     if name is None:
         return
-    fsr = automatic_upscale.fsr_version_for(name)
-    if fsr is None:
-        import ruinedfooocus.app.state as shared
+    import ruinedfooocus.app.state as shared
 
-        # A registered model downloads on first use.
-        if shared.path_manager.get_file_path(f"upscalers/{name}") is None:
-            raise ValueError(f"The upscale model {name} is not installed.")
+    # A registered model downloads on first use.
+    if shared.path_manager.get_file_path(f"upscalers/{name}") is None:
+        raise ValueError(f"The upscale model {name} is not installed.")
     nodes = {}
     for key, node in list(prompt.items()):
         if node["class_type"] != "SaveImage":
             continue
         image = node["inputs"]["images"]
-        if fsr is not None:
-            nodes[f"rf:upscale-fit:{key}"] = {
-                "class_type": "ImageScaleBy",
-                "inputs": {"image": image, "upscale_method": "lanczos", "scale_by": scale},
-            }
-            nodes[f"rf:upscale-size:{key}"] = {
-                "class_type": "GetImageSize",
-                "inputs": {"image": [f"rf:upscale-fit:{key}", 0]},
-            }
-            nodes[f"rf:upscale:{key}"] = {
-                "class_type": "RFAMDFSRUpscale",
-                "inputs": {
-                    "image": image,
-                    "version": fsr,
-                    "width": [f"rf:upscale-size:{key}", 0],
-                    "height": [f"rf:upscale-size:{key}", 1],
-                },
-            }
-        else:
-            nodes["rf:upscale-loader"] = {
-                "class_type": "UpscaleModelLoader",
-                "inputs": {"model_name": name},
-            }
-            nodes[f"rf:upscale:{key}"] = {
-                "class_type": "ImageUpscaleWithModel",
-                "inputs": {"upscale_model": ["rf:upscale-loader", 0], "image": image},
-            }
+        nodes["rf:upscale-loader"] = {
+            "class_type": "UpscaleModelLoader",
+            "inputs": {"model_name": name},
+        }
+        nodes[f"rf:upscale:{key}"] = {
+            "class_type": "ImageUpscaleWithModel",
+            "inputs": {"upscale_model": ["rf:upscale-loader", 0], "image": image},
+        }
         node["inputs"]["images"] = [f"rf:upscale:{key}", 0]
     prompt.update(nodes)
 

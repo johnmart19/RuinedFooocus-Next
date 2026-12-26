@@ -30,8 +30,6 @@ export function TransformPanel({
   setTransformFit,
   transformInterp,
   setTransformInterp,
-  transformFsrVer,
-  setTransformFsrVer,
   transformRotation,
   setTransformRotation,
   transformFlip,
@@ -60,8 +58,6 @@ export function TransformPanel({
   setTransformFit: (v: string) => void;
   transformInterp: string;
   setTransformInterp: (v: string) => void;
-  transformFsrVer: string;
-  setTransformFsrVer: (v: string) => void;
   transformRotation: string;
   setTransformRotation: (v: string) => void;
   transformFlip: string;
@@ -80,9 +76,7 @@ export function TransformPanel({
       <ToolSelect
         label={t("Transform operation")}
         hint={
-          cropsToMask
-            ? t("Paint over the part to keep. The picture is cropped to it.")
-            : undefined
+          cropsToMask ? t("Paint over the part to keep. The picture is cropped to it.") : undefined
         }
         value={transformOp}
         onChange={setTransformOp}
@@ -140,22 +134,8 @@ export function TransformPanel({
             label={t("Method")}
             value={transformInterp}
             onChange={setTransformInterp}
-            options={namedChoices(
-              capabilities?.transform_interpolations,
-              TOOL_CHOICES.SCALING,
-              t,
-            )}
+            options={namedChoices(capabilities?.transform_interpolations, TOOL_CHOICES.SCALING, t)}
           />
-          {transformInterp === "amd-fsr" && (
-            <ToolSelect
-              label={t("AMD FSR version")}
-              value={transformFsrVer}
-              onChange={setTransformFsrVer}
-              options={(
-                capabilities?.transform_fsr_versions || ["fsr4", "fsr3", "fsr2", "fsr1"]
-              ).map((id) => ({ value: id, label: id.replace(/^fsr/, "FSR ") }))}
-            />
-          )}
         </>
       )}
       {transformOp === "rotate" && (
@@ -196,11 +176,7 @@ export function TransformPanel({
             label={t("Padding style")}
             value={transformPaddingStyle}
             onChange={setTransformPaddingStyle}
-            options={namedChoices(
-              capabilities?.transform_padding_styles,
-              TOOL_CHOICES.BORDERS,
-              t,
-            )}
+            options={namedChoices(capabilities?.transform_padding_styles, TOOL_CHOICES.BORDERS, t)}
           />
           {transformPaddingStyle === "color" && (
             <ToolColor
@@ -494,11 +470,7 @@ export function MaskPanel({
             value={maskExpand}
             onChange={setMaskExpand}
           />
-          <ToolCheck
-            label={t("Tapered corners")}
-            checked={maskTapered}
-            onChange={setMaskTapered}
-          />
+          <ToolCheck label={t("Tapered corners")} checked={maskTapered} onChange={setMaskTapered} />
         </>
       )}
       {maskOp === "feather" && (

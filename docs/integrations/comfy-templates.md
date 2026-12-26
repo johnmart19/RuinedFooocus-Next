@@ -141,8 +141,7 @@ final sampler: the result is upscaled with `LatentUpscaleBy` (Latent) or decoded
 run through the chosen upscale model and re-encoded with the template's VAE, then a
 copy of the final sampler refines it with the Hires steps, denoise and seed (for
 custom samplers, `SplitSigmasDenoise` on the template's schedule and a new
-`RandomNoise`). The settings come from the request with the saved defaults. AMD FSR upscalers run
-through RF's `RFAMDFSRUpscale` node. Templates whose result does not come straight from
+`RandomNoise`). The settings come from the request with the saved defaults. Templates whose result does not come straight from
 one sampler cannot take Hires fix.
 
 ### Controls that follow the template

@@ -726,12 +726,6 @@
   "image_processing.white_point": "화이트 포인트",
   "image_processing.midtone_gamma": "중간 톤 감마",
   "gallery.apply_painting": "그림 적용",
-  "image_processing.amd_fsr": "AMD FSR",
-  "image_processing.fsr_version": "FSR 버전",
-  "image_processing.fsr_4": "FSR 4",
-  "image_processing.fsr_3": "FSR 3",
-  "image_processing.fsr_2": "FSR 2",
-  "image_processing.fsr_1": "FSR 1",
   "shell.power_ups": "파워업",
   "models.create_int8_copy": "INT8 사본 만들기",
   "models.benchmark_pair": "두 모델 비교",
@@ -902,7 +896,6 @@
   "generation.writing_the_prompt_count_tokens": "프롬프트 작성 중 · {count} 토큰",
   "models.the_models_comfyui_workflow": "모델의 ComfyUI 워크플로",
   "desktop.add_bounding_box": "+ 경계 상자 추가",
-  "desktop.amd_fsr_version": "AMD FSR 버전",
   "desktop.adapter_reference_image": "어댑터 참조 이미지",
   "desktop.add_image_from_gallery_to_grid": "갤러리 이미지를 그리드에 추가",
   "desktop.add_reference_image": "참조 이미지 추가",
@@ -2952,7 +2945,6 @@
   "polish.soft_bilinear": "부드럽게(bilinear)",
   "polish.for_shrinking_area": "축소용(area)",
   "polish.hard_pixels_nearest": "또렷한 픽셀(nearest)",
-  "polish.sharp_amd_fsr": "선명하게(AMD FSR)",
   "polish.90_to_the_right": "오른쪽으로 90°",
   "polish.90_to_the_left": "왼쪽으로 90°",
   "polish.upside_down_180": "거꾸로(180°)",
@@ -3767,5 +3759,7 @@
   "chat.own_picture_reader_or_helper": "전용 이미지 리더가 있으면 모든 세부 사항을 직접 봅니다. {helper} 모델은 바로 사용할 수 있지만 이미지를 설명해 줄 뿐입니다.",
   "chat.download_its_reader_size": "전용 리더 다운로드 ({size})",
   "chat.let_helper_describe_it": "{helper}에게 설명 맡기기",
-  "chat.downloading_its_picture_reader": "전용 이미지 리더 다운로드 중: {percent}%. 그동안 {helper} 모델이 이미지를 설명합니다."
+  "chat.downloading_its_picture_reader": "전용 이미지 리더 다운로드 중: {percent}%. 그동안 {helper} 모델이 이미지를 설명합니다.",
+  "create.saved_size_largest": "{width} × {height}(으)로 저장합니다. RF가 저장하는 최대 크기(64 MP)이며 비율은 그대로입니다.",
+  "create.saved_size": "{width} × {height}(으)로 저장({megapixels} MP)"
 }
