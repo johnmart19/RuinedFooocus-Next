@@ -3766,5 +3766,8 @@
   "media.standing_still": "静止",
   "desktop.common_in_its_training_pictures": "学習画像によくあるタグ",
   "desktop.its_maker_names_no_trigger_words": "作者はトリガーワードを示していません。強度を設定し、いつもどおりプロンプトを書いてください。",
-  "desktop.rf_found_no_page_for_this_lora": "このファイルのページが見つからないため、トリガーワードがあるかどうか分かりません。ダウンロード元を確認してください。高速化用や編集用のLoRAには不要です。キャラクターなら名前を試してください。"
+  "desktop.rf_found_no_page_for_this_lora": "このファイルのページが見つからないため、トリガーワードがあるかどうか分かりません。ダウンロード元を確認してください。高速化用や編集用のLoRAには不要です。キャラクターなら名前を試してください。",
+  "desktop.turn_into_a_figurine": "フィギュアにする",
+  "desktop.draws_a_character_again_as_a_collectible": "キャラクターを、顔、服、ポーズはそのままに、立体のコレクションフィギュアとして描き直します。",
+  "desktop.optional_where_it_stands": "任意：立っている場所。例：秋の森の小道、暖かい光"
 }

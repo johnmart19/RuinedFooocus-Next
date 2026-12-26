@@ -3766,5 +3766,8 @@
   "media.standing_still": "Standing still",
   "desktop.common_in_its_training_pictures": "Common in its training pictures",
   "desktop.its_maker_names_no_trigger_words": "Its maker names no trigger words. Set the strength and write your prompt as usual.",
-  "desktop.rf_found_no_page_for_this_lora": "RF found no page for this file and cannot tell whether it has trigger words. Look where you downloaded it. Speed and editing LoRAs need none; for a character, try its name."
+  "desktop.rf_found_no_page_for_this_lora": "RF found no page for this file and cannot tell whether it has trigger words. Look where you downloaded it. Speed and editing LoRAs need none; for a character, try its name.",
+  "desktop.turn_into_a_figurine": "Turn into a figurine",
+  "desktop.draws_a_character_again_as_a_collectible": "Draws a character again as a collectible 3D figure, with the same face, clothes and pose.",
+  "desktop.optional_where_it_stands": "Optional: where it stands, for example: on a forest path in autumn, warm light"
 }

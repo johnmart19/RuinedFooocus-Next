@@ -1,5 +1,6 @@
 /** The Editor's simple start: what the user wants, and what the Editor sets up for it. */
-export type EditTaskId = "part" | "whole" | "redraw" | "remove" | "extend" | "enlarge" | "cutout";
+export type EditTaskId =
+  "part" | "whole" | "redraw" | "remove" | "extend" | "enlarge" | "cutout" | "figurine";
 
 export interface EditTask {
   id: EditTaskId;
@@ -78,6 +79,23 @@ export const EDIT_TASKS: EditTask[] = [
     label: "Cut out the subject",
     hint: "Keeps what stands out most and makes the rest transparent. Paint over something to keep only that.",
     model: null,
+  },
+  {
+    id: "figurine",
+    action: "edit",
+    label: "Turn into a figurine",
+    hint: "Draws a character again as a collectible 3D figure, with the same face, clothes and pose.",
+    say: "Add details (optional)",
+    example: "Optional: where it stands, for example: on a forest path in autumn, warm light",
+    model: "quick",
+    request:
+      "Turn this picture into a high-quality 3D render of the same character as a premium collectible PVC figurine. " +
+      "Keep the complete outfit with every single part exactly as drawn, the hairstyle, the pose, the proportions and the framing. " +
+      "Keep the exact outline of the face and chin and the exact shape and place of the eyes, eyelids and brows: do not make the face rounder or younger. " +
+      "Keep every color of the picture exactly, just as bright and saturated: the eyes, hair, clothes, gloves, glowing parts, light and surroundings. " +
+      "Each part is made of what it shows: cloth stays thin cloth with fine folds, skin is soft and matte, metal is metal, glass is clear, fire and liquid glow. " +
+      "Smooth clean surfaces with soft shading and real depth, no black outlines, no ink lines. " +
+      "Keep the surroundings in their colors as a gently blurred 3D scene in the same style, unless told otherwise.",
   },
 ];
 

@@ -3766,5 +3766,8 @@
   "media.standing_still": "Stillstehend",
   "desktop.common_in_its_training_pictures": "Häufig in seinen Trainingsbildern",
   "desktop.its_maker_names_no_trigger_words": "Der Ersteller nennt keine Auslösewörter. Stellen Sie die Stärke ein und schreiben Sie Ihren Prompt wie gewohnt.",
-  "desktop.rf_found_no_page_for_this_lora": "RF hat zu dieser Datei keine Seite gefunden und weiß nicht, ob sie Auslösewörter hat. Sehen Sie dort nach, wo Sie sie heruntergeladen haben. LoRAs für Tempo und Bearbeitung brauchen keine; versuchen Sie es bei einer Figur mit ihrem Namen."
+  "desktop.rf_found_no_page_for_this_lora": "RF hat zu dieser Datei keine Seite gefunden und weiß nicht, ob sie Auslösewörter hat. Sehen Sie dort nach, wo Sie sie heruntergeladen haben. LoRAs für Tempo und Bearbeitung brauchen keine; versuchen Sie es bei einer Figur mit ihrem Namen.",
+  "desktop.turn_into_a_figurine": "In eine Figur verwandeln",
+  "desktop.draws_a_character_again_as_a_collectible": "Zeichnet eine Figur neu als 3D-Sammelfigur, mit demselben Gesicht, derselben Kleidung und Haltung.",
+  "desktop.optional_where_it_stands": "Optional: wo sie steht, zum Beispiel: auf einem Waldweg im Herbst, warmes Licht"
 }

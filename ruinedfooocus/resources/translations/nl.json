@@ -3766,5 +3766,8 @@
   "media.standing_still": "Stilstaand",
   "desktop.common_in_its_training_pictures": "Vaak in de trainingsafbeeldingen",
   "desktop.its_maker_names_no_trigger_words": "De maker noemt geen triggerwoorden. Stel de sterkte in en schrijf je prompt zoals gewoonlijk.",
-  "desktop.rf_found_no_page_for_this_lora": "RF vond geen pagina voor dit bestand en weet niet of het triggerwoorden heeft. Kijk waar je het hebt gedownload. LoRA's voor snelheid en bewerken hebben er geen nodig; probeer bij een personage de naam."
+  "desktop.rf_found_no_page_for_this_lora": "RF vond geen pagina voor dit bestand en weet niet of het triggerwoorden heeft. Kijk waar je het hebt gedownload. LoRA's voor snelheid en bewerken hebben er geen nodig; probeer bij een personage de naam.",
+  "desktop.turn_into_a_figurine": "In een figuurtje veranderen",
+  "desktop.draws_a_character_again_as_a_collectible": "Tekent een personage opnieuw als 3D-verzamelfiguur, met hetzelfde gezicht, dezelfde kleding en houding.",
+  "desktop.optional_where_it_stands": "Optioneel: waar het staat, bijvoorbeeld: op een bospad in de herfst, warm licht"
 }

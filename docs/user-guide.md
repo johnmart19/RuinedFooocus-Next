@@ -279,6 +279,7 @@ shows the steps to take, and **Run** at its foot starts the edit:
 | **Add space around**         | Choose the sides and how much; the picture continues there                                          |
 | **Enlarge**                  | Pick an upscaler                                                                                    |
 | **Cut out the subject**      | Nothing: the background becomes transparent. Paint over something to keep only that                 |
+| **Turn into a figurine**     | Nothing, or where it stands: a drawn character becomes a collectible 3D figure                      |
 
 **Quick** and **Best quality, takes minutes** switch between two installed models when there is a choice. You need not
 paint exactly: an object that changed only partly under the brush is finished. For a word or a text, always paint the

@@ -1,13 +1,25 @@
 """Which installed models the Editor's simple start suggests."""
 
+import re
+
 # Instruction editors that keep a picture's text and faces, quickest good one first.
 QUICK = ("klein", "mage_flow", "mage-flow", "qwen_image_edit", "qwen-image-edit")
 # Draw a picture anew at up to 16 megapixels: minutes, but sharp down to the letters.
 THOROUGH = ("minimax_h3_image", "minimax-h3-image")
 
 
+# A base model is made for training on: it needs many times the steps of its quick sibling.
+_BASE = re.compile(r"(?<![a-z])base(?![a-z])", re.I)
+
+
+def is_base(name):
+    """Whether a file name says that this is the undistilled model, by its own words."""
+    return bool(_BASE.search(name))
+
+
 def _first(models, words):
-    return next((name for word in words for name in models if word in name.lower()), None)
+    ordered = sorted(models, key=is_base)  # Stable: otherwise in the order given.
+    return next((name for word in words for name in ordered if word in name.lower()), None)
 
 
 def suggested_models(models):

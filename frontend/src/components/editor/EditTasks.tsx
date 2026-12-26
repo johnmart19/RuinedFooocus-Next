@@ -1,4 +1,13 @@
-import { Brush, Eraser, Expand, Maximize2, Scissors, Sparkles, Wand2 } from "lucide-react";
+import {
+  Brush,
+  Eraser,
+  Expand,
+  Maximize2,
+  PersonStanding,
+  Scissors,
+  Sparkles,
+  Wand2,
+} from "lucide-react";
 import { ReadyTools } from "@/components/editor/ReadyTools";
 import { useI18n } from "@/i18n/useI18n";
 import { EDIT_TASKS, type EditTask, type EditTaskId } from "@/lib/editTasks";
@@ -11,6 +20,7 @@ const ICONS: Record<EditTaskId, typeof Brush> = {
   extend: Expand,
   enlarge: Maximize2,
   cutout: Scissors,
+  figurine: PersonStanding,
 };
 
 /** "What do you want to do?": one click sets the tool, the brush and a fitting model. */

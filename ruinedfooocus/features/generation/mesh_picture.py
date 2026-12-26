@@ -337,9 +337,10 @@ def as_drawn(drawing, figure):
 def editor():
     """(model name, path, template) of an installed model that can prepare a drawing."""
     from ruinedfooocus.features.generation import comfy_templates
+    from ruinedfooocus.features.image_editing.edit_tasks import is_base
     import ruinedfooocus.app.state as shared
 
-    for name in shared.models.get_names("checkpoints"):
+    for name in sorted(shared.models.get_names("checkpoints"), key=is_base):
         path = shared.models.get_file("checkpoints", name)
         if path is None or comfy_templates.native_class(path) not in EDITORS:
             continue

@@ -3766,5 +3766,8 @@
   "media.standing_still": "Parado",
   "desktop.common_in_its_training_pictures": "Comum nas imagens de treinamento",
   "desktop.its_maker_names_no_trigger_words": "O autor não informa palavras de ativação. Ajuste a força e escreva seu prompt como de costume.",
-  "desktop.rf_found_no_page_for_this_lora": "O RF não encontrou uma página para este arquivo e não sabe se ele tem palavras de ativação. Veja onde você o baixou. LoRAs de velocidade e de edição não precisam delas; para um personagem, tente o nome."
+  "desktop.rf_found_no_page_for_this_lora": "O RF não encontrou uma página para este arquivo e não sabe se ele tem palavras de ativação. Veja onde você o baixou. LoRAs de velocidade e de edição não precisam delas; para um personagem, tente o nome.",
+  "desktop.turn_into_a_figurine": "Transformar em figura",
+  "desktop.draws_a_character_again_as_a_collectible": "Redesenha um personagem como figura 3D de coleção, com o mesmo rosto, roupa e pose.",
+  "desktop.optional_where_it_stands": "Opcional: onde está, por exemplo: numa trilha na floresta no outono, luz quente"
 }

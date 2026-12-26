@@ -430,10 +430,12 @@ export const EditorPage: React.FC = () => {
     setTaskId(next.id);
     setAction(next.action);
     setNotice(""); // It was about the tool before.
-    setKeepRest(next.id !== "redraw");
+    setKeepRest(next.id !== "redraw" && next.id !== "figurine");
     setEditStrength(null);
     const model = next.model && suggested?.[next.model];
     if (model) setCheckpoint(model);
+    // The installed models are not known yet: the task's model is set when they are.
+    if (!capabilities) setTaskModelSet(false);
   };
   // The first visit starts with a task before the installed models are known.
   const [taskModelSet, setTaskModelSet] = useState(Boolean(kept.checkpoint));

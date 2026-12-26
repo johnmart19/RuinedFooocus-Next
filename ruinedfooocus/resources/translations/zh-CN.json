@@ -3766,5 +3766,8 @@
   "media.standing_still": "静止",
   "desktop.common_in_its_training_pictures": "训练图片中的常见标签",
   "desktop.its_maker_names_no_trigger_words": "作者没有给出触发词。设置强度，然后照常编写提示词。",
-  "desktop.rf_found_no_page_for_this_lora": "RF 没有找到此文件的页面，无法判断它是否有触发词。请查看您的下载来源。加速和编辑类 LoRA 不需要触发词；如果是角色，请尝试其名字。"
+  "desktop.rf_found_no_page_for_this_lora": "RF 没有找到此文件的页面，无法判断它是否有触发词。请查看您的下载来源。加速和编辑类 LoRA 不需要触发词；如果是角色，请尝试其名字。",
+  "desktop.turn_into_a_figurine": "变成手办",
+  "desktop.draws_a_character_again_as_a_collectible": "将角色重新绘制成收藏级 3D 手办，面部、服装和姿势保持不变。",
+  "desktop.optional_where_it_stands": "可选：所在的地方，例如：秋天的林间小路，温暖的光线"
 }

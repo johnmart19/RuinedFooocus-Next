@@ -3766,5 +3766,8 @@
   "media.standing_still": "정지 상태",
   "desktop.common_in_its_training_pictures": "학습 이미지에 자주 나오는 태그",
   "desktop.its_maker_names_no_trigger_words": "제작자가 트리거 단어를 밝히지 않았습니다. 강도를 정하고 평소처럼 프롬프트를 쓰세요.",
-  "desktop.rf_found_no_page_for_this_lora": "이 파일의 페이지를 찾지 못해 트리거 단어가 있는지 알 수 없습니다. 내려받은 곳을 확인하세요. 속도용이나 편집용 LoRA에는 필요 없습니다. 캐릭터라면 이름을 써 보세요."
+  "desktop.rf_found_no_page_for_this_lora": "이 파일의 페이지를 찾지 못해 트리거 단어가 있는지 알 수 없습니다. 내려받은 곳을 확인하세요. 속도용이나 편집용 LoRA에는 필요 없습니다. 캐릭터라면 이름을 써 보세요.",
+  "desktop.turn_into_a_figurine": "피규어로 만들기",
+  "desktop.draws_a_character_again_as_a_collectible": "캐릭터를 얼굴, 옷, 자세는 그대로 두고 수집용 3D 피규어로 다시 그립니다.",
+  "desktop.optional_where_it_stands": "선택 사항: 서 있는 곳. 예: 가을 숲길, 따뜻한 빛"
 }

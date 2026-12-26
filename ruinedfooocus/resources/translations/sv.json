@@ -3766,5 +3766,8 @@
   "media.standing_still": "Stillastående",
   "desktop.common_in_its_training_pictures": "Vanligt i träningsbilderna",
   "desktop.its_maker_names_no_trigger_words": "Skaparen anger inga triggerord. Ställ in styrkan och skriv din prompt som vanligt.",
-  "desktop.rf_found_no_page_for_this_lora": "RF hittade ingen sida för filen och vet inte om den har triggerord. Titta där du laddade ner den. LoRA för snabbhet och redigering behöver inga; prova namnet om det är en figur."
+  "desktop.rf_found_no_page_for_this_lora": "RF hittade ingen sida för filen och vet inte om den har triggerord. Titta där du laddade ner den. LoRA för snabbhet och redigering behöver inga; prova namnet om det är en figur.",
+  "desktop.turn_into_a_figurine": "Gör till en figur",
+  "desktop.draws_a_character_again_as_a_collectible": "Ritar om en figur som en 3D-samlarfigur, med samma ansikte, kläder och pose.",
+  "desktop.optional_where_it_stands": "Valfritt: var den står, till exempel: på en skogsstig på hösten, varmt ljus"
 }

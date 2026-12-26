@@ -344,11 +344,15 @@ def _edit_cost(name, template) -> float:
         size = shared.models.get_file("checkpoints", name).stat().st_size / 2**30
     except Exception:
         size = 10.0
+    from ruinedfooocus.features.image_editing.edit_tasks import is_base
+
     fast = any(word in name.lower() for word in FAST_EDITORS)
     try:
         fast = fast or bool(template and comfy_templates.fast_options(template))
     except Exception:
         pass
+    if is_base(name):  # Tens of steps, whatever its family's quick models take.
+        return size
     return size / 4 if fast else size
 
 

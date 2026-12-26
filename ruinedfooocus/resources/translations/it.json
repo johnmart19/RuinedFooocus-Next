@@ -3766,5 +3766,8 @@
   "media.standing_still": "Fermo",
   "desktop.common_in_its_training_pictures": "Frequente nelle sue immagini di addestramento",
   "desktop.its_maker_names_no_trigger_words": "L'autore non indica parole di attivazione. Imposta l'intensità e scrivi il prompt come al solito.",
-  "desktop.rf_found_no_page_for_this_lora": "RF non ha trovato una pagina per questo file e non sa se abbia parole di attivazione. Guarda dove lo hai scaricato. Le LoRA di velocità e di modifica non ne hanno bisogno; per un personaggio, prova con il suo nome."
+  "desktop.rf_found_no_page_for_this_lora": "RF non ha trovato una pagina per questo file e non sa se abbia parole di attivazione. Guarda dove lo hai scaricato. Le LoRA di velocità e di modifica non ne hanno bisogno; per un personaggio, prova con il suo nome.",
+  "desktop.turn_into_a_figurine": "Trasforma in statuina",
+  "desktop.draws_a_character_again_as_a_collectible": "Ridisegna un personaggio come statuina 3D da collezione, con lo stesso viso, gli stessi vestiti e la stessa posa.",
+  "desktop.optional_where_it_stands": "Facoltativo: dove si trova, ad esempio: su un sentiero nel bosco in autunno, luce calda"
 }
