@@ -3769,5 +3769,6 @@
   "desktop.rf_found_no_page_for_this_lora": "RF bu dosya için bir sayfa bulamadı ve tetikleyici kelimeleri olup olmadığını bilmiyor. İndirdiğiniz yere bakın. Hız ve düzenleme LoRA'larına gerekmez; bir karakterse adını deneyin.",
   "desktop.turn_into_a_figurine": "Figüre dönüştür",
   "desktop.draws_a_character_again_as_a_collectible": "Bir karakteri aynı yüz, giysi ve duruşla koleksiyonluk 3B figür olarak yeniden çizer.",
-  "desktop.optional_where_it_stands": "İsteğe bağlı: nerede durduğu, örneğin: sonbaharda bir orman yolunda, sıcak ışık"
+  "desktop.optional_where_it_stands": "İsteğe bağlı: nerede durduğu, örneğin: sonbaharda bir orman yolunda, sıcak ışık",
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "Turbo modu genellikle her zamanki kıyafeti korur. Karakteri kendiniz giydirmek için kapatın."
 }

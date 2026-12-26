@@ -3769,5 +3769,6 @@
   "desktop.rf_found_no_page_for_this_lora": "このファイルのページが見つからないため、トリガーワードがあるかどうか分かりません。ダウンロード元を確認してください。高速化用や編集用のLoRAには不要です。キャラクターなら名前を試してください。",
   "desktop.turn_into_a_figurine": "フィギュアにする",
   "desktop.draws_a_character_again_as_a_collectible": "キャラクターを、顔、服、ポーズはそのままに、立体のコレクションフィギュアとして描き直します。",
-  "desktop.optional_where_it_stands": "任意：立っている場所。例：秋の森の小道、暖かい光"
+  "desktop.optional_where_it_stands": "任意：立っている場所。例：秋の森の小道、暖かい光",
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "ターボモードではいつもの服が残ることがよくあります。自分で服を決めるにはオフにしてください。"
 }

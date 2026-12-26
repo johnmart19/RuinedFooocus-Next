@@ -3769,5 +3769,6 @@
   "desktop.rf_found_no_page_for_this_lora": "RF hat zu dieser Datei keine Seite gefunden und weiß nicht, ob sie Auslösewörter hat. Sehen Sie dort nach, wo Sie sie heruntergeladen haben. LoRAs für Tempo und Bearbeitung brauchen keine; versuchen Sie es bei einer Figur mit ihrem Namen.",
   "desktop.turn_into_a_figurine": "In eine Figur verwandeln",
   "desktop.draws_a_character_again_as_a_collectible": "Zeichnet eine Figur neu als 3D-Sammelfigur, mit demselben Gesicht, derselben Kleidung und Haltung.",
-  "desktop.optional_where_it_stands": "Optional: wo sie steht, zum Beispiel: auf einem Waldweg im Herbst, warmes Licht"
+  "desktop.optional_where_it_stands": "Optional: wo sie steht, zum Beispiel: auf einem Waldweg im Herbst, warmes Licht",
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "Der Turbomodus behält oft das übliche Outfit. Schalten Sie ihn aus, um die Figur selbst einzukleiden."
 }

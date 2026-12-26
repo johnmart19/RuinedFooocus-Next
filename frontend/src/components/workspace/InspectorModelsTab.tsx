@@ -28,6 +28,8 @@ import { useAppStore } from "@/stores/useAppStore";
 export interface InspectorModelsTabProps {
   bootstrap: BootstrapPayload | null;
   activeConfig: ModelConfigPayload | null;
+  /** The workflow's Turbo switch is on. */
+  turbo: boolean;
   caps: DerivedCapabilities;
   draft: WorkspaceDraft;
   models: Array<{ value: string; label: string }>;
@@ -66,6 +68,7 @@ export interface InspectorModelsTabProps {
 export function InspectorModelsTab({
   bootstrap,
   activeConfig,
+  turbo,
   caps,
   draft,
   models,
@@ -159,7 +162,9 @@ export function InspectorModelsTab({
       {modelsSubTab === "models" && (
         <div className="space-y-2">
           {models.length === 0 && (
-            <div className="text-xs text-[var(--rf-text-dim)]">{t("No image models installed")}</div>
+            <div className="text-xs text-[var(--rf-text-dim)]">
+              {t("No image models installed")}
+            </div>
           )}
           <div className={resourceGrid}>
             {models
@@ -239,6 +244,7 @@ export function InspectorModelsTab({
             info={loraInfo}
             prompt={draft.prompt}
             automatic={draft.selectedStyles.includes(LORA_KEYWORDS)}
+            turbo={turbo}
             onLoras={(change) => onUpdateDraft((d) => withLoras(d, change(d.selectedLoras)))}
             onPrompt={(change) => onUpdateDraft((d) => ({ ...d, prompt: change(d.prompt) }))}
           />

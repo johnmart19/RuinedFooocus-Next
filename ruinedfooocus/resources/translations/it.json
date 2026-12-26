@@ -3769,5 +3769,6 @@
   "desktop.rf_found_no_page_for_this_lora": "RF non ha trovato una pagina per questo file e non sa se abbia parole di attivazione. Guarda dove lo hai scaricato. Le LoRA di velocità e di modifica non ne hanno bisogno; per un personaggio, prova con il suo nome.",
   "desktop.turn_into_a_figurine": "Trasforma in statuina",
   "desktop.draws_a_character_again_as_a_collectible": "Ridisegna un personaggio come statuina 3D da collezione, con lo stesso viso, gli stessi vestiti e la stessa posa.",
-  "desktop.optional_where_it_stands": "Facoltativo: dove si trova, ad esempio: su un sentiero nel bosco in autunno, luce calda"
+  "desktop.optional_where_it_stands": "Facoltativo: dove si trova, ad esempio: su un sentiero nel bosco in autunno, luce calda",
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "La modalità turbo mantiene spesso l'abito abituale. Disattivala per vestire tu il personaggio."
 }

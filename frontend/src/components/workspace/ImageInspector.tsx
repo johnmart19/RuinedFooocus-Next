@@ -577,6 +577,7 @@ export const ImageInspector = memo(function ImageInspector({
           <InspectorModelsTab
             bootstrap={bootstrap}
             activeConfig={activeConfig}
+            turbo={turbo}
             caps={caps}
             draft={draft}
             models={models}

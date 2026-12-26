@@ -107,9 +107,11 @@ export const ChosenLoras: React.FC<{
   prompt: string;
   /** RF adds the words of a LoRA whose preset is not chosen. */
   automatic: boolean;
+  /** Turbo mode is on: its few steps draw the LoRA's own outfit whatever the prompt says. */
+  turbo: boolean;
   onLoras: (change: (loras: ChosenLora[]) => ChosenLora[]) => void;
   onPrompt: (change: (prompt: string) => string) => void;
-}> = ({ loras, info, prompt, automatic, onLoras, onPrompt }) => {
+}> = ({ loras, info, prompt, automatic, turbo, onLoras, onPrompt }) => {
   const { t } = useI18n();
   const [notes, setNotes] = useState<Record<string, LoraNotes>>({});
   const asked = useRef(new Set<string>());
@@ -305,7 +307,14 @@ export const ChosenLoras: React.FC<{
                 {automatic && lora.own_clothes && presetIn(text, presets) < 0 && (
                   <p className="rf-hint">
                     {t("Write the clothes in your prompt, for example: white swimsuit, straw hat.")}{" "}
-                    {lora.strength > OWN_CLOTHES_STRENGTH && (
+                    {turbo && (
+                      <span className="block text-[var(--rf-warning)]">
+                        {t(
+                          "Turbo mode often keeps the usual outfit. Turn it off to dress the character yourself.",
+                        )}
+                      </span>
+                    )}
+                    {!turbo && lora.strength > OWN_CLOTHES_STRENGTH && (
                       <button
                         type="button"
                         onClick={() => change(lora.name, { strength: OWN_CLOTHES_STRENGTH })}

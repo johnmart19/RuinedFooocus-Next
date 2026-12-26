@@ -3769,5 +3769,6 @@
   "desktop.rf_found_no_page_for_this_lora": "RF nie znalazł strony tego pliku i nie wie, czy ma on słowa wyzwalające. Sprawdź tam, skąd go pobrano. LoRA do przyspieszania i edycji ich nie potrzebują; dla postaci spróbuj jej imienia.",
   "desktop.turn_into_a_figurine": "Zamień w figurkę",
   "desktop.draws_a_character_again_as_a_collectible": "Rysuje postać na nowo jako kolekcjonerską figurkę 3D, z tą samą twarzą, ubraniem i pozą.",
-  "desktop.optional_where_it_stands": "Opcjonalnie: gdzie stoi, na przykład: na leśnej ścieżce jesienią, ciepłe światło"
+  "desktop.optional_where_it_stands": "Opcjonalnie: gdzie stoi, na przykład: na leśnej ścieżce jesienią, ciepłe światło",
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "Tryb turbo często zachowuje zwykły strój. Wyłącz go, aby samodzielnie ubrać postać."
 }
