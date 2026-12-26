@@ -31,7 +31,9 @@ OPTIONS = (
         "name": SIDES,
         "label": "Draw the other sides first",
         "kind": "BOOLEAN",
-        "default": True,
+        # One picture gives a cleaner shape than one with sides that only nearly match it:
+        # as close to the real model as four real views, with whole arms and clothes.
+        "default": False,
         "choices": [],
         "info": (
             "For a character: FLUX.2 Klein draws the back and the side to match your picture, "
@@ -83,8 +85,19 @@ OTHER_SIDES = {
     "from the side, in full profile, the face and the shoes point to the left edge of the "
     "picture. The first picture shows it from the front, the second from behind." + SAME,
 }
+# The left side in a mirror, made into the right one: drawn from nothing, the two had other
+# outlines, and the model built from them was smeared.
+OTHER_SIDE = (
+    "The first picture shows this figurine in profile, facing right. Keep its pose, outline, "
+    "size and position exactly. Only correct the colours and the details of the clothes: this is "
+    "the other side of the character, the one at the left edge of the second picture. Take the "
+    "sleeve, the glove and the front of the clothes of that side from the second picture. Plain "
+    "light grey background."
+)
 PIXELS, LONGEST = 1_600_000, 2048
-INK = 0.06  # Share of thin dark lines inside the figure: drawings from 0.09, renders and photos to 0.04.
+# Share of the light edge with a dark contour: ink drawings from 0.88, renders to 0.48,
+# painted pictures between 0.5 and 0.65 (measured on 9 drawings and 37 renders).
+INK = 0.7
 
 
 def ink_lines(image):
@@ -99,14 +112,25 @@ def ink_lines(image):
 
 
 def ink_share(image, figure):
-    """How much of the figure is thin dark lines."""
+    """How much of the figure's light edge has a dark contour (0 to 1). Lines inside say
+    little: straps and seams of a render count as many as the ink of a drawing."""
     import cv2
 
-    lines = ink_lines(image)
-    size = lines.shape[::-1]
-    inner = cv2.resize(figure.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST)
-    inner = cv2.erode(inner, np.ones((3, 3), np.uint8)) > 0
-    return float(lines[inner].mean()) if inner.any() else 0.0
+    picture, inside = cropped(image, figure)
+    scale = 1024 / max(picture.size)
+    size = [max(1, round(side * scale)) for side in picture.size]
+    light = cv2.cvtColor(np.asarray(picture.resize(size)), cv2.COLOR_RGB2LAB)[..., 0]
+    depth = cv2.distanceTransform(
+        cv2.resize(inside.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST), cv2.DIST_L2, 5
+    )
+    near = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    rim = np.where((depth > 0) & (depth <= 4.5), light, 255).astype(np.uint8)
+    darkest = cv2.erode(rim, near).astype(float)
+    # The figure's own brightness, just inside the contour.
+    skin = ((depth > 5) & (depth <= 10)).astype(np.float32)
+    level = cv2.blur(skin * light, (13, 13)) / np.maximum(cv2.blur(skin, (13, 13)), 1e-3)
+    edge = (depth > 0) & (depth <= 1.5) & (level > 90)  # On dark clothes ink does not show.
+    return float((level - darkest > 45)[edge].mean()) if edge.sum() > 100 else 0.0
 
 
 def cropped(image, figure, margin=0.1):
@@ -150,6 +174,75 @@ def _guided(guide, values, radius, softness):
     return np.einsum("hwi,hwij->hwj", guide, mean(slope)) + mean(rest)
 
 
+def _lines(image):
+    """Where edges are, soft enough for two pictures of one figure to meet."""
+    import cv2
+
+    grey = cv2.GaussianBlur(np.asarray(image.convert("L"), np.float32) / 255, (0, 0), 1.5)
+    edges = np.hypot(cv2.Sobel(grey, cv2.CV_32F, 1, 0), cv2.Sobel(grey, cv2.CV_32F, 0, 1))
+    return cv2.GaussianBlur(edges, (0, 0), 2)
+
+
+def aligned(render, drawing):
+    """``render`` moved, sized and turned onto the drawing: an edit model redraws a figure a
+    few pixels off, and the drawing's colours then lay beside its edges."""
+    import cv2
+    from PIL import Image
+
+    scale = 640 / max(drawing.size)
+    small = [max(1, round(side * scale)) for side in drawing.size]
+    wanted, own = _lines(drawing.resize(small)), _lines(render.resize(small))
+    fit = np.eye(2, 3, dtype=np.float32)
+    try:
+        _match, fit = cv2.findTransformECC(
+            wanted,
+            own,
+            fit,
+            cv2.MOTION_AFFINE,
+            (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 200, 1e-6),
+        )
+    except cv2.error:  # Nothing to hold on to.
+        return render
+    if np.abs(fit[:, :2] - np.eye(2)).max() > 0.08 or np.abs(fit[:, 2]).max() > 0.08 * 640:
+        return render  # Another pose, not a few pixels.
+    fit[:, 2] /= scale
+    moved = cv2.warpAffine(
+        np.asarray(render.convert("RGB")),
+        fit,
+        drawing.size,
+        flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP,
+        borderMode=cv2.BORDER_REPLICATE,
+    )
+    return Image.fromarray(moved)
+
+
+def _marks(wanted, own, figure):
+    """How much of the drawing's own pixel to keep (0 to 1): small, strongly coloured marks,
+    such as a painted forehead. They are no ink lines, and an edit model leaves them out."""
+    import cv2
+    from scipy import ndimage
+
+    around = [
+        cv2.medianBlur((wanted[..., channel] + 128).clip(0, 255).astype(np.uint8), 25) - 128.0
+        for channel in (1, 2)
+    ]
+    stands_out = np.hypot(wanted[..., 1] - around[0], wanted[..., 2] - around[1])
+    missing = np.hypot(wanted[..., 1] - own[..., 1], wanted[..., 2] - own[..., 2])
+    strong = np.hypot(wanted[..., 1], wanted[..., 2])
+    found = (stands_out > 25) & (missing > 25) & (strong > 40) & figure
+    found = ndimage.binary_opening(found)
+    # To its own soft edge: the middle alone is a smaller mark.
+    whole = (stands_out > 10) & (missing > 10) & (strong > 20) & figure
+    found = ndimage.binary_propagation(found, mask=whole | found)
+    groups, count = ndimage.label(ndimage.binary_dilation(found, iterations=2))
+    groups = np.asarray(groups)
+    if not count:
+        return np.zeros(figure.shape, np.float32)
+    large = np.flatnonzero(np.bincount(groups.ravel()) >= 40)
+    found = np.isin(groups, large[large > 0])
+    return cv2.GaussianBlur(found.astype(np.float32), (0, 0), 1)
+
+
 def in_colours_of(drawing, render, figure):
     """``render`` with the drawing's colours, its own shading kept, on an even square
     ground (transparent, for who asks). Both show the same pose, pixel on pixel."""
@@ -169,10 +262,28 @@ def in_colours_of(drawing, render, figure):
         rest = [ndimage.median_filter(values[..., channel], 9) for channel in (1, 2)]
         return np.stack([light, *rest], -1)
 
-    wanted, own = lab(drawing.resize(render.size)), lab(render)
-    change = without_lines(wanted) - without_lines(own)
+    drawing = drawing.resize(render.size)
+    render = aligned(render, drawing)
+    wanted, own = lab(drawing), lab(render)
+    flat, plain = without_lines(wanted), without_lines(own)
+    change = flat - plain
     change[..., 0] *= 0.75  # The drawing's flat light would take the shading away.
-    result = cv2.cvtColor(own + _guided(own / 100, change, 14, 0.002), cv2.COLOR_LAB2RGB)
+    result = own + _guided(own / 100, change, 14, 0.002)
+    # Where the render has an edge in another place (a stocking that ends lower), there is
+    # nothing to guide the colours: the drawing's own, with the render's shading.
+    apart = np.linalg.norm(without_lines(result) - flat, axis=-1)
+    core = ndimage.binary_opening((apart > 22) & figure, iterations=6)
+    groups, _count = ndimage.label(core)
+    # A whole part of the clothes only: small spots on wings and ears looked torn.
+    large = np.bincount(groups.ravel()) >= 0.002 * figure.sum()
+    large[0] = False
+    near = ndimage.binary_dilation(large[groups], iterations=14)  # Its edge, not the next part.
+    other = ndimage.binary_propagation(large[groups], mask=((apart > 10) & figure & near) | core)
+    other = ndimage.binary_fill_holes(ndimage.binary_closing(other, iterations=4))
+    other = cv2.GaussianBlur(other.astype(np.float32), (0, 0), 1.5)[..., None]
+    result = result * (1 - other) + (flat + (own - plain) * 0.5) * other
+    kept = _marks(wanted, result, figure)[..., None]
+    result = cv2.cvtColor(result * (1 - kept) + wanted * kept, cv2.COLOR_LAB2RGB)
     # Anything else around the figure becomes floating blocks, and Pixal3D reads the
     # camera's angle from the picture's width: a narrow one gave a wrong angle.
     soft = cv2.GaussianBlur(figure.astype(np.float32), (0, 0), 1)[..., None]
@@ -329,6 +440,82 @@ def multi_view_model():
     return None
 
 
+def _colour_name(pixels):
+    """A plain word for the colour most of these RGB pixels have."""
+    import cv2
+
+    row = np.asarray(pixels, np.float32).reshape(1, -1, 3) / 255
+    light, a, b = np.median(cv2.cvtColor(row, cv2.COLOR_RGB2LAB)[0], axis=0)
+    strength, hue = np.hypot(a, b), np.degrees(np.arctan2(b, a)) % 360
+    if light < 28 and strength < 25:
+        return "black"
+    if strength < 14:
+        return "white" if light > 70 else "grey" if light > 40 else "dark grey"
+    if light > 50 and strength < 45 and 15 < hue < 80:
+        return "skin-coloured"
+    names = ((20, "pink"), (50, "red"), (75, "orange"), (105, "yellow"), (165, "green"))
+    names += ((225, "teal"), (295, "blue"), (335, "purple"), (361, "pink"))
+    return next(name for end, name in names if hue < end)
+
+
+def hands(front, figure):
+    """The colours at the figure's two ends in the front view, (left edge, right edge), when
+    those are its hands: arms held away from the body. None otherwise."""
+    from scipy import ndimage
+
+    left, top, right, bottom = bounds_of(figure)
+    wide, tall = right - left, bottom - top
+    if wide < 0.4 * tall:
+        return None
+    inside = ndimage.binary_erosion(figure, iterations=max(1, tall // 400))  # Not its soft edge.
+    colours, found = np.asarray(front.convert("RGB")), []
+    # The fingers alone: a wide sleeve ends right beside them.
+    for first, last in ((left, left + wide // 32), (right - wide // 32, right)):
+        rows, columns = np.nonzero(inside[top:bottom, first:last])
+        if not len(rows) or not 0.25 < np.median(rows) / tall < 0.75:
+            return None
+        found.append(_colour_name(colours[top + rows, first + columns]))
+    return tuple(found)
+
+
+def words_for(name, seen):
+    """What a side must show, for the edit model: it painted both gloves in one colour and
+    left patterns out where the first picture does not show them. ``seen``: see ``hands``."""
+    if name == "right":
+        words = OTHER_SIDE
+    else:
+        words = OTHER_SIDES[name] + (
+            " Every part keeps the colour its outside has in the first picture; the inside of a coat "
+            "stays inside. Add no pattern, picture or ornament that the first picture does not show; "
+            "a collar with a pattern has it all around."
+        )
+    if seen is None or seen[0] == seen[1]:
+        return words
+    if name == "back":  # From behind the hands change places.
+        return words + (
+            f" The two sides of the character are different: the hand at the left edge of this "
+            f"picture is {seen[1]}, the hand at the right edge is {seen[0]}."
+        )
+    near = seen[1] if name == "left" else seen[0]
+    return words + f" The arm nearest to the camera has a {near} hand."
+
+
+def is_lopsided(front, figure):
+    """Whether the character's two sides differ: one black and one white glove, a coat on one
+    shoulder. Then its left side in a mirror is a wrong right side."""
+    import cv2
+    from PIL import Image
+
+    left, top, right, bottom = bounds_of(figure)
+    box, size = (left, top, right, bottom), (96, 192)
+    colours = np.asarray(front.convert("RGB").crop(box).resize(size), np.float32) / 255
+    shape = Image.fromarray(figure[top:bottom, left:right].astype(np.uint8) * 255).resize(size)
+    colours = cv2.cvtColor(cv2.GaussianBlur(colours, (0, 0), 2), cv2.COLOR_RGB2LAB)
+    both = (np.asarray(shape) > 127) & (np.asarray(shape) > 127)[:, ::-1]
+    apart = np.linalg.norm(colours - colours[:, ::-1], axis=-1)
+    return bool(both.any()) and float((apart[both] > 25).mean()) > 0.15
+
+
 def _shoes_left(figure):
     from ruinedfooocus.features.image_processing import turnaround
 
@@ -369,11 +556,12 @@ def other_sides(front, figure, run_graph, stage, back=None):
     if back is not None:
         picture, outline = back
         drawn["back"], shapes["back"] = _at_size_of(picture, outline, close.size, shape)
-    for name, words in OTHER_SIDES.items():
+    seen = hands(close, shape)
+    for name in OTHER_SIDES:
         if name in drawn:
             continue
         stage("Drawing the other sides")
-        side = _edited(list(drawn.values()), words, run_graph)
+        side = _edited(list(drawn.values()), words_for(name, seen), run_graph)
         if side is None:
             return None
         side = side.resize(close.size)
@@ -385,13 +573,22 @@ def other_sides(front, figure, run_graph, stage, back=None):
         return None
     if not _shoes_left(shapes["left"]):
         drawn["left"], shapes["left"] = ImageOps.mirror(drawn["left"]), shapes["left"][:, ::-1]
+    if is_lopsided(close, shape):
+        stage("Drawing the other sides")
+        side, outline = ImageOps.mirror(drawn["left"]), shapes["left"][:, ::-1]
+        changed = _edited([side, drawn["front"]], words_for("right", seen), run_graph)
+        changed = changed.resize(close.size)
+        there = figure_in(changed, TEMPLATE, run_graph)
+        if (there & outline).sum() / max(1, (there | outline).sum()) > 0.9:
+            drawn["right"], shapes["right"] = changed, there
+            print("[3D] The two sides differ: the right one is drawn from the left", flush=True)
     cut = {}
     for name, picture in drawn.items():
         cut[name] = _cut_out(picture, shapes[name])
+    if "right" not in cut:
+        cut["right"] = ImageOps.mirror(cut["left"])
     ready = {name: _close(picture) for name, picture in cut.items()}
-    ready["right"] = ImageOps.mirror(ready["left"])
-    sides = {"left": cut["left"], "back": cut["back"], "right": ImageOps.mirror(cut["left"])}
-    return ready, sides
+    return ready, {name: cut[name] for name in ("left", "back", "right")}
 
 
 def _wrong_sides(drawn, shapes):
@@ -443,7 +640,7 @@ def prepared_views(source, template, run_graph, stage):
     views = turnaround.split_views(source)
     figures = {name: figure_in(views[name], template, run_graph) for name in SEEN_FROM}
     lines = ink_share(views["front"], figures["front"])
-    print(f"[3D] Lines in the picture: {lines:.3f} (a drawing: from {INK})", flush=True)
+    print(f"[3D] Ink contour: {lines:.2f} (a drawing: from {INK})", flush=True)
     if lines < INK or editor() is None:
         return None
     pictures = {}
@@ -491,9 +688,14 @@ def _may_switch(template, chosen):
     return template == TEMPLATE and all(name.startswith("rf.") for name in chosen)
 
 
-def wanted(chosen, name):
+def options(many):
+    """The switches of a 3D template; ``many``: one that is made for several sides."""
+    return tuple({**option, "default": True} if many else option for option in OPTIONS)
+
+
+def wanted(chosen, name, many=False):
     """The switch ``name`` as set, else its default."""
-    default = next(option["default"] for option in OPTIONS if option["name"] == name)
+    default = next(option["default"] for option in options(many) if option["name"] == name)
     return bool(chosen.get(name, default))
 
 
@@ -516,7 +718,10 @@ def around(template, gen_data, callback, make):
     chosen = (gen_data.get(comfy_templates.OPTIONS_KEY) or {}).get(template) or {}
     prepare, colours = wanted(chosen, PREPARE), wanted(chosen, COLOURS)
     many = comfy_templates.takes_views(template)
-    draw = wanted(chosen, SIDES) and (many or _may_switch(template, chosen))
+    # A back that the picture itself shows is used either way, unless switched off by hand.
+    several = many or _may_switch(template, chosen)
+    draw = several and wanted(chosen, SIDES, many)
+    own_back = several and wanted(chosen, SIDES, True)
     if source is None or not applies(template) or not (prepare or colours or draw):
         return make(None)
     name_stage = getattr(callback, "stage", None)
@@ -554,7 +759,7 @@ def around(template, gen_data, callback, make):
         """(the picture as a figurine when it is a drawing, its figure, whether it changed)"""
         figure = figure_in(picture, template, run_graph)
         lines = ink_share(picture, figure)
-        print(f"[3D] Lines in the picture: {lines:.3f} (a drawing: from {INK})", flush=True)
+        print(f"[3D] Ink contour: {lines:.2f} (a drawing: from {INK})", flush=True)
         if not prepare or lines < INK:
             return picture, figure, False
         stage("Turning the drawing into a figurine")
@@ -565,12 +770,13 @@ def around(template, gen_data, callback, make):
         return figurine, np.asarray(figurine.getchannel("A")) > 127, True
 
     def prepared():
-        nonlocal views, sides, back
+        nonlocal views, sides, back, draw
         stage("Looking at the picture")
         from ruinedfooocus.features.image_processing import turnaround
 
-        pair = turnaround.front_and_back(source) if draw and editor() else None
+        pair = turnaround.front_and_back(source) if own_back and editor() else None
         if pair:
+            draw = True
             # Built as one figure, two of them became one flat board.
             print("[3D] The picture shows the front and the back", flush=True)
             front, figure, _changed = ready(pair["front"])
@@ -607,6 +813,7 @@ def around(template, gen_data, callback, make):
         other = attempt("Drawing the other sides", every_side)
     if many and back and not views:
         replaced = None  # The workflow says itself which sides it misses.
+
     results = make(replaced or (picture if other else None), views, other)
     if figure is None:
         return results

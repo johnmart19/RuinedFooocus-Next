@@ -4426,7 +4426,9 @@ def _options(template_id):
         return result
     from ruinedfooocus.features.generation import mesh_picture
 
-    around = mesh_picture.OPTIONS if mesh_picture.applies(template_id) else ()
+    around = (
+        mesh_picture.options(takes_views(template_id)) if mesh_picture.applies(template_id) else ()
+    )
     for option in result:
         if _option_key(option["label"]) == "texture resolution":
             option["advanced"] = True  # Set by the 3D quality; its own default is Standard's.

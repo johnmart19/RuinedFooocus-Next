@@ -17,10 +17,15 @@ def lean(points):
     """How far a standing figure leans towards the viewer (+z), in degrees; 0 when it
     stands, or is no standing figure."""
     low, high = points.min(0), points.max(0)
-    height, depth = high[1] - low[1], high[2] - low[2]
-    if height < TALL * depth or height <= 0:
+    height = high[1] - low[1]
+    if height <= 0:
         return 0.0
     level = (points[:, 1] - low[1]) / height
+    # The depth of the body: a long ponytail or a lantern held out in front is not it.
+    legs = points[(level > 0.05) & (level < 0.45), 2]
+    depth = np.ptp(np.percentile(legs, (10, 90))) if len(legs) > 50 else high[2] - low[2]
+    if height < TALL * depth:
+        return 0.0
     # The middle of the body in level slices: without the feet, which point forward, and
     # by the slice's middle half, which hair and capes behind the body move little.
     places, middles = [], []

@@ -23,7 +23,11 @@ SAME_THING = {"front": 30}
 SAME_SIDE = 7
 LONELY = 800  # Pixels: a patch the picture agrees with must be larger to be laid on.
 SAME_GRAZED = 4  # For every side, where it sees the surface at a flat angle.
+SPREAD = 3_000_000  # Points on the whole surface: several for each pixel of a view.
 LOOK = 768  # Size of the views in which the two are compared.
+BESIDE = 2  # Pixels from an edge of the shape, in views of LOOK: the outlines differ by less.
+TURNED = 0.25  # How far a surface may turn from the picture the model was made from: 75 degrees.
+DETAIL = 900  # Pixels: a mark or a badge is not larger, in views of LOOK.
 STEP = 0.02  # In depth, of the model's height: an edge between two parts of the model.
 ROOM = 30  # Pixels from an edge where a difference does no harm: a pattern on the clothes.
 SHIFT = 5  # Pixels a line or a stripe of the picture may lie beside the model's.
@@ -184,8 +188,26 @@ def marker(inside):
     )
 
 
+def _spread(positions, uvs, faces, count):
+    """Points all over a surface, evenly by area: (positions, places in its texture). Seen
+    through the corners alone a model has gaps, and what lies behind shows in them."""
+    corners = positions[faces]
+    area = np.linalg.norm(
+        np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1
+    )
+    total = float(area.sum())
+    if not total > 0:
+        return positions, uvs
+    pick = np.random.default_rng(0)
+    chosen = pick.choice(len(faces), count, p=area / total)
+    far, along = np.sqrt(pick.random(count)), pick.random(count)
+    share = np.stack([1 - far, far * (1 - along), far * along], 1)[..., None].astype(np.float32)
+    return (corners[chosen] * share).sum(1), (uvs[faces[chosen]] * share).sum(1)
+
+
 def own_colours(source):
-    """(corner points, the colour each has in the model's texture), or None without one."""
+    """(points on the surface, the colour each has in the model's texture), or None without
+    a texture."""
     from io import BytesIO
 
     from PIL import Image
@@ -200,8 +222,10 @@ def own_colours(source):
         with Image.open(BytesIO(read.images[material.base_image][0])) as image:
             texture = np.asarray(image.convert("RGB").reduce(max(1, image.width // 4096)))
         height, width = texture.shape[:2]
-        column, row = (part.uvs * (width, height)).astype(int).T
-        points.append(part.positions)
+        faces = np.asarray(part.faces).reshape(-1, 3)
+        places, uvs = _spread(part.positions, part.uvs, faces, SPREAD // len(read.primitives))
+        column, row = (uvs * (width, height)).astype(int).T
+        points.append(places)
         colours.append(texture[np.clip(row, 0, height - 1), np.clip(column, 0, width - 1)])
     return (np.concatenate(points), np.concatenate(colours)) if points else None
 
@@ -245,12 +269,35 @@ def _look(points, colours, camera, size=LOOK):
     return (total / np.maximum(count, 1e-6)[..., None]).astype(np.uint8), known, room, facing
 
 
-def agreeing(own, camera, picture, inside, limit):
+def _painted_details(other, known, room):
+    """Small differing spots in the middle of an agreeing, even surface: a mark on the
+    forehead, a badge. The model did not guess them, but the picture is right about them.
+    At an edge of the model such a spot is another part of it, such as an ear on hair."""
+    import cv2
+
+    count, spots, about, _middle = cv2.connectedComponentsWithStats(other & known, connectivity=8)
+    agreed = known.astype(bool) & (other == 0)
+    found = np.zeros(other.shape, bool)
+    for number in range(1, count):
+        left, top, width, height, area = about[number]
+        if area > DETAIL:
+            continue
+        box = np.s_[max(0, top - 4) : top + height + 4, max(0, left - 4) : left + width + 4]
+        spot = spots[box] == number
+        ring = cv2.dilate(spot.astype(np.uint8), np.ones((7, 7))).astype(bool) & ~spot
+        if agreed[box][ring].mean() > 0.9 and (room[box][spot] > 1.5).mean() > 0.8:
+            found[box] |= spot
+    return found
+
+
+def agreeing(own, camera, picture, inside, limit, truth=False):
     """Where the picture shows the same thing as the model has there (0 to 1, as large as
     ``inside``). A drawn side fits the outline and still has the ear or a strand of hair a
     little elsewhere: laid on whole, it put skin on hair and tore the strands. On a wide
     surface the picture is right: there the model only guessed the pattern. Also returned:
-    (the model's colours, the picture's there), to learn from."""
+    (the model's colours, the picture's there), to learn from. ``truth``: the picture the
+    model was made from. What it shows is right on every surface that faces it, whatever the
+    model guessed; only beside an edge of the shape it may show the part next to it."""
     import cv2
 
     size = (LOOK, LOOK)
@@ -283,10 +330,18 @@ def agreeing(own, camera, picture, inside, limit):
     limit = SAME_GRAZED + (limit - SAME_GRAZED) * square
     limit *= 1 + 5 * np.clip(room / ROOM, 0, 1) ** 2
     other = cv2.dilate(((apart > limit) & known).astype(np.uint8), np.ones((5, 5)))
+    other[_painted_details(other, known.astype(np.uint8), room)] = 0
+    if truth:
+        other[(room > BESIDE) & (facing > TURNED)] = 0
     # No lonely patches: a scrap of the picture on a plain side looks like a stain.
-    kept = cv2.morphologyEx((1 - other) * known, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+    narrow = 3 if truth else 7
+    kept = cv2.morphologyEx(
+        (1 - other) * known, cv2.MORPH_OPEN, np.ones((narrow, narrow), np.uint8)
+    )
     _count, patch, about, _middle = cv2.connectedComponentsWithStats(kept, connectivity=4)
-    large = (np.asarray(about)[:, cv2.CC_STAT_AREA] > LONELY).astype(np.uint8)
+    large = (np.asarray(about)[:, cv2.CC_STAT_AREA] > (LONELY // 20 if truth else LONELY)).astype(
+        np.uint8
+    )
     kept = large[np.asarray(patch, np.int64)] * kept
     kept = np.where(known, kept, 1)
     same = cv2.GaussianBlur(kept.astype(np.float32), (0, 0), 1.5)
@@ -540,7 +595,11 @@ def run(source, picture, run_graph, figure=None, sides=None):
         print(f"[3D] The picture from the {side} fits by {camera['match']:.0%}", flush=True)
         if side == "front" or camera["match"] >= LEAST_SIDE:
             limit = SAME_THING.get(side, SAME_SIDE)
-            same, pair = agreeing(own, camera, colours, inside, limit) if own else (inside, None)
+            same, pair = (
+                agreeing(own, camera, colours, inside, limit, truth=side == "front")
+                if own
+                else (inside, None)
+            )
             pairs += [pair] if pair else []
             views.append((camera, colours, inside, same))
     folder = Path(folder_paths.get_input_directory())

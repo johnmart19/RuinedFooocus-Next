@@ -28,6 +28,7 @@ def drawing(lines=True, size=(400, 600)):
     if lines:
         for y in range(100, 510, 18):
             ImageDraw.Draw(picture).line((125, y, 275, y), fill=(20, 20, 30), width=3)
+        ImageDraw.Draw(picture).rectangle(box, outline=(20, 20, 30), width=3)
     return picture, np.asarray(mask) > 127
 
 
@@ -35,6 +36,10 @@ class PictureTests(unittest.TestCase):
     def test_only_a_picture_with_ink_lines_counts_as_a_drawing(self):
         self.assertGreater(mp.ink_share(*drawing()), mp.INK)
         self.assertLess(mp.ink_share(*drawing(lines=False)), mp.INK)
+        straps, figure = drawing(lines=False)
+        for y in range(100, 510, 18):  # Dark details of a render, without a contour.
+            ImageDraw.Draw(straps).line((140, y, 260, y), fill=(20, 20, 30), width=3)
+        self.assertLess(mp.ink_share(straps, figure), mp.INK)
 
     def test_the_figure_fills_the_picture_an_edit_model_gets(self):
         picture, figure = mp.cropped(*drawing())
@@ -53,6 +58,43 @@ class PictureTests(unittest.TestCase):
         red, _green, blue, alpha = (int(part) for part in pixels[300, 300])
         self.assertEqual(alpha, 255)
         self.assertGreater(red - blue, 25)
+
+    def test_a_render_a_few_pixels_off_meets_the_drawing(self):
+        source, _figure = drawing()
+        moved = source.transform(source.size, Image.Transform.AFFINE, (1.02, 0, -9, 0, 1.02, -7))
+        apart = [
+            np.abs(np.asarray(one, float) - np.asarray(source, float)).mean()
+            for one in (moved, mp.aligned(moved, source))
+        ]
+        self.assertLess(apart[1], apart[0] / 3)
+
+    def test_a_painted_mark_the_edit_model_left_out_comes_back(self):
+        source, figure = drawing(lines=False)
+        plain = source.copy()
+        middle = source.width // 2
+        ImageDraw.Draw(source).ellipse((middle - 4, 290, middle + 4, 325), fill=(0, 60, 230))
+        ground = (600 - source.width) // 2, (600 - source.height) // 2
+        spot = middle + ground[0], 307 + ground[1]
+        red, _green, blue = mp.in_colours_of(source, plain, figure).convert("RGB").getpixel(spot)
+        self.assertGreater(blue - red, 80)
+
+    def test_two_different_hands_are_named_for_every_side(self):
+        picture, figure = Image.new("RGB", (400, 600), "white"), np.zeros((600, 400), bool)
+        draw = ImageDraw.Draw(picture)
+        for box, colour in (
+            ((160, 50, 240, 550), (90, 30, 40)),
+            ((40, 250, 160, 280), (225, 230, 232)),
+            ((240, 250, 360, 280), (15, 15, 18)),
+        ):
+            draw.rectangle(box, fill=colour)
+            figure[box[1] : box[3], box[0] : box[2]] = True
+        self.assertEqual(mp.hands(picture, figure), ("white", "black"))
+        self.assertIn(
+            "left edge of this picture is black", mp.words_for("back", ("white", "black"))
+        )
+        self.assertIn("a black hand", mp.words_for("left", ("white", "black")))
+        self.assertIn("a white hand", mp.words_for("right", ("white", "black")))
+        self.assertNotIn("hand", mp.words_for("left", ("white", "white")))
 
 
 class AroundTests(unittest.TestCase):
@@ -146,7 +188,7 @@ class AroundTests(unittest.TestCase):
     def drawn_sides(self, sides, **chosen):
         """A job of the one-picture workflow whose other sides are drawn by an edit model."""
         self.face = True
-        self.data[ct.OPTIONS_KEY] = {mp.TEMPLATE: {mp.PREPARE: False, **chosen}}
+        self.data[ct.OPTIONS_KEY] = {mp.TEMPLATE: {mp.PREPARE: False, mp.SIDES: True, **chosen}}
         with (
             patch.object(mp, "multi_view_model", return_value=("multi", "multi.st")),
             patch.object(mp, "editor", return_value=("klein", "klein", "edit")),
@@ -192,6 +234,46 @@ class AroundTests(unittest.TestCase):
             # Without the side the workflow gets the whole picture and says what it misses.
             self.assertEqual(self.given, [self.source if found else None])
             self.model.write_bytes(b"glTF")
+
+    def test_one_picture_is_built_as_it_is_unless_asked(self):
+        self.assertFalse(mp.wanted({}, mp.SIDES))
+        self.assertTrue(mp.wanted({}, mp.SIDES, many=True))
+        shown = {option["name"]: option["default"] for option in mp.options(True)}
+        self.assertEqual(shown, dict.fromkeys((mp.PREPARE, mp.SIDES, mp.COLOURS), True))
+        self.face = True
+        with (
+            patch.object(mp, "TEMPLATE", "mesh"),
+            patch.object(mp, "editor", return_value=("klein", "klein", "edit")),
+            patch.object(mp, "other_sides") as draw,
+        ):
+            self.run_job(Image.new("RGBA", (64, 64)), self.painted)
+        draw.assert_not_called()
+
+    def test_a_back_the_picture_shows_is_used_without_the_switch(self):
+        from ruinedfooocus.features.image_processing import turnaround
+
+        pair = {"front": self.source, "back": self.source}
+        self.face = True
+        self.data[ct.OPTIONS_KEY] = {mp.TEMPLATE: {mp.PREPARE: False}}
+        with (
+            patch.object(turnaround, "front_and_back", return_value=pair),
+            patch.object(mp, "multi_view_model", return_value=("multi", "multi.st")),
+            patch.object(mp, "editor", return_value=("klein", "klein", "edit")),
+            patch.object(mp, "other_sides", return_value=({"left": 1}, {"back": 2})) as draw,
+            patch.object(mesh_paint, "run", return_value=self.painted),
+            patch.object(mesh_upright, "stand", return_value=0),
+        ):
+            mp.around(mp.TEMPLATE, self.data, None, self.make)
+        draw.assert_called_once()
+        self.assertEqual(self.other, ("multi", "multi.st"))
+
+    def test_hair_and_props_do_not_hide_that_a_figure_leans(self):
+        rng = np.random.default_rng(3)
+        body = rng.uniform(-1, 1, (40000, 3)) * (0.15, 0.5, 0.05)
+        lantern = rng.uniform(-1, 1, (300, 3)) * (0.04, 0.07, 0.04) + (0.2, 0.15, 0.4)
+        leaning = mesh_upright.turned(np.concatenate([body, lantern]), -15)
+        self.assertAlmostEqual(mesh_upright.lean(leaning), 15, delta=3)
+        self.assertEqual(mesh_upright.lean(np.concatenate([body, lantern])), 0)
 
     def test_a_given_side_is_set_to_the_size_of_the_front(self):
         front = np.zeros((600, 400), bool)
