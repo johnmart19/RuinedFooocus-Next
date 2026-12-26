@@ -3,7 +3,7 @@
 ComfyUI and ComfyUI-GGUF follow one update channel:
 
 - ``pinned``: the revision RF was tested with (``git_repos`` in bootstrap);
-- ``stable``: the publisher's newest release tag;
+- ``stable``: the publisher's newest release tag, or RF's tested revision while that is newer;
 - ``latest``: the head of the publisher's default branch.
 
 A new revision is checked out, then verified by ``verify`` (regenerated native
@@ -92,6 +92,16 @@ def _default_branch(repo):
     return None
 
 
+def _newer(repository, revision, than):
+    """Whether ``revision`` is in this checkout and was built on top of ``than``."""
+    import pygit2
+
+    try:
+        return repository.descendant_of(revision, than)
+    except (KeyError, ValueError, pygit2.GitError):  # Not fetched, or no such revision.
+        return False
+
+
 def resolve_target(repo_entry, channel, checkout):
     """The revision ``channel`` selects in an already fetched ``checkout``."""
     if channel == "pinned":
@@ -110,6 +120,8 @@ def resolve_target(repo_entry, channel, checkout):
             if tag is None:
                 return Target(repo_entry["hash"], "tested pin (no release tag)")
             commit = repository.revparse_single(f"refs/tags/{tag}").peel(pygit2.Commit)
+            if _newer(repository, repo_entry["hash"], commit.id):
+                return Target(repo_entry["hash"], f"tested pin, newer than {tag}")
             return Target(str(commit.id), tag)
         target = _default_branch(repository)
         if target is None:
@@ -119,10 +131,14 @@ def resolve_target(repo_entry, channel, checkout):
         repository.free()
 
 
-def due(state, channel, now=None):
-    """Whether the network check for ``channel`` should run now."""
+def due(state, channel, now=None, repos=()):
+    """Whether the network check for ``channel`` should run now: also when an update of RF
+    brought another tested revision, which its new features may need."""
     now = time.time() if now is None else now
     if state.get("channel") != channel:
+        return True
+    pins = state.get("pins")
+    if repos and pins != {repo["name"]: repo["hash"] for repo in repos}:
         return True
     try:
         return now - float(state.get("checked_at", 0)) >= CHECK_INTERVAL_SECONDS
@@ -159,11 +175,13 @@ def plan(repos, channel, state, resolve, now=None):
     return targets
 
 
-def record(state, channel, targets, *, ok, reason=None, now=None):
+def record(state, channel, targets, *, ok, reason=None, now=None, repos=()):
     """Store the outcome of applying ``targets``."""
     now = time.time() if now is None else now
     state = dict(state)
     state.update(channel=channel, checked_at=now)
+    if repos:
+        state["pins"] = {repo["name"]: repo["hash"] for repo in repos}
     repos = dict(state.get("repos", {}))
     for name, target in targets.items():
         entry = dict(repos.get(name, {}))

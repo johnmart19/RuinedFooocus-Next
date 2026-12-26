@@ -38,6 +38,37 @@ class NativeUpdateTests(unittest.TestCase):
         entry = channels.record(state, "stable", targets, ok=True)["repos"]["ComfyUI"]
         self.assertEqual((entry["last_good"], entry["rejected"]), ("new", {}))
 
+    def test_the_tested_revision_is_used_while_it_is_newer_than_the_release(self):
+        import pygit2
+
+        with tempfile.TemporaryDirectory() as folder:
+            repository = pygit2.init_repository(folder)
+            who = pygit2.Signature("t", "t@example.invalid")
+            made = []
+            for number in range(3):
+                tree = repository.TreeBuilder().write()
+                parents = made[-1:]
+                made.append(repository.create_commit("HEAD", who, who, str(number), tree, parents))
+
+            def chosen(tag, pin):
+                name = f"refs/tags/v0.{tag}.0"
+                repository.references.create(name, made[tag])
+                entry = {"name": "ComfyUI", "hash": pin}
+                return channels.resolve_target(entry, "stable", folder).revision
+
+            _old, tested, new = map(str, made)
+            self.assertEqual(chosen(0, tested), tested)
+            self.assertEqual(chosen(1, "f" * 40), tested)  # The pin is not in this checkout.
+            self.assertEqual(chosen(2, tested), new)  # The next release takes over.
+            repository.free()
+
+    def test_an_rf_update_with_another_tested_revision_is_looked_at_at_once(self):
+        targets = {"ComfyUI": channels.Target("pin", "v1")}
+        state = channels.record({}, "stable", targets, ok=True, now=100, repos=REPOS)
+        self.assertFalse(channels.due(state, "stable", now=200, repos=REPOS))
+        other = [{"name": "ComfyUI", "hash": "next"}]
+        self.assertTrue(channels.due(state, "stable", now=200, repos=other))
+
     def test_an_update_keeps_the_versions_the_api_was_tested_with(self):
         class Planned(Exception):
             pass

@@ -82,7 +82,7 @@ def update_sources(repos, *, offline=False, cli_channel=None, git_clone=None, fe
         _publish(repos)
         return dict(_active)
 
-    if channel == "pinned" or not channels.due(state, channel):
+    if channel == "pinned" or not channels.due(state, channel, repos=repos):
         wanted = (
             {repo["name"]: repo["hash"] for repo in repos}
             if channel == "pinned"
@@ -97,7 +97,7 @@ def update_sources(repos, *, offline=False, cli_channel=None, git_clone=None, fe
             )
         if channel == "pinned":
             targets = {repo["name"]: channels.Target(repo["hash"], "tested pin") for repo in repos}
-            channels.write_state(channels.record(state, channel, targets, ok=True))
+            channels.write_state(channels.record(state, channel, targets, ok=True, repos=repos))
         _publish(repos)
         return dict(_active)
 
@@ -141,7 +141,7 @@ def update_sources(repos, *, offline=False, cli_channel=None, git_clone=None, fe
     if new:
         _pending.update(channel=channel, targets=targets, state=state)
     else:
-        channels.write_state(channels.record(state, channel, targets, ok=True))
+        channels.write_state(channels.record(state, channel, targets, ok=True, repos=repos))
     _publish(repos)
     return dict(_active)
 
@@ -216,11 +216,13 @@ def verify_sources(repos, root, *, git_clone=None, checks=None):
         if not ok:
             break
     else:
-        channels.write_state(channels.record(state, channel, targets, ok=True))
+        channels.write_state(channels.record(state, channel, targets, ok=True, repos=repos))
         print(f"Native sources verified in {time.time() - started:.0f} s.", flush=True)
         return True
     print(f"Native source update rejected: {reason}. Restoring the last working revisions.")
-    channels.write_state(channels.record(state, channel, targets, ok=False, reason=reason))
+    channels.write_state(
+        channels.record(state, channel, targets, ok=False, reason=reason, repos=repos)
+    )
     restored = channels.active_revisions(repos, channels.read_state())
     for repo in repos:
         name = repo["name"]
