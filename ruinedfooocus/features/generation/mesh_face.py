@@ -396,7 +396,7 @@ def run(source, values, gen_data, run_graph):
             mask = face_mask(faces[0], view, front.width)
             mask.save(folder / mask_file)
             data = {
-                "positive_prompt": gen_data.get("prompt") or "portrait, detailed eyes",
+                "positive_prompt": gen_data.get("prompt") or "portrait, clean lines",
                 "negative_prompt": gen_data.get("negative") or "",
                 "seed": gen_data.get("seed"),
                 "performance_selection": "Model Defaults",

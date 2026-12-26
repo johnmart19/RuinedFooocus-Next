@@ -1812,7 +1812,9 @@ def _use_hires(prompt, guidance, seed, size=None, fast=None, model_class=None):
 
 
 FACE_KEY = "face_detail"
-FACE_WORDS = ", close-up of the face, detailed eyes, finely detailed irises, clean lines"
+# No words about the eyes: in a whole prompt "detailed eyes" can make them glow like lamps, and
+# this light redraw gives the same clean eyes without.
+FACE_WORDS = ", close-up of the face, clean lines"
 
 
 # Nodes that tie a prompt to the whole picture: a control image, a masked source.
