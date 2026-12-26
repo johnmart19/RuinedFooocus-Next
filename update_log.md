@@ -1,4 +1,4 @@
-### 22.12.2026
+### 26.12.2026
 
 **A clearer app**
 
@@ -23,6 +23,112 @@
 
 - RF notices a full-screen game, works in short turns with pauses and leaves it graphics memory. In a test with GTA V a picture cost 6 % of the frame rate instead of 43 %, and takes about twice as long.
 - A chat model that does not fit beside the game is not loaded; Chat says how much is free.
+
+**Images**
+
+- Without a model, Images, Video, 3D and Audio offer a few to download, those your graphics card holds first, with their size and the graphics memory they need.
+- **Repeating pattern**, under the size, makes pictures whose edges fit together, for textures and wallpapers. It shows only for models that can do it.
+- The scheduler **beta57** is available without an extra node pack. It leaves more of the steps for fine texture.
+- Reference images work: they go to the model's edit workflow. Models that cannot read them, such as Anima and SDXL, say so.
+- **Hires fix** starts with an installed upscaler at a low strength, which keeps the face. Values you set yourself stay.
+- AMD FSR upscaling is removed. Saved FSR choices use the general RealESRGAN enlarger.
+- Enlarged pictures stay within 64 megapixels, and Images and the Editor show the size before you start.
+- 16-bit PNG and EXR results keep the full precision of the model's decoder and show on the page.
+- An empty negative prompt no longer brings words from a workflow's example picture, such as "color" or "anime", that work against yours.
+- Your own text encoder and VAE are used by every model family. A file that does not fit is refused with the reason.
+- **Prompt variations** swap a color, animal, light, place or clothes for another of its kind instead of random words. The "Tokens" variation is gone from the page.
+- One Button Prompt no longer damages words such as "mansion", and never changes the subject you typed. Wildcards work in the negative prompt too.
+
+**LoRAs**
+
+- **Character only: your own clothes** keeps more of the character: marks, sidelocks, hairstyle and hair pieces. RF says that turbo mode often keeps the usual outfit; the normal mode lets it go more easily.
+- A LoRA without trigger words says so, and shows the tags its file knows.
+- A speed LoRA you pick yourself brings its own steps and CFG, so pictures no longer come out burnt.
+- RF tells you when a LoRA was made for another model family. LoRAs in the diffusers spelling count as fitting again.
+
+**Editor**
+
+- 15 more edit workflows take a negative prompt.
+- Settings you make for one model no longer reach another one: FLUX.2 Klein edits came out burnt.
+- The Editor asks what you want to do: change a part or the whole picture, remove something, make it sharp, add space, enlarge or cut out. It then sets up the tool and a fitting model.
+- When a task needs a model you do not have, the Editor offers it with its size, graphics memory and licence in place of **Run**.
+- Edits by instruction can be limited to a painted area, have a strength that works, and **Change only what I describe** keeps the detail of the rest.
+- An example picture can show the exact product or person you want in the edit.
+- **Turn into a figurine** makes a collectible 3D figure out of a drawn character and keeps its face, clothes, pose and colors.
+- Outpaint continues the picture without gray bars or a visible edge. You choose the sides and the amount.
+- **Remove something** takes large things away whole. The Editor says when something is still there or nothing changed.
+- The open picture, prompt and painted area survive a reload, and Editor runs show in the Queue with progress and Stop.
+- Tools and filters have plain names and show only the settings they use. Text overlay writes Cyrillic, Japanese and other letters.
+- Qwen Image Edit keeps the whole picture instead of zooming in.
+
+**3D**
+
+- A 3D character from one drawing: RF turns it into a figurine first, so ink lines no longer become wrinkles, and paints the finished model in the picture's own colors. Needs FLUX.2 Klein; about 7.5 minutes on a 24 GB card. A drawing that shows all sides works the same way, in about 4.5 minutes.
+- Loose blocks beside the figure are gone, and generating again gives another model.
+- **Add a skeleton** prepares a character for Blender, Godot, Unity and Unreal. **Match the picture's colors** repaints a model you already have.
+- The viewer has studio light, clay and wireframe views and saves pictures up to 4096 pixels.
+- A 3D figure keeps the character's own face: the figurine made from a drawing gives only the shape, and the paint is your picture.
+- Figures are built from your picture alone, which gives the cleanest shape, and stand straighter. **Draw the other sides first** is there for when the back matters more, and is off at the start.
+- A sheet that shows all sides keeps long hair whole and uses a drawn right side instead of a mirrored one.
+- The viewer shows shape and sharp textures, plays animations, zooms at once towards the mouse, and opens large models as a light copy first.
+- Results have 500,000 triangles instead of two million. STL files are 100 mm on their longest side, so slicers no longer see a tiny figure.
+
+**Chat**
+
+- Change a message you sent: the pencil on it, then **Send again**.
+- Chat reads real PDFs with tables, drawings and scans, up to 64 MB and 1000 pages, and finds the page you ask about. A protected PDF asks for its password.
+- When a model needs a second file to see pictures, Chat asks: download it, or let another installed model describe the picture.
+- Stop works at once and keeps the model loaded. Videos, 3D models and sound made in Chat have a Stop button too.
+- A video or 3D model uses the picture of the chat, and Chat can make a video again when its own check finds it wrong.
+- A chat model that was pushed off the graphics card is loaded again when there is room.
+- The optional xllamacpp engine is removed; Chat runs on llama.cpp only. Profiles that used it go on with llama.cpp.
+
+**Video and Audio**
+
+- A video can go from a first to a last picture (**End image**), with Wan 2.2 14B, VACE, LTX and MiniMax H3.
+- Your own video, music and 3D models are used. Before, the workflow's stock file ran instead.
+- Generating again gives another result in every workflow, and two-stage LTX videos have the size you chose.
+- Speech recognition uses the language you choose, Kokoro speaks eight languages with the small package too, and voice cloning asks for the transcript a model needs.
+- Editing a song with ACE-Step or Stable Audio uses your recording.
+- A video takes the shape of its start picture until you choose a size, and its length is set in seconds.
+- **Cancel** also ends a video while it is being decoded, and Turbo on the Video page really runs 4 steps.
+- Audio asks what to make, **Speech** or **Music & sound**. Editing sound, video and 3D starts with your goal, then lists the models that can do it.
+- Transcripts can be saved as SRT or WebVTT subtitles, and voice cloning can keep the best of several takes.
+
+**Speed and memory**
+
+- AMD cards: the Windows desktop freezes far less while pictures are made, models load about twice as fast, and SDXL, Anima, Krea 2, Ideogram and FLUX.2 need 9 to 18 % less sampling time at 1024x1024 (with **Attention implementation** on Auto).
+- Chat models start faster on Radeon cards under Windows: on an RX 7900 XTX, gpt-oss answers after 0.8 seconds instead of 2.6.
+- Models that do not fit on the card stay in RAM instead of being read from the disk at every step, on PCs with 24 GB or more.
+
+**Models and downloads**
+
+- **Create with this model** or **LoRA** starts from the Models page, and searching installed models is instant.
+- **Show mature content** is one switch in Settings, off at first. Until then mature previews are blurred.
+- Every model folder can be changed separately for Images, Video, Audio and 3D.
+- A small library update no longer downloads PyTorch and ROCm again, and interrupted downloads go on where they stopped.
+
+**App and files**
+
+- ComfyUI's working files now stay in RF's cache. Previews are cleared when a run ends, leftovers of stopped runs at the next start, and **Settings → Maintenance** clears them at once.
+- **Delete** in the Gallery moves files to the Recycle Bin, or the trash on Linux. A drive without one says that the file is gone for good.
+- The first start works without Git, repairs an interrupted install, and falls back to the processor when an AMD or Intel card cannot be used.
+- The desktop app asks before it closes while something runs, offers **Restart** when its backend stops, and can connect to RF on another PC.
+
+**API and security**
+
+- Ordinary OpenAI clients work with the API, and jobs from other programs show in the Queue, where you can stop them.
+- Other web pages cannot use RF through your browser. For a domain name of your own, set `RF_ALLOWED_HOSTS`.
+- Guests see only what works for them, and no longer the work of the person signed in before.
+
+**Fixes**
+
+- **Open in Editor** opens the picture you asked for, not the last one.
+- After a graphics driver failure RF says to restart instead of hanging.
+- ComfyUI updates are no longer rejected because of RF's own nodes.
+- Linux with an AMD card starts again after its first install.
+
+### 22.12.2026
 
 **LoRAs**
 
@@ -51,33 +157,23 @@
 
 **Edit & Inpaint**
 
-- 15 more edit workflows take a negative prompt.
-- Settings you make for one model no longer reach another one: FLUX.2 Klein edits came out burnt.
 - **Use as mask** turns a result, such as a cutout or a segment, into the mask for inpainting; the brush can correct it.
 - Crop to a painted part works, crop has a position, and pad shows its margins and feather.
 - Face landmarks is gone: it did not make a better picture.
 
 **3D**
 
-- A 3D character from one drawing: RF turns it into a figurine first, so ink lines no longer become wrinkles, and paints the finished model in the picture's own colors. Needs FLUX.2 Klein; about 7.5 minutes on a 24 GB card. A drawing that shows all sides works the same way, in about 4.5 minutes.
-- Loose blocks beside the figure are gone, and generating again gives another model.
-- **Add a skeleton** prepares a character for Blender, Godot, Unity and Unreal. **Match the picture's colors** repaints a model you already have.
-- The viewer has studio light, clay and wireframe views and saves pictures up to 4096 pixels.
 - A 3D character from one picture that shows all sides: RF finds the front, side and back itself (Pixal3D, Hunyuan3D multi-view).
 - 3D quality: High and Best keep hair, buckles and eyes, with an 8K texture. Best takes about 6.5 minutes on a 24 GB card.
 - Redraw the face, in Process & Texture, repairs smeared eyes. Thin dark lines can stay near the eyes.
 
 **Video**
 
-- A video can go from a first to a last picture (**End image**), with Wan 2.2 14B, VACE, LTX and MiniMax H3.
-- Your own video, music and 3D models are used. Before, the workflow's stock file ran instead.
-- Generating again gives another result in every workflow, and two-stage LTX videos have the size you chose.
 - Wan 2.2 5B has a Turbo mode: a 2 second clip in about 45 seconds instead of 3.5 minutes on an RX 7900 XTX. Decoding is sized to the free video memory, so the desktop no longer freezes.
 
 **Chat**
 
 - Voice chat: speak to Chat, hear its replies, or talk hands-free, in every app language.
-- Change a message you sent: the pencil on it, then **Send again**.
 - Conversations survive a reload, with Recent chats. A context meter, automatic compaction and memory notes keep long chats working, also with small models and a 4K context.
 - Chat reviews the pictures, videos and 3D models it made and can make them again. It no longer shows another job's result as its own.
 - Faster: speed settings per graphics card, Auto context, drafter models, and tool turns that cost about half the tokens.
@@ -107,8 +203,6 @@
 
 - A new install says what the first Generate downloads, and a downloaded model brings the text encoder, VAE or projector it needs.
 - audio.cpp: 162 model families verified on an RX 7900 XTX, sorted into Supported, Experimental and Not supported. Families that Vulkan cannot run use audio.cpp's ROCm build on AMD.
-- Speech recognition uses the language you choose, Kokoro speaks eight languages with the small package too, and voice cloning asks for the transcript a model needs.
-- Editing a song with ACE-Step or Stable Audio uses your recording.
 - Intel integrated graphics (Iris Xe, UHD) make images through OpenVINO: Anima, SDXL, SDXL Turbo and PixelDiT.
 - RF brings its own workflows for Cosmos, Mochi, Stable Cascade, PixArt, HunyuanDiT and SVD.
 - Chat, MCP and the API share one set of tools and one access policy.

@@ -13,7 +13,7 @@ arrive with ComfyUI updates. Chat runs GGUF models on
 and your prompts stay there.
 
 This is the `tauri` branch: a Tauri desktop app with a React interface over a FastAPI
-backend. The current release is **22.12.2026** (desktop app 2.2.3);
+backend. The current release is **26.12.2026** (desktop app 2.3.0);
 see the [update log](update_log.md). Development status and
 open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Next is a fork of
 [runew0lf/RuinedFooocus](https://github.com/runew0lf/RuinedFooocus), which builds on

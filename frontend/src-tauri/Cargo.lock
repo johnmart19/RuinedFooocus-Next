@@ -2626,7 +2626,7 @@ dependencies = [
 
 [[package]]
 name = "ruinedfooocus"
-version = "2.2.3"
+version = "2.3.0"
 dependencies = [
  "serde",
  "serde_json",
