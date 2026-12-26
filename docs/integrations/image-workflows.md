@@ -115,7 +115,7 @@ python tools/check_cpu.py
 ## Native source and focused checks
 
 Native contracts remain on ComfyUI
-`908b255d84823bcd8449ce149bdd1ef3706a6490` and ComfyUI-GGUF
+`42fcf290e59d10fc02f0ffeda9a2be8232402b88` and ComfyUI-GGUF
 `a52d801c2a67c9f58b1f56f23ce63032fb41ec21`. No backend pin, installed package,
 model file or device policy changes. The implementation uses source-local native
 services and requires no external API documentation.

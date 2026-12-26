@@ -74,7 +74,7 @@ Gradio-based app and is not developed here.
   Families, sizes, sampling, tasks, model files and options all come from ComfyUI and
   update with it. See [ComfyUI-native design](comfyui-native-design.md).
 - **Chat:** llama.cpp with GGUF models; replies render as Markdown.
-- **Pins:** ComfyUI v0.50.0, `908b255d84823bcd8449ce149bdd1ef3706a6490`, and
+- **Pins:** ComfyUI after v0.50.0 (SDForcer), `42fcf290e59d10fc02f0ffeda9a2be8232402b88`, and
   ComfyUI-GGUF `a52d801c2a`, recorded in `ruinedfooocus/app/bootstrap.py`; the update
   channel in Settings can move them.
 
