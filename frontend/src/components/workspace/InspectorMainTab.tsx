@@ -52,6 +52,7 @@ export interface InspectorMainTabProps {
   isGuest: boolean;
   models: Array<{ value: string; label: string }>;
   purposes: ReturnType<typeof startersFor>;
+  lacksModel: boolean;
   starters: Starters | null;
   offer: Purpose | null;
   setOffer: (next: Purpose | null) => void;
@@ -102,6 +103,7 @@ export function InspectorMainTab({
   isGuest,
   models,
   purposes,
+  lacksModel,
   starters,
   offer,
   setOffer,
@@ -163,6 +165,7 @@ export function InspectorMainTab({
             </button>
           )}
         </div>
+        {lacksModel && !starters && <p className="rf-hint">{t("Loading...")}</p>}
         {starters && purposes.length > 0 && (
           <div className="space-y-1.5">
             <p className="rf-hint">

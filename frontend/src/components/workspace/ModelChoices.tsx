@@ -15,6 +15,7 @@ export function ModelChoices({ media }: { media: string }) {
   const pushToast = useAppStore((s) => s.pushToast);
   const setDownloadsOpen = useAppStore((s) => s.setDownloadsOpen);
   const artworkTick = useAppStore((s) => s.artworkTick);
+  const offline = useAppStore((s) => Boolean(s.bootstrap?.health?.offline));
   const [started, setStarted] = useState<string | null>(null);
   const [data, setData] = useState<{ items: Choice[]; gpu_vram_bytes: number | null } | null>(null);
 
@@ -25,11 +26,17 @@ export function ModelChoices({ media }: { media: string }) {
       { signal: request.signal },
     )
       .then(setData)
-      .catch(() => {}); // Only an offer: the Models page has them all.
+      .catch(() => {
+        // Only an offer: the Models page has them all.
+        if (!request.signal.aborted) setData({ items: [], gpu_vram_bytes: null });
+      });
     return () => request.abort();
   }, [media, artworkTick]);
 
   const choices = data ? firstChoices(data.items, data.gpu_vram_bytes) : [];
+  // The sizes are looked up at first use; an event brings them.
+  const waiting = !data || (!offline && !choices.length && data.items.some((i) => i.can_create));
+  if (waiting) return <p className="rf-hint text-center">{t("Loading...")}</p>;
   if (!choices.length) return null;
 
   const download = async (choice: Choice) => {

@@ -533,6 +533,7 @@ export const ImageInspector = memo(function ImageInspector({
             isGuest={isGuest}
             models={models}
             purposes={purposes}
+            lacksModel={lacksModel && !isGuest}
             starters={starters}
             offer={offer}
             setOffer={setOffer}

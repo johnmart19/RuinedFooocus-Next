@@ -124,6 +124,10 @@
 **Fixes**
 
 - **Open in Editor** opens the picture you asked for, not the last one.
+- A longer video or larger batch is no longer taken for a full graphics card and started twice.
+- Deleting the profile RF started with no longer removes the sign-in accounts and API keys in use.
+- On a PC with two graphics cards, a program on the other card no longer limits RF.
+- Updating a Git copy through `RuinedFooocus.bat` no longer starts RF a second time.
 - After a graphics driver failure RF says to restart instead of hanging.
 - ComfyUI updates are no longer rejected because of RF's own nodes.
 - Linux with an AMD card starts again after its first install.
