@@ -58,7 +58,6 @@ The transport uses existing pygit2 `Repository`, `clone_repository` and
 `Remote.fetch` APIs; its process deadline is implemented with standard-library
 `subprocess`: the child reports libgit2's progress and the parent ends it when none comes.
 
-Measured launcher conditions and platform limits belong in the
-startup timing report. First stdout, HTTP readiness and
+First stdout, HTTP readiness and
 desktop-visible terminal appearance are different measurements. A CPU startup
 timing does not certify GPU/model performance or browser usability.

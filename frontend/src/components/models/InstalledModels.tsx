@@ -31,14 +31,14 @@ export function InstalledModels({
       {models.map((item) => {
         const key = `${item.kind}-${item.name}-${item.path}`;
         const active = selected?.name === item.name && selected?.kind === item.kind;
+        const known = Boolean(item.family) && item.family !== "Unknown";
         const label =
-          (familyLabel(item.family) || t(kindLabel(item.kind, media))) +
+          (known ? familyLabel(item.family) : t(kindLabel(item.kind, media))) +
           (item.edit_only ? ` · ${t("Edit")}` : "");
         const title = fileTitle(item.display_name, item.kind);
         const size = formatSize(item.size_bytes);
         // The type is worth a word when the badge already names the family.
-        const type =
-          item.family && item.kind !== "checkpoints" ? t(kindLabel(item.kind, media)) : "";
+        const type = known && item.kind !== "checkpoints" ? t(kindLabel(item.kind, media)) : "";
         const facts = [type, size].filter(Boolean).join(" · ");
         if (cards)
           return (

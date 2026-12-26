@@ -1,6 +1,8 @@
 import { errorWords } from "@/lib/errorWords";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { firstMediaWorkflow, sourceRoleFor } from "@/lib/mediaSourceRole";
+import { formatSize } from "@/lib/formatSize";
+import { downloadLabel } from "@/lib/toolDownloads";
 import { goalOf, goalsOf, mediaGoals, modelName } from "@/lib/mediaGoals";
 import { MediaGoals } from "@/components/editor/MediaGoals";
 import { TimedResult, type TimedDetails } from "@/components/media/TimedResult";
@@ -564,9 +566,14 @@ export function MediaEditor({
                 <FolderOpen className="w-3.5 h-3.5" />
                 {t("Gallery")}
               </button>
-              <button type="button" onClick={() => void openLatest()} className={QUIET}>
+              <button
+                type="button"
+                title={t("Latest generated")}
+                onClick={() => void openLatest()}
+                className={QUIET}
+              >
                 <Sparkles className="w-3.5 h-3.5" />
-                {t("Latest generated")}
+                {t("Latest")}
               </button>
               <IconButton icon={X} label={t("Clear")} onClick={() => onSource(null)} />
             </div>
@@ -804,7 +811,13 @@ export function MediaEditor({
                     onChange={(next) => choose(activeGoal, next)}
                     options={matching.map((item) => ({
                       value: item.template,
-                      label: modelName(t(item.title)),
+                      label:
+                        item.installed || !item.download_bytes
+                          ? modelName(t(item.title))
+                          : downloadLabel(
+                              { label: modelName(t(item.title)), bytes: item.download_bytes },
+                              t,
+                            ),
                       group: item.installed ? "Installed" : "Not installed",
                     }))}
                     className="w-full"
@@ -821,7 +834,11 @@ export function MediaEditor({
             )}
             {row && missing && (
               <p className="rf-hint">
-                {t("Not installed yet. The Models page shows its size and what it needs.")}
+                {row.download_bytes
+                  ? t("This needs a model that is not on this PC yet. Download: {size}.", {
+                      size: formatSize(row.download_bytes),
+                    })
+                  : t("Not installed yet. The Models page shows its size and what it needs.")}
               </p>
             )}
             {row && !row.installed && isScultaTemplate(row.template) && (

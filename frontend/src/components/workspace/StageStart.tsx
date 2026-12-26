@@ -116,6 +116,8 @@ export function StageStart({
             : caps.audioEngine === "audiocpp"
               ? t("No speech models installed")
               : t("No music models installed");
+    // The page offers a few itself: downloading the first is then the main step.
+    const offers = !isGuest && !(workspace === "audio" && caps.audioEngine === "audiocpp");
     return (
       <div className="m-auto w-full space-y-2 py-4">
         <EmptyState icon={icon} title={title}>
@@ -129,16 +131,14 @@ export function StageStart({
                   workspace === "audio" && caps.audioEngine === "audiocpp" ? "AudioCpp" : undefined,
                 )
               }
-              className="rf-btn-primary inline-flex min-h-10 cursor-pointer items-center gap-2 px-4 text-sm"
+              className={`${offers ? "rf-btn-secondary" : "rf-btn-primary"} inline-flex min-h-10 cursor-pointer items-center gap-2 px-4 text-sm`}
             >
               <Download className="h-4 w-4" />
               {t("All models")}
             </button>
           )}
         </EmptyState>
-        {!isGuest && !(workspace === "audio" && caps.audioEngine === "audiocpp") && (
-          <ModelChoices media={workspace} />
-        )}
+        {offers && <ModelChoices media={workspace} />}
       </div>
     );
   }

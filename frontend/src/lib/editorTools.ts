@@ -117,8 +117,8 @@ const RESULTS: Record<string, string> = {
   "adjust-brightness": "Adjust brightness",
   "adjust-contrast": "Adjust contrast",
   rembg: "Remove background",
-  detect: "Detect objects (RT-DETR)",
-  segment: "Segment (SAM)",
+  detect: "Find everyday things",
+  segment: "Cut out what you point at",
 };
 export const toolResult = (model: string): string => RESULTS[model] ?? "";
 
@@ -131,9 +131,9 @@ const ACTIONS: Record<string, string> = {
   outpaint: "Add space around",
   upscale: "Enlarge",
   paint: "Brush",
-  "restore-seedvr2": "Restore (SeedVR2)",
-  "wevisone-detect": "Detect objects (WeVisOne)",
-  "wevisone-matte": "Cut out finely (WeVisOne)",
+  "restore-seedvr2": "Repair a blurry picture",
+  "wevisone-detect": "Find what you describe",
+  "wevisone-matte": "Cut out what you describe",
   compose: "Put on a background",
 };
 export const stepName = (operation?: string): string =>

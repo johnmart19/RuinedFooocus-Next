@@ -130,7 +130,9 @@ export function AssistantEditor({
             aria-label={t("System instructions")}
             value={system}
             onChange={(e) => setSystem(e.target.value)}
-            placeholder={t("Define assistant persona and instructions...")}
+            placeholder={t(
+              "For example: You are a patient language teacher. Correct my mistakes and answer briefly.",
+            )}
             className="rf-input w-full px-3 py-2 text-sm leading-relaxed"
           />
         </Field>

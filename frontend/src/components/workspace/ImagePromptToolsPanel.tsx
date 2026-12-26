@@ -272,6 +272,7 @@ export const ImagePromptToolsPanel: React.FC<{
         subtitle={everyImage ? t("Active") : undefined}
         defaultOpen
       >
+        <p className="rf-hint">{t("Writes a random prompt for you.")}</p>
         <RfSelect
           size="sm"
           ariaLabel={t("Preset")}
@@ -302,6 +303,42 @@ export const ImagePromptToolsPanel: React.FC<{
             setObpOverrides((cur) => ({ ...cur, insanity_level: val }));
           }}
         />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              const res = await apiFetch<{ prompt: string }>("/api/v1/prompting/one-button", {
+                method: "POST",
+                body: JSON.stringify({ ...obpRequest, checkpoint }),
+              });
+              onPrompt(res.prompt);
+            } catch (err) {
+              pushToast("error", err instanceof Error ? err.message : t("Failed"));
+            } finally {
+              setBusy(false);
+            }
+          }}
+          className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <Dices className="w-3.5 h-3.5" />
+          {t("Generate random prompt")}
+        </button>
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={everyImage}
+            onChange={(e) => onRandomPrompt(e.target.checked ? obpRequest : null)}
+            className="mt-0.5"
+          />
+          <span>
+            {t("New random prompt for every image")}
+            <span className="rf-hint block">
+              {t("Generate uses these options instead of the typed prompt.")}
+            </span>
+          </span>
+        </label>
         {obpOptions && (
           <CollapsibleSection
             title={t("One Button Prompt options")}
@@ -370,42 +407,6 @@ export const ImagePromptToolsPanel: React.FC<{
             )}
           </CollapsibleSection>
         )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              const res = await apiFetch<{ prompt: string }>("/api/v1/prompting/one-button", {
-                method: "POST",
-                body: JSON.stringify({ ...obpRequest, checkpoint }),
-              });
-              onPrompt(res.prompt);
-            } catch (err) {
-              pushToast("error", err instanceof Error ? err.message : t("Failed"));
-            } finally {
-              setBusy(false);
-            }
-          }}
-          className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <Dices className="w-3.5 h-3.5" />
-          {t("Generate random prompt")}
-        </button>
-        <label className="flex items-start gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={everyImage}
-            onChange={(e) => onRandomPrompt(e.target.checked ? obpRequest : null)}
-            className="mt-0.5"
-          />
-          <span>
-            {t("New random prompt for every image")}
-            <span className="rf-hint block">
-              {t("Generate uses these options instead of the typed prompt.")}
-            </span>
-          </span>
-        </label>
       </CollapsibleSection>
 
       {/* Evolve / Variations */}
@@ -467,6 +468,9 @@ export const ImagePromptToolsPanel: React.FC<{
               <Wand2 className="w-3.5 h-3.5" />
               {t("Preview rewrite")}
             </button>
+            {!prompt.trim() && (
+              <p className="rf-hint">{t("Write a prompt first, then it can be rewritten.")}</p>
+            )}
           </>
         )}
         {rewritePreview && (

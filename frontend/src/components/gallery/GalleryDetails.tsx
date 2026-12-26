@@ -152,7 +152,7 @@ export function GalleryDetails({
         meta && (
           <section className="space-y-1.5">
             <h3 className="rf-label">{t("Settings")}</h3>
-            <SettingsList meta={meta} />
+            <SettingsList meta={meta} kind={item.kind} />
           </section>
         )
       )}

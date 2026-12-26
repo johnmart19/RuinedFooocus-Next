@@ -45,7 +45,7 @@ profile. **Save current defaults** saves the model, sampling preset, size (your 
 negative prompt. The
 browser keeps the interface language, text size, theme and the page you were
 on. Your workspace drafts (prompts and settings per workspace, the audio engine,
-Generate or Process, the Editor's sources) and the Gallery's search, filters,
+Generate or Edit, the Editor's sources) and the Gallery's search, filters,
 page and selection last for the open window: they
 survive a reload and end when the window closes. Recent results come back from
 the backend after a reload. Files you create deliberately stay where you put
@@ -274,7 +274,7 @@ with every checkpoint or text encoder. Adding a reference edits prompt text only
 
 ## Image tools
 
-**Images → Edit & Inpaint** and the workspaces' **Process** tabs hold the tools below.
+**Images → Edit & Inpaint** and the workspaces' **Edit** tabs hold the tools below.
 **Images → From image** has the image inputs of a new generation.
 
 ### Editing images
@@ -425,7 +425,7 @@ leaves it as it is. **Straighten** turns by any angle and crops so there are no 
 
 ### Videos, audio and 3D models in the Editor
 
-Open a video, audio clip or 3D model from **Gallery**, with **Process** above a workspace's result, or with
+Open a video, audio clip or 3D model from **Gallery**, with **Edit** above a workspace's result, or with
 **Upload**, and the Editor shows it with every installed ComfyUI workflow that takes
 that kind of file: for videos upscale, frame interpolation, depth and pose maps,
 inpainting, editing and video-to-video; for audio ACE Step editing and music cover;
@@ -627,7 +627,9 @@ already installed. In Offline mode, install those files before running the job.
   are listed as rows with their time range and, for speakers, a speaker label.
 
 Results play in the waveform player and keep their settings for Reuse. MIDI
-results are in the Gallery under Audio, with a download.
+results are in the Gallery under **Music & audio**. They play in the window with a simple
+built-in synth, and **Save as WAV** renders them to audio; the MIDI file keeps every
+instrument for a music app.
 **Update audio.cpp** installs its newest release and model list.
 
 ### Making videos, audio and 3D models
@@ -683,18 +685,13 @@ example **Decoding and saving the video...**.
 
 #### What the 3D models make, and Blender
 
-ComfyUI's 3D templates (Models → Download → 3D) make:
+The 3D workflows (Models → Download → 3D) make:
 
-- **Textured meshes** (Pixal3D or TRELLIS.2, one image in): a GLB with UVs and PBR
+- **Textured meshes** (SDForcer, Pixal3D or TRELLIS.2, one image in): a GLB with UVs and PBR
   textures (base colour, metallic/roughness/occlusion, normal). Blender opens it with
-  File → Import → glTF 2.0. A full-body character comes out at about 700,000
-  triangles; **Decimate Mesh: target face count** in the template's options lowers
-  that. For more detail on a 24 GB card, raise **Remesh Mesh: resolution** from 768
-  to 1024 (about 5 minutes instead of 3) and give it a square, front-facing picture
-  with a simple silhouette. Leave the voxel detail (**target resolution**) at 1536
-  and the structure grid at 32: 2048 with 64 needs more memory than 24 GB and runs
-  for hours. Generated models are not rigged by default; use **3D → Edit → Add a skeleton**
-  to add a 19-bone glTF 2.0 skeleton for Blender, Godot, Unity or Unreal (or rig in Blender
+  File → Import → glTF 2.0. **3D quality** sets the number of triangles and the texture
+  size. Generated models have no skeleton; **3D → Edit → Add a skeleton**
+  adds a 19-bone glTF 2.0 skeleton for Blender, Godot, Unity or Unreal (or rig in Blender
   with Rigify or a service such as Mixamo). A front-facing, A- or T-posed input image helps.
 - **Untextured meshes** (Hunyuan3D 2.0/2.1, from one image or several views): shape
   only, for sculpting, printing or texturing with **UltraTex** (3D →
@@ -747,9 +744,6 @@ the memory meter in the sidebar shows what it holds):
 - **Idle** for the minutes set in **Settings → Hardware & Runtime → Images** (**Free idle
   models after (minutes, 0 = never)**; 15 by default).
 
-- **MIDI** results play in the window with a simple built-in synth, and **Save as WAV**
-  renders them to audio. The MIDI file keeps every instrument for a music app.
-
 ### Files, results and the keyboard
 
 - **Drop files** onto the field that uses them (a start image, input video or
@@ -757,7 +751,7 @@ the memory meter in the sidebar shows what it holds):
   of the wrong type is refused with a message. An image dropped anywhere else
   opens in the Editor.
 - **The result bar** above a result shows its file name and the prompt that made
-  it. **Edit** or **Process** opens it in the Editor; **Save a copy** asks where
+  it. **Edit** opens it in the Editor; **Save a copy** asks where
   to save it in the desktop app and downloads it in a browser; **Show in folder**
   appears in the desktop app when the backend runs on the same PC; **Copy the
   prompt used** copies that prompt (not what is in the box now), and **Use this
@@ -815,7 +809,7 @@ Blank number fields mean the model's own value (or Off).
 removal, SeedVR2, detection, segmentation, WeVisOne) lists the installed models first, then
 every model it could use as **name — Download (size · ~VRAM est.)**. Picking one downloads
 it (follow it under Downloads) and selects it when it is in place; upscalers download when
-they first run. ComfyUI workflows in the Editor and in Video, Audio and 3D **Process** show
+they first run. ComfyUI workflows in the Editor and in Video, Audio and 3D **Edit** show
 the same size and estimated VRAM for files they still need, which download on the first
 run. The VRAM figure is the weights plus working memory, an estimate.
 The same applies across the app: Images' depth model, Lotus, ControlNet (SDXL) and union
@@ -1052,12 +1046,9 @@ the window is in the background.
   or a generated image.
 - **Settings → Hardware & Runtime** has four tabs. **Processor** lists the detected GPUs, chooses what runs image generation, Chat and background removal, and has the **Use CPU for everything** switch; **Images** and **Chat** set memory and speed; **Updates and tools** has component versions and Sculta.
 - **Auto** follows the native device, memory and precision policy. Explicit CPU
-  choices remain authoritative. Image adjustments and Face report why an
-  operation uses CPU; supported accelerator failures can retry once with fresh
-  CPU data or models. Face recovery requires native CPU offloading;
-  explicit GPU-only mode can prevent it. Disable GPU-only and use Auto, or restart
-  with `--cpu`, then submit again. Recovery does not save a new backend choice. See
-  image utility devices and CPU recovery.
+  choices remain authoritative. Image adjustments say why they ran on the CPU, and a
+  failure on the graphics card can be tried once more on the CPU. That does not change
+  your saved choice.
   Captioning and Chat text embeddings explain their CPU route
   separately in auxiliary fallback reasons.
 - Model weights load on demand. **Settings → Hardware & Runtime → Images → Preload image model** reads
@@ -1072,7 +1063,7 @@ the window is in the background.
   create one in API & Security, or pass `--api-key` (or `RF_API_KEY`). Native REST endpoints live under `/api/v1/*` alongside `/api/openapi.json` and `/api/docs`.
   Invalid `/v1` and `/tools` requests return one
   `field — problem` message without echoing the request.
-  Request bodies are capped at 64 MiB for Chat and 96 MiB for image generation
+  Request bodies are capped at about 101 MiB for Chat and 96 MiB for image generation
   under both mounts. Other API POST routes use a 71,048,576-byte cap. Image edits
   also enforce their existing per-file limits. A request over its body limit
   returns HTTP 413.

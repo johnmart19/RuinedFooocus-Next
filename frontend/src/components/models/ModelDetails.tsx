@@ -11,6 +11,7 @@ import {
   partFile,
   partState,
 } from "@/lib/modelKinds";
+import { RemoveModel } from "@/components/models/RemoveModel";
 import { useCloseOnEscape } from "@/components/models/useCloseOnEscape";
 import { RfSelect } from "@/components/RfSelect";
 import { Badge } from "@/components/ui/Badge";
@@ -79,7 +80,7 @@ export function ModelDetails({
   refreshTick: number;
   onClose: () => void;
   onFindLoras: (family: string) => void;
-  /** A copy was made: the list needs loading again. */
+  /** A copy was made or the model removed: the list needs loading again. */
   onChanged: () => void;
 }) {
   const { t } = useI18n();
@@ -382,6 +383,14 @@ export function ModelDetails({
           )}
         </div>
       )}
+
+      <RemoveModel
+        model={model}
+        onRemoved={() => {
+          onClose();
+          onChanged();
+        }}
+      />
     </aside>
   );
 }

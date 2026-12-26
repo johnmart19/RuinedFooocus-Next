@@ -154,6 +154,7 @@ export function ContextMeter({
         type="button"
         disabled={!canCompact || compacting}
         onClick={onCompact}
+        title={canCompact || compacting ? undefined : t("There are no older messages to shorten.")}
         className="rf-btn-secondary flex h-8 w-full cursor-pointer items-center justify-center gap-2 text-[0.8125rem]"
       >
         {compacting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

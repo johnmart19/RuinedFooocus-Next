@@ -237,12 +237,33 @@ export function SecurityPanel(props: {
   const lanWithoutLogin = savedLan && !state.login_ready && !running?.legacy_login;
   const apiWithoutKey = savedApi && savedLan && state.api_keys.length === 0;
 
+  // One browser holds several connections: one line for all of them.
+  const live = new Map<string, AccessState["live"][number] & { count: number }>();
+  for (const item of state.live ?? []) {
+    const key = [item.kind, item.who, item.ip, item.agent].join("|");
+    const known = live.get(key);
+    live.set(key, {
+      ...item,
+      since: Math.min(item.since, known?.since ?? item.since),
+      count: (known?.count ?? 0) + 1,
+    });
+  }
+
   const owner = state.accounts.some((a) => a.role === "owner" && !a.blocked);
   const account = (name: string) => `/api/v1/access/accounts/${encodeURIComponent(name)}`;
 
   return (
     <>
       <SettingGroup title={t("Server & network")} icon={Network} applies="restart">
+        <SettingToggle
+          field="startup_listen"
+          checked={savedLan}
+          label={t("Allow other devices on your network")}
+          hint={t(
+            "Other computers and phones on your network can open RuinedFooocus. Needs sign-in turned on below.",
+          )}
+          onChange={(v) => void props.updateSettingValues({ startup_listen: v ? "0.0.0.0" : "" })}
+        />
         <SettingToggle
           field="startup_api"
           checked={savedApi}
@@ -266,15 +287,6 @@ export function SecurityPanel(props: {
             );
             await load();
           }}
-        />
-        <SettingToggle
-          field="startup_listen"
-          checked={savedLan}
-          label={t("Allow other devices on your network")}
-          hint={t(
-            "Other computers and phones on your network can open RuinedFooocus. Needs sign-in turned on below.",
-          )}
-          onChange={(v) => void props.updateSettingValues({ startup_listen: v ? "0.0.0.0" : "" })}
         />
         <SettingRow
           label={t("Port")}
@@ -348,9 +360,13 @@ export function SecurityPanel(props: {
           checked={state.require_login}
           disabled={!owner}
           label={t("Ask for sign-in in the browser")}
-          hint={t(
-            "Anyone opening RuinedFooocus in a browser must sign in with an account below. Needs an owner account.",
-          )}
+          hint={
+            owner
+              ? t(
+                  "Anyone opening RuinedFooocus in a browser must sign in with an account below. Needs an owner account.",
+                )
+              : t("Add an owner account below first.")
+          }
           onChange={(v) => void call("/api/v1/access/options", "PUT", { require_login: v })}
         />
         <SettingToggle
@@ -358,9 +374,13 @@ export function SecurityPanel(props: {
           checked={state.desktop_lock}
           disabled={!owner}
           label={t("Also lock this desktop app at start")}
-          hint={t(
-            "The desktop window asks for an owner password each time it opens. It keeps your work private from others using this PC.",
-          )}
+          hint={
+            owner
+              ? t(
+                  "The desktop window asks for an owner password each time it opens. It keeps your work private from others using this PC.",
+                )
+              : t("Add an owner account below first.")
+          }
           onChange={(v) => void call("/api/v1/access/options", "PUT", { desktop_lock: v })}
         />
         {running?.legacy_login && (
@@ -607,16 +627,17 @@ export function SecurityPanel(props: {
       >
         <div className="py-2">
           <h3 className="rf-label">{t("Connected now")}</h3>
-          {(state.live ?? []).length === 0 && (
+          {live.size === 0 && (
             <p className="rf-hint py-1">{t("Nothing is connected right now.")}</p>
           )}
-          {(state.live ?? []).map((c, i) => (
-            <Item key={`${c.ip}|${c.who}|${i}`}>
+          {[...live].map(([key, c]) => (
+            <Item key={key}>
               <Badge tone="success">{t(KIND_LABEL[c.kind])}</Badge>
               <span className="text-[0.8125rem] font-medium">
                 {c.kind === "account" ? c.who : t(c.who)}
               </span>
               <span className="font-mono text-xs">{c.ip || "-"}</span>
+              {c.count > 1 && <Badge>×{c.count}</Badge>}
               <span className="rf-hint flex-1 truncate" title={c.agent}>
                 {t("Connected")} {ago(c.since)}
               </span>

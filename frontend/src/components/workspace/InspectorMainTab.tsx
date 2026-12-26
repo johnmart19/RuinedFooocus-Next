@@ -1,4 +1,5 @@
-import { Boxes, Download, RotateCcw, Save, Search } from "lucide-react";
+import { Fragment, useState } from "react";
+import { Boxes, ChevronRight, Download, RotateCcw, Save, Search } from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
 import { OutputSizeHint } from "@/components/ui/OutputSizeHint";
@@ -23,7 +24,7 @@ import { SettingsList } from "@/components/workspace/SettingsList";
 import { SizeFields } from "@/components/workspace/SizeFields";
 import { StarterOffer } from "@/components/workspace/StarterOffer";
 import { WorkflowPicker } from "@/components/workspace/WorkflowPicker";
-import { CFG_LABELS } from "@/components/workspace/inspectorHelpers";
+import { CFG_LABELS, embeddingStem } from "@/components/workspace/inspectorHelpers";
 import { useI18n } from "@/i18n/useI18n";
 import { familyLabel } from "@/lib/familyLabel";
 import { formatSize } from "@/lib/formatSize";
@@ -52,7 +53,8 @@ export interface InspectorMainTabProps {
   isGuest: boolean;
   models: Array<{ value: string; label: string }>;
   purposes: ReturnType<typeof startersFor>;
-  lacksModel: boolean;
+  /** No image model is installed and the ones to start with are still being read. */
+  loadingStarters: boolean;
   starters: Starters | null;
   offer: Purpose | null;
   setOffer: (next: Purpose | null) => void;
@@ -86,6 +88,8 @@ export interface InspectorMainTabProps {
   onSelectCheckpoint: (ckpt: string) => void;
   onConfigUpdated: (cfg: ModelConfigPayload) => void;
   onRetryRoute?: () => void;
+  /** Shows the LoRAs under Models. */
+  onOpenLoras: () => void;
   onResetSection: (section: string) => void;
   setOption: (opt: TemplateOption, value: unknown) => void;
   setGuidance: (key: string, value: unknown) => void;
@@ -103,7 +107,7 @@ export function InspectorMainTab({
   isGuest,
   models,
   purposes,
-  lacksModel,
+  loadingStarters,
   starters,
   offer,
   setOffer,
@@ -132,6 +136,7 @@ export function InspectorMainTab({
   onSelectCheckpoint,
   onConfigUpdated,
   onRetryRoute,
+  onOpenLoras,
   onResetSection,
   setOption,
   setGuidance,
@@ -141,6 +146,8 @@ export function InspectorMainTab({
 }: InspectorMainTabProps) {
   const { t } = useI18n();
   const toggleOffline = useAppStore((s) => s.toggleOffline);
+  // What is typed for the number of images: an emptied field is not 0, which never stops.
+  const [typedCount, setTypedCount] = useState<string | null>(null);
 
   return (
     <>
@@ -165,55 +172,62 @@ export function InspectorMainTab({
             </button>
           )}
         </div>
-        {lacksModel && !starters && <p className="rf-hint">{t("Loading...")}</p>}
+        {loadingStarters && <p className="rf-hint">{t("Loading...")}</p>}
         {starters && purposes.length > 0 && (
           <div className="space-y-1.5">
             <p className="rf-hint">
               {t("No image model yet. Each of these is a good start for your PC:")}
             </p>
             {purposes.map((purpose) => (
-              <button
-                key={purpose.id}
-                type="button"
-                aria-expanded={offer === purpose.id}
-                onClick={() => setOffer(offer === purpose.id ? null : purpose.id)}
-                className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--rf-border-strong)] bg-[var(--rf-bg-input)] px-2.5 py-1 text-left text-[0.8125rem] hover:border-[var(--rf-edge)]"
-              >
-                <span className="min-w-0">
-                  <span className="block font-medium">{starters.items[purpose.id].name}</span>
-                  <span className="block text-xs text-[var(--rf-text-dim)]">{t(purpose.hint)}</span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--rf-text-muted)]">
-                  <Download className="h-3 w-3" />
-                  {gigabytes(offered(starters.items[purpose.id]).bytes)}
-                </span>
-              </button>
+              <Fragment key={purpose.id}>
+                <button
+                  type="button"
+                  aria-expanded={offer === purpose.id}
+                  onClick={() => setOffer(offer === purpose.id ? null : purpose.id)}
+                  className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--rf-border-strong)] bg-[var(--rf-bg-input)] px-2.5 py-1 text-left text-[0.8125rem] hover:border-[var(--rf-edge)]"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-medium">{starters.items[purpose.id].name}</span>
+                    <span className="block text-xs text-[var(--rf-text-dim)]">
+                      {t(purpose.hint)}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--rf-text-muted)]">
+                    <Download className="h-3 w-3" />
+                    {gigabytes(offered(starters.items[purpose.id]).bytes)}
+                  </span>
+                </button>
+                {offer === purpose.id && (
+                  <StarterOffer
+                    key={purpose.id}
+                    purpose={purpose.id}
+                    starters={starters}
+                    onClose={() => setOffer(null)}
+                  />
+                )}
+              </Fragment>
             ))}
-            {offer && (
-              <StarterOffer purpose={offer} starters={starters} onClose={() => setOffer(null)} />
-            )}
           </div>
         )}
-        <RfSelect
-          ariaLabel={t("Image model")}
-          value={draft.checkpoint}
-          onChange={onSelectCheckpoint}
-          searchable
-          placeholder={
-            !bootstrap || models.length ? t("Loading...") : t("No image models installed")
-          }
-          options={
-            models.length === 0
-              ? [
-                  {
-                    value: "",
-                    label: bootstrap ? t("No image models installed") : t("Loading..."),
-                  },
-                ]
-              : models.map((c) => ({ value: c.value, label: c.label }))
-          }
-          className="w-full"
-        />
+        {!bootstrap || models.length > 0 ? (
+          <RfSelect
+            ariaLabel={t("Image model")}
+            value={draft.checkpoint}
+            onChange={onSelectCheckpoint}
+            searchable
+            placeholder={t("Loading...")}
+            options={
+              bootstrap
+                ? models.map((c) => ({ value: c.value, label: c.label }))
+                : [{ value: "", label: t("Loading...") }]
+            }
+            className="w-full"
+          />
+        ) : (
+          // An empty list to open would lead nowhere.
+          !loadingStarters &&
+          purposes.length === 0 && <p className="rf-hint">{t("No image models installed")}</p>
+        )}
         {(activeConfig?.first_use?.files.length ?? 0) > 0 && (
           // A new install's default (or any model not downloaded yet): say what
           // Generate fetches before it runs, and what it needs.
@@ -341,15 +355,18 @@ export function InspectorMainTab({
             data-rf-field="imageNumber"
             min={0}
             max={64}
-            value={draft.imageNumber}
+            value={typedCount ?? draft.imageNumber}
             title={t("0 keeps making images until you press Stop.")}
             onChange={(e) => {
               // "2." on the way to 2.5 is no number yet: leave the field alone.
               if (e.target.validity.badInput) return;
+              setTypedCount(e.target.value);
+              if (!e.target.value) return;
               onUpdateDraft({
                 imageNumber: Math.max(0, Math.round(Number(e.target.value))),
               });
             }}
+            onBlur={() => setTypedCount(null)}
             className="rf-input h-8 w-full px-2.5 text-[0.8125rem] tabular-nums"
           />
           {draft.imageNumber === 0 && (
@@ -397,6 +414,26 @@ export function InspectorMainTab({
       )}
 
       <SettingsList>
+        {/* LoRAs are chosen under Models, but what they do shows in every picture. */}
+        <div className="rf-panel">
+          <button
+            type="button"
+            onClick={onOpenLoras}
+            className="flex min-h-10 w-full cursor-pointer items-center gap-2 px-3 text-left text-[0.8125rem] font-semibold"
+          >
+            <span className="shrink-0">{t("LoRAs")}</span>
+            {draft.selectedLoras.length > 0 && (
+              <span className="rf-badge shrink-0" data-tone="accent">
+                {draft.selectedLoras.length}
+              </span>
+            )}
+            <span className="ml-auto truncate text-xs font-normal text-[var(--rf-text-dim)]">
+              {draft.selectedLoras.map((lora) => embeddingStem(lora.name)).join(", ") || t("None")}
+            </span>
+            <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-[var(--rf-text-dim)]" />
+          </button>
+        </div>
+
         {/* Styles */}
         <CollapsibleSection
           title={t("Styles")}
@@ -430,6 +467,9 @@ export function InspectorMainTab({
           <div
             className={`${styleViewMode === "cards" ? "max-h-96" : "max-h-52"} overflow-y-auto space-y-2 pr-1`}
           >
+            {styleSearch && Object.keys(groupedStyles).length === 0 && (
+              <p className="rf-hint">{t("No results")}</p>
+            )}
             {Object.entries(groupedStyles).map(([cat, list]) => (
               <div key={cat}>
                 <div className="rf-label mb-1.5">{t(cat)}</div>
@@ -452,6 +492,7 @@ export function InspectorMainTab({
                             })
                           }
                           title={s}
+                          aria-pressed={active}
                           className={`rounded-lg overflow-hidden border text-left transition-colors cursor-pointer ${
                             active
                               ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-text)]"
@@ -494,6 +535,7 @@ export function InspectorMainTab({
                                 : [...draft.selectedStyles, s],
                             })
                           }
+                          aria-pressed={active}
                           className={`min-h-7 cursor-pointer rounded-md border px-2 text-xs ${
                             active
                               ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
@@ -517,6 +559,9 @@ export function InspectorMainTab({
           badgeCount={counts.upscale}
           onReset={() => onResetSection("upscale")}
         >
+          <p className="rf-hint">
+            {t("Makes the finished picture larger without drawing anything new.")}
+          </p>
           <div className="flex gap-2">
             <RfSelect
               size="sm"
@@ -587,7 +632,11 @@ export function InspectorMainTab({
         {caps.supportsHires && (
           <CollapsibleSection
             title={t("More detail and faces (Hires Fix)")}
-            subtitle={draft.hiresEnabled ? `${draft.hiresScale}×` : undefined}
+            subtitle={
+              [draft.hiresEnabled && `${draft.hiresScale}×`, draft.faceDetail && t("Refine faces")]
+                .filter(Boolean)
+                .join(" · ") || t("Off")
+            }
             badgeCount={counts.hires}
             onReset={() => onResetSection("hires")}
           >
@@ -851,6 +900,7 @@ export function InspectorMainTab({
         {/* Output Format & Defaults */}
         <CollapsibleSection
           title={t("Output format & defaults")}
+          subtitle={draft.outputFormat.toUpperCase()}
           badgeCount={counts.extras}
           onReset={() => onResetSection("extras")}
         >

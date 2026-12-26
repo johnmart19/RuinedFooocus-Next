@@ -8,6 +8,7 @@ import {
   deriveCapabilities,
   describeWays,
   getTemplateOptionValue,
+  distinctNeeds,
   inputLabels,
   matchesWay,
   optionId,
@@ -130,6 +131,11 @@ describe("ComfyUI media models that take one input or another", () => {
     assert.deepEqual(inputLabels(either, true), ["Text prompt", "Needs one of these inputs"]);
     assert.deepEqual(inputLabels(optional, true), ["Text prompt", "Optional image"]);
     assert.deepEqual(inputLabels(both, false), ["Needs an image", "Needs a video"]);
+    // What every model of a list needs tells none of them apart.
+    const views = { needs: ["image"], needs_views: true };
+    assert.deepEqual(distinctNeeds(both, [both, views]), ["Needs a video"]);
+    assert.deepEqual(distinctNeeds(views, [both, views]).length, 1);
+    assert.deepEqual(distinctNeeds(both, [both, optional]), ["Needs an image", "Needs a video"]);
     assert.equal(
       describeWays(either.ways, (w) => w),
       "Image / Video",

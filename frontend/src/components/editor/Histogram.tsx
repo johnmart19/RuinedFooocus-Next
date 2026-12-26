@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
@@ -32,6 +33,11 @@ const binsToPolyline = (bins: number[], width = 280, height = 84): string => {
 /** How often each brightness and color occurs in the picture, dark on the left. */
 export function Histogram({ data, onClose }: { data: HistogramData; onClose: () => void }) {
   const { t } = useI18n();
+  // Opened from the menu above the picture, it is drawn below all settings: brought into view.
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    root.current?.scrollIntoView({ block: "nearest" });
+  }, [data]);
   const { bins, source } = data;
   const curves = [
     { name: t("Brightness"), bins: bins?.luminance, stroke: "var(--rf-text-dim)" },
@@ -40,7 +46,7 @@ export function Histogram({ data, onClose }: { data: HistogramData; onClose: () 
     { name: t("Blue"), bins: bins?.blue, stroke: CHANNEL_COLORS.blue },
   ].filter((curve) => curve.bins?.length);
   return (
-    <section className="space-y-2 border-t border-[var(--rf-border)] pt-4">
+    <section ref={root} className="space-y-2 border-t border-[var(--rf-border)] pt-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="rf-heading">{t("Histogram")}</h3>
         <IconButton icon={X} label={t("Close")} onClick={onClose} />

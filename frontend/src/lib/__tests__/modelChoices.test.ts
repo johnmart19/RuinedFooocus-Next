@@ -56,12 +56,42 @@ describe("models a page without one offers", () => {
     assert.equal(betterChoice([all[0], here], 24 * GB), undefined);
   });
 
+  it("offers what people use before what is merely small, and what starts from words", () => {
+    const tasks = ["Text to Video"];
+    const video = (name: string, size: number, vram: number, usage: number, more = {}) =>
+      model(name, size, vram, { kind: "video", tasks, usage, ...more });
+    const all = [
+      video("tiny old", 3, 4, 0),
+      video("loved", 30, 16, 9000),
+      video("known", 16, 11, 17),
+      video("as known", 5, 11, 14),
+      video("motion transfer", 18, 16, 1000, { tasks: ["Motion Control"] }),
+    ];
+    const names = (gpu: number) => firstChoices(all, gpu * GB).map((item) => item.template);
+    // About as widely used: the smaller download first.
+    assert.deepEqual(names(24), ["loved", "as known", "known"]);
+    // Only a few fit here: the rest follows, the least demanding first.
+    assert.deepEqual(names(8), ["tiny old", "known", "as known"]);
+    // Nothing starts from words: better these than nothing.
+    assert.deepEqual(
+      firstChoices([all[4]], 24 * GB).map((item) => item.template),
+      ["motion transfer"],
+    );
+  });
+
   it("says in one line what a model does", () => {
     const t = (text: string) => text;
     const tasks = ["Text to Video", "Video", "Image to Video"];
     assert.equal(
       describeChoice(model("wan", 1, 2, { tasks }), t),
       "Text to Video · Image to Video",
+    );
+    const titled = model("Wan: Text to Video", 1, 2, { tasks });
+    assert.equal(describeChoice(titled, t), "Image to Video");
+    // In another language the task still says what the English title means.
+    assert.equal(
+      describeChoice(titled, (text) => `de ${text}`),
+      "de Text to Video · de Image to Video",
     );
     const about = ["Only the shape.", "Needs several sides."];
     assert.equal(

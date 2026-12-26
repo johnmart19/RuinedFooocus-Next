@@ -58,3 +58,6 @@ export function plainModelName(title: string): string {
     .replace(/\s*\([^()]*\)$/, "")
     .replace(/[-_. ](UD-)?(I?Q\d\w*|B?F16|F32|MXFP4)$/i, "");
 }
+
+/** The size in a catalogue label ("Q4_K_M · ~4 GiB VRAM · Download (2.1 GB)"), else "". */
+export const downloadSize = (label: string) => /Download \(([^)]+)\)/.exec(label)?.[1] ?? "";

@@ -46,7 +46,7 @@ const PageCrashed: React.FC<{ message: string; onRetry: () => void }> = ({ messa
   return (
     <div role="alert" className="flex-1 flex items-center justify-center p-6">
       <div className="max-w-md space-y-3 text-center">
-        <AlertTriangle className="w-8 h-8 mx-auto text-[var(--rf-warning,#f59e0b)]" />
+        <AlertTriangle className="w-8 h-8 mx-auto text-[var(--rf-warning)]" />
         <div className="text-sm font-medium text-[var(--rf-text)]">
           {t("This page stopped working.")}
         </div>

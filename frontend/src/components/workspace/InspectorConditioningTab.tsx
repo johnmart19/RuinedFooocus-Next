@@ -62,12 +62,19 @@ export function InspectorConditioningTab({
   onResetSection,
 }: InspectorConditioningTabProps) {
   const { t } = useI18n();
+  const boxSides = {
+    x: t("From the left (px)"),
+    y: t("From the top (px)"),
+    width: t("Width"),
+    height: t("Height"),
+  };
 
   return (
     <SettingsList>
       {/* Reference Images */}
       <CollapsibleSection
         title={t("Reference images")}
+        defaultOpen={canReference}
         badgeCount={draft.referenceImages.length}
         onReset={() => onUpdateDraft({ referenceImages: [] })}
       >
@@ -149,6 +156,12 @@ export function InspectorConditioningTab({
               })
             }
           />
+        )}
+
+        {guide?.kind !== "alimama" && !draft.img2imgPath && (
+          <p className="rf-hint">
+            {t("The new picture starts from this one and changes as your prompt says.")}
+          </p>
         )}
 
         {guides.length > 0 && (draft.img2imgPath || activeConfig?.control_guides?.alimama) && (
@@ -368,7 +381,7 @@ export function InspectorConditioningTab({
               {draft.refAdapterMode === "photomaker" ? (
                 <p className="rf-hint">
                   {t(
-                    "PhotoMaker uses its native identity encoding. Include photomaker in your prompt.",
+                    'Write the word photomaker right after the person in your prompt, for example "a woman photomaker".',
                   )}
                 </p>
               ) : (
@@ -477,7 +490,8 @@ export function InspectorConditioningTab({
                           })
                         }
                         className="rf-input min-h-8 px-2 py-1 text-[0.8125rem]"
-                        title={dim}
+                        title={boxSides[dim]}
+                        aria-label={boxSides[dim]}
                       />
                     ))}
                   </div>

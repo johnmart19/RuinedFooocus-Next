@@ -55,6 +55,7 @@ import {
 import { EditHistory } from "@/components/editor/EditHistory";
 import { GuidedProgress, GuidedStarts, type GuidedStart } from "@/components/editor/GuidedWorkflow";
 import { Histogram, type HistogramData } from "@/components/editor/Histogram";
+import { useToolSettings } from "@/components/editor/useToolSettings";
 import { MoreMenu, type MenuAction } from "@/components/editor/MoreMenu";
 import { MediaEditor, type MediaSource } from "@/components/editor/MediaEditor";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
@@ -89,6 +90,27 @@ import {
   type SpaceAmount,
   type SpaceSide,
 } from "@/lib/editTasks";
+import {
+  ADJUST,
+  COLOR,
+  COMPOSE,
+  GRID,
+  MASK,
+  TRANSFORM,
+  VISION,
+  WEVISONE,
+  adjustOptions,
+  colorOptions,
+  composeOptions,
+  gridOptions,
+  maskIsPainted,
+  maskOptions,
+  segmentOptions,
+  toolProblem,
+  transformOptions,
+  transformSize,
+  type Margins,
+} from "@/lib/editorSettings";
 import { historyLine } from "@/lib/editorTools";
 import { OutputSizeHint } from "@/components/ui/OutputSizeHint";
 import { upscaleFactor } from "@/lib/outputSize";
@@ -221,9 +243,7 @@ export const EditorPage: React.FC = () => {
   const [visionModel, setVisionModel] = useState("");
   const [segmentModel, setSegmentModel] = useState("");
   const [wevisoneModel, setWevisoneModel] = useState("");
-  const [wevisoneQuery, setWevisoneQuery] = useState("person");
-  const [wevisoneMaxLength, setWevisoneMaxLength] = useState(4096);
-  const [wevisoneOutput, setWevisoneOutput] = useState<"cutout" | "mask" | "overlay">("cutout");
+  const [wevisone, setWevisone] = useToolSettings(WEVISONE);
   const [seedvr2Model, setSeedvr2Model] = useState("");
   const [seedvr2Seed, setSeedvr2Seed] = useState(0);
 
@@ -232,103 +252,25 @@ export const EditorPage: React.FC = () => {
   // A result used as the mask: the canvas starts with it, and the brush can change it.
   const [startMask, setStartMask] = useState<string | null>(null);
   const [segmentPoints, setSegmentPoints] = useState<SegmentPoint[]>([]);
-  const [segmentOutput, setSegmentOutput] = useState<"cutout" | "mask">("cutout");
-  const [segmentRefine, setSegmentRefine] = useState(2);
-  // SAM prompts: points, boxes drawn on the image, or text categories (SAM 3).
-  const [segmentBy, setSegmentBy] = useState<"points" | "boxes" | "text">("points");
   const [segmentBoxes, setSegmentBoxes] = useState<SegmentBox[]>([]);
-  const [segmentText, setSegmentText] = useState("");
-  const [segmentIndividual, setSegmentIndividual] = useState(false);
-  const [detectClass, setDetectClass] = useState("all");
-  const [visionThreshold, setVisionThreshold] = useState(0.5);
-  const [detectMaxCount, setDetectMaxCount] = useState(100);
+  const [vision, setVision] = useToolSettings(VISION);
 
   // Outpaint margins
-  const [outpaintTop, setOutpaintTop] = useState(kept.outpaint?.top ?? 0);
-  const [outpaintBottom, setOutpaintBottom] = useState(kept.outpaint?.bottom ?? 0);
-  const [outpaintLeft, setOutpaintLeft] = useState(kept.outpaint?.left ?? 128);
-  const [outpaintRight, setOutpaintRight] = useState(kept.outpaint?.right ?? 128);
-  const [outpaintFeather, setOutpaintFeather] = useState(kept.outpaint?.feather ?? 16);
+  const [margins, setMargins] = useToolSettings<Margins>(
+    kept.outpaint ?? { top: 0, bottom: 0, left: 128, right: 128, feather: 16 },
+  );
 
-  // Image Adjust / Shaders & Filters
-  const [utilityType, setUtilityType] = useState("glsl-effect");
-  const [shaderEffect, setShaderEffect] = useState("vibrance");
-  const [shaderAmount, setShaderAmount] = useState(0.35);
-  const [shaderLevels, setShaderLevels] = useState(6);
-  const [shaderGamma, setShaderGamma] = useState(1.0);
-  const [shaderBlack, setShaderBlack] = useState(0.0);
-  const [shaderWhite, setShaderWhite] = useState(1.0);
-  const [filterRadius, setFilterRadius] = useState(4);
-  const [filterSigma, setFilterSigma] = useState(1.5);
-  const [filterStrength, setFilterStrength] = useState(0.6);
-  const [filterFactor, setFilterFactor] = useState(1.1);
-  const [adjustMasked, setAdjustMasked] = useState(false);
+  const [adjust, setAdjust] = useToolSettings(ADJUST);
   const [curves, setCurves] = useState<CurvesState>(() => createDefaultCurves());
   const [curveInterpolation, setCurveInterpolation] =
     useState<CurveInterpolation>("monotone_cubic");
 
-  // Compose & Image Grid
-  const [background, setBackground] = useState<{ path: string; url: string } | null>(null);
-  const [composeMode, setComposeMode] = useState("SRC_OVER");
-  const [composeX, setComposeX] = useState(0);
-  const [composeY, setComposeY] = useState(0);
-  const [composeW, setComposeW] = useState(0);
-  const [composeH, setComposeH] = useState(0);
-  // Paint where the overlay shows; unpainted areas keep the background.
-  const [composeMasked, setComposeMasked] = useState(false);
-  const [gridImages, setGridImages] = useState<Array<{ path: string; url: string }>>([]);
-  const [gridColumns, setGridColumns] = useState(2);
-  const [gridCellWidth, setGridCellWidth] = useState(512);
-  const [gridCellHeight, setGridCellHeight] = useState(512);
-  const [gridPadding, setGridPadding] = useState(8);
-
-  // Transform / Color / Mask Utilities
-  const [transformOp, setTransformOp] = useState("resize");
-  // 0: the picture's own size, so that Run never shrinks it unasked.
-  const [transformOwnWidth, setTransformWidth] = useState(0);
-  const [transformOwnHeight, setTransformHeight] = useState(0);
-  const [transformX, setTransformX] = useState(0);
-  const [transformY, setTransformY] = useState(0);
+  const [compose, setCompose] = useToolSettings(COMPOSE);
+  const [grid, setGrid] = useToolSettings(GRID);
+  const [transform, setTransform] = useToolSettings(TRANSFORM);
+  const [color, setColor] = useToolSettings(COLOR);
+  const [mask, setMask] = useToolSettings(MASK);
   const frame = snapshot?.current.frame;
-  // A crop's own size ends at the picture's edge, wherever it starts.
-  const cropped = transformOp === "crop";
-  const transformWidth =
-    transformOwnWidth || Math.max(1, (frame?.width || 1024) - (cropped ? transformX : 0));
-  const transformHeight =
-    transformOwnHeight || Math.max(1, (frame?.height || 1024) - (cropped ? transformY : 0));
-  const [transformFit, setTransformFit] = useState("contain");
-  const [transformInterp, setTransformInterp] = useState("bicubic");
-  const [transformRotation, setTransformRotation] = useState("90 degrees");
-  const [transformFlip, setTransformFlip] = useState("horizontal");
-  const [transformAngle, setTransformAngle] = useState(0);
-  const [transformPaddingStyle, setTransformPaddingStyle] = useState("transparent");
-  const [transformPaddingColor, setTransformPaddingColor] = useState("#000000");
-
-  const [colorOp, setColorOp] = useState("text-overlay");
-  const [colorBlendMode, setColorBlendMode] = useState("normal");
-  const [colorBlendFactor, setColorBlendFactor] = useState(0.5);
-  const [colorTransferMethod, setColorTransferMethod] = useState("reinhard_lab");
-  const [colorTransferStrength, setColorTransferStrength] = useState(1.0);
-  const [colorRef, setColorRef] = useState<{ path: string; url: string } | null>(null);
-  const [colorQuantizeColors, setColorQuantizeColors] = useState(64);
-  const [colorQuantizeDither, setColorQuantizeDither] = useState("none");
-  const [colorText, setColorText] = useState("");
-  const [colorTextPos, setColorTextPos] = useState("bottom");
-  const [colorTextAlign, setColorTextAlign] = useState("center");
-  const [colorTextHex, setColorTextHex] = useState("#FFFFFF");
-  const [colorTextSize, setColorTextSize] = useState(5);
-  const [colorMorphOp, setColorMorphOp] = useState("erode");
-  const [colorMorphKernel, setColorMorphKernel] = useState(3);
-
-  const [maskOp, setMaskOp] = useState("grow");
-  const [maskExpand, setMaskExpand] = useState(16);
-  const [maskChannel, setMaskChannel] = useState("alpha");
-  const [maskColorHex, setMaskColorHex] = useState("#000000");
-  const [maskColorTol, setMaskColorTol] = useState(32);
-  const [maskThreshold, setMaskThreshold] = useState(0.5);
-  const [maskInvert, setMaskInvert] = useState(false);
-  const [maskTapered, setMaskTapered] = useState(true);
-  const [maskMargins, setMaskMargins] = useState({ left: 64, top: 64, right: 64, bottom: 64 });
 
   // Gallery modal
   const [galleryPickerTarget, setGalleryPickerTarget] = useState<null | "source" | "grid-add">(
@@ -363,13 +305,7 @@ export const EditorPage: React.FC = () => {
       keepRest,
       inpaintDenoise,
       inpaintMaskGrow,
-      outpaint: {
-        top: outpaintTop,
-        bottom: outpaintBottom,
-        left: outpaintLeft,
-        right: outpaintRight,
-        feather: outpaintFeather,
-      },
+      outpaint: margins,
       mask: maskData,
     });
   }, [
@@ -384,11 +320,7 @@ export const EditorPage: React.FC = () => {
     keepRest,
     inpaintDenoise,
     inpaintMaskGrow,
-    outpaintTop,
-    outpaintBottom,
-    outpaintLeft,
-    outpaintRight,
-    outpaintFeather,
+    margins,
     maskData,
   ]);
 
@@ -598,28 +530,27 @@ export const EditorPage: React.FC = () => {
   }, [pendingEditorPath, bootstrap]);
 
   const workflowMask = action === "template" && Boolean(workflowChoice?.usesMask);
-  const canAdjustMasked = action === "adjust-image" && utilityType !== "image-curves";
-  const cropsToMask = action === "image-transform" && transformOp === "crop-to-mask";
-  // Color and channel read the picture; the other mask tools work on what is painted.
-  const paintsMask = action === "image-mask" && maskOp !== "color" && maskOp !== "channel";
+  const canAdjustMasked = action === "adjust-image" && adjust.type !== "image-curves";
+  const cropsToMask = action === "image-transform" && transform.operation === "crop-to-mask";
+  const paintsMask = action === "image-mask" && maskIsPainted(mask.operation);
   const sendsMask =
     action === "inpaint" ||
     action === "rembg" ||
     workflowMask ||
     cropsToMask ||
     paintsMask ||
-    (canAdjustMasked && adjustMasked);
+    (canAdjustMasked && adjust.masked);
   const marginFields = (
     <>
       <div className="grid grid-cols-2 gap-2">
         {(
           [
-            ["Top", outpaintTop, setOutpaintTop],
-            ["Bottom", outpaintBottom, setOutpaintBottom],
-            ["Left", outpaintLeft, setOutpaintLeft],
-            ["Right", outpaintRight, setOutpaintRight],
+            ["Top", "top"],
+            ["Bottom", "bottom"],
+            ["Left", "left"],
+            ["Right", "right"],
           ] as const
-        ).map(([label, value, onValue]) => (
+        ).map(([label, side]) => (
           <ToolNumber
             key={label}
             label={t(label)}
@@ -627,8 +558,8 @@ export const EditorPage: React.FC = () => {
             min={0}
             max={1024}
             step={16}
-            value={value}
-            onChange={onValue}
+            value={margins[side]}
+            onChange={(value) => setMargins({ [side]: value })}
           />
         ))}
       </div>
@@ -637,8 +568,8 @@ export const EditorPage: React.FC = () => {
         min={0}
         max={256}
         step={4}
-        value={outpaintFeather}
-        onChange={setOutpaintFeather}
+        value={margins.feather}
+        onChange={(feather) => setMargins({ feather })}
       />
     </>
   );
@@ -647,19 +578,45 @@ export const EditorPage: React.FC = () => {
     : action === "paint"
       ? "paint"
       : action === "segment"
-        ? segmentBy === "boxes"
+        ? vision.segmentBy === "boxes"
           ? "boxes"
-          : segmentBy === "points"
+          : vision.segmentBy === "points"
             ? "points"
             : "view"
-        : action === "compose" && composeMasked
+        : action === "compose" && compose.masked
           ? "mask"
           : "view";
 
+  const wf = snapshot?.guided_workflow;
+  /** What is still missing, said above Run. */
   const problem =
     task?.id === "extend" && !spaceSides.length
       ? "Choose where the space goes."
-      : taskProblem(task, prompt, maskData);
+      : task
+        ? taskProblem(task, prompt, maskData)
+        : toolProblem(action, {
+            mask: maskData,
+            toolModel:
+              {
+                detect: visionModel,
+                segment: segmentModel,
+                "restore-seedvr2": seedvr2Model,
+                "wevisone-detect": wevisoneModel,
+                "wevisone-matte": wevisoneModel,
+              }[action as string] ?? "",
+            workflow: workflowChoice,
+            vision,
+            points: segmentPoints,
+            boxes: segmentBoxes,
+            wevisone,
+            margins,
+            compose,
+            madeBackground: Boolean(wf?.background_path),
+            grid,
+            transform,
+            color,
+            maskSettings: mask,
+          });
 
   const handleRun = async () => {
     if (!snapshot || busy) return;
@@ -673,14 +630,7 @@ export const EditorPage: React.FC = () => {
     let options: Record<string, unknown> = {};
 
     if (action === "template") {
-      if (!workflowChoice) {
-        pushToast("error", t("Choose a ComfyUI workflow."));
-        return;
-      }
-      if (workflowChoice.missingImages > 0) {
-        pushToast("warning", t("Choose the workflow's other images first."));
-        return;
-      }
+      if (!workflowChoice) return;
       options = {
         ...workflowChoice.values,
         template: workflowChoice.template,
@@ -720,201 +670,45 @@ export const EditorPage: React.FC = () => {
     } else if (action === "detect") {
       toolResource = visionModel || undefined;
       options = {
-        detect_class: detectClass,
-        vision_threshold: visionThreshold,
-        detect_max_count: detectMaxCount,
+        detect_class: vision.detectClass,
+        vision_threshold: vision.threshold,
+        detect_max_count: vision.detectMaxCount,
       };
     } else if (action === "segment") {
-      const usePoints = segmentBy === "points";
-      const posPts = usePoints
-        ? segmentPoints.filter((p) => p.positive).map(({ x, y }) => ({ x, y }))
-        : [];
-      const negPts = usePoints
-        ? segmentPoints.filter((p) => !p.positive).map(({ x, y }) => ({ x, y }))
-        : [];
-      if (usePoints && posPts.length === 0 && negPts.length === 0) {
-        pushToast(
-          "warning",
-          t("Click on the image to place at least one include or exclude point."),
-        );
-        return;
-      }
-      if (segmentBy === "boxes" && segmentBoxes.length === 0) {
-        pushToast("warning", t("Draw at least one box on the image."));
-        return;
-      }
-      if (segmentBy === "text" && !segmentText.trim()) {
-        pushToast("warning", t("Describe what to segment, for example person:2, dog."));
-        return;
-      }
       toolResource = segmentModel || undefined;
-      options = {
-        segment_positive_points: JSON.stringify(posPts),
-        segment_negative_points: JSON.stringify(negPts),
-        segment_output: segmentOutput,
-        segment_refine_iterations: segmentRefine,
-        vision_threshold: visionThreshold,
-        ...(segmentBy === "boxes" ? { segment_boxes: JSON.stringify(segmentBoxes) } : {}),
-        ...(segmentBy === "text" ? { segment_text: segmentText.trim() } : {}),
-        ...(segmentBy !== "points"
-          ? {
-              // SAM's most: it only refused a request for more, and never chose fewer.
-              segment_max_instances: 64,
-              segment_individual_masks: segmentIndividual,
-            }
-          : {}),
-      };
+      options = segmentOptions(vision, segmentPoints, segmentBoxes);
     } else if (action === "wevisone-detect" || action === "wevisone-matte") {
-      if (!wevisoneModel) {
-        pushToast("warning", t("Choose a WeVisOne-VL 2B or 4B model first."));
-        return;
-      }
-      if (!wevisoneQuery.trim()) {
-        pushToast("warning", t("Enter a subject description or object label first."));
-        return;
-      }
       toolResource = wevisoneModel;
       options = {
-        wevisone_query: wevisoneQuery,
-        wevisone_max_length: wevisoneMaxLength,
-        ...(action === "wevisone-matte" ? { wevisone_output: wevisoneOutput } : {}),
+        wevisone_query: wevisone.query,
+        wevisone_max_length: wevisone.maxLength,
+        ...(action === "wevisone-matte" ? { wevisone_output: wevisone.output } : {}),
       };
     } else if (task?.id === "extend") {
       if (!frame) return;
       options = spaceMargins(spaceSides, spaceAmount, frame.width, frame.height);
     } else if (action === "outpaint") {
-      if (outpaintTop + outpaintBottom + outpaintLeft + outpaintRight <= 0) {
-        pushToast("warning", t("Set at least one outpaint border margin above 0."));
-        return;
-      }
-      options = {
-        top: outpaintTop,
-        bottom: outpaintBottom,
-        left: outpaintLeft,
-        right: outpaintRight,
-        feather: outpaintFeather,
-      };
+      options = { ...margins };
     } else if (action === "adjust-image") {
-      if (utilityType === "image-curves") {
+      if (adjust.type === "image-curves") {
         options = {
           utility_type: "image-curves",
           ...curves,
           curve_interpolation: curveInterpolation,
         };
       } else {
-        options = {
-          utility_type: utilityType,
-          shader_effect: shaderEffect,
-          shader_amount: shaderAmount,
-          shader_levels: shaderLevels,
-          shader_gamma: shaderGamma,
-          shader_black: shaderBlack,
-          shader_white: shaderWhite,
-          filter_radius: filterRadius,
-          filter_sigma: filterSigma,
-          filter_strength: filterStrength,
-          filter_factor: filterFactor,
-        };
+        options = adjustOptions(adjust);
       }
     } else if (action === "compose") {
-      // A background generated by the guided workflow is used when none is chosen.
-      if (!background && !snapshot?.guided_workflow?.background_path) {
-        pushToast("warning", t("Choose or upload a background image first."));
-        return;
-      }
-      options = {
-        background_path: background?.path,
-        composition_mode: composeMode,
-        composition_x: composeX,
-        composition_y: composeY,
-        composition_width: composeW,
-        composition_height: composeH,
-      };
-      if (composeMasked) {
-        if (!maskData) {
-          pushToast("warning", t("Paint where the overlay should show, or turn the mask off."));
-          return;
-        }
-        options.composition_mask = maskData;
-      }
+      options = composeOptions(compose, maskData);
     } else if (action === "image-grid") {
-      if (!gridImages.length) {
-        pushToast("warning", t("Add at least one more picture for a grid."));
-        return;
-      }
-      options = {
-        grid_paths: gridImages.map((g) => g.path),
-        grid_columns: gridColumns,
-        grid_cell_width: gridCellWidth,
-        grid_cell_height: gridCellHeight,
-        grid_padding: gridPadding,
-      };
+      options = gridOptions(grid);
     } else if (action === "image-transform") {
-      if (cropsToMask && !maskData) {
-        pushToast("warning", t("Paint over the part to keep. The picture is cropped to it."));
-        return;
-      }
-      options = {
-        transform_operation: transformOp,
-        transform_width: transformWidth,
-        transform_height: transformHeight,
-        transform_x: transformX,
-        transform_y: transformY,
-        transform_fit: transformFit,
-        transform_interpolation: transformInterp,
-        transform_rotation: transformRotation,
-        transform_flip: transformFlip,
-        transform_angle: transformAngle,
-        transform_padding_style: transformPaddingStyle,
-        transform_padding_color: transformPaddingColor,
-        transform_left: outpaintLeft,
-        transform_top: outpaintTop,
-        transform_right: outpaintRight,
-        transform_bottom: outpaintBottom,
-        transform_feather: outpaintFeather,
-      };
+      options = transformOptions(transform, frame, margins);
     } else if (action === "image-color") {
-      if ((colorOp === "blend" || colorOp === "transfer") && !colorRef) {
-        pushToast("warning", t("Choose the second picture first."));
-        return;
-      }
-      options = {
-        color_operation: colorOp,
-        color_blend_mode: colorBlendMode,
-        color_blend_factor: colorBlendFactor,
-        color_transfer_method: colorTransferMethod,
-        color_transfer_strength: colorTransferStrength,
-        ...(colorRef ? { color_reference: colorRef.path } : {}),
-        color_quantize_colors: colorQuantizeColors,
-        color_quantize_dither: colorQuantizeDither,
-        color_text: colorText,
-        color_text_position: colorTextPos,
-        color_text_align: colorTextAlign,
-        color_text_color: colorTextHex,
-        color_text_font_size: colorTextSize,
-        color_morphology_operation: colorMorphOp,
-        color_morphology_kernel: colorMorphKernel,
-      };
+      options = colorOptions(color);
     } else if (action === "image-mask") {
-      if (paintsMask && !maskData) {
-        pushToast("info", t("Paint the mask in the picture first."));
-        return;
-      }
-      options = {
-        mask_operation: maskOp,
-        mask_expand: maskExpand,
-        mask_tapered_corners: maskTapered,
-        mask_left: maskMargins.left,
-        mask_top: maskMargins.top,
-        mask_right: maskMargins.right,
-        mask_bottom: maskMargins.bottom,
-        mask_channel: maskChannel,
-        mask_color: maskColorHex,
-        mask_color_tolerance: maskColorTol,
-        mask_threshold: maskThreshold,
-        // Swapping twice would give the same mask.
-        mask_invert: maskInvert && maskOp !== "invert",
-      };
+      options = maskOptions(mask);
     }
 
     // The closing message; a run that ended while another page was open says so.
@@ -1133,8 +927,6 @@ export const EditorPage: React.FC = () => {
     }
   };
 
-  const wf = snapshot?.guided_workflow;
-
   const quiet = "rf-btn-ghost flex h-8 cursor-pointer items-center gap-1.5 px-2 text-xs";
   const locked = !snapshot || busy || moving;
 
@@ -1213,18 +1005,25 @@ export const EditorPage: React.FC = () => {
     };
   }, [noEditModel, installedModels]);
   const noModel = Boolean(bootstrap) && !hasImageModel(bootstrap!.checkpoints);
+  const toolModels: Partial<Record<EditorAction, [unknown[] | undefined, string]>> = {
+    rembg: [capabilities?.rembg_models, "rembg"],
+    segment: [capabilities?.segment_models, "segment"],
+    detect: [capabilities?.vision_models, "detect"],
+    "wevisone-detect": [capabilities?.wevisone_models, "wevisone"],
+    "wevisone-matte": [capabilities?.wevisone_models, "wevisone"],
+    "restore-seedvr2": [capabilities?.seedvr2_models, "restore-seedvr2"],
+  };
   /** Whether nothing installed can run this tool; false while that is not known yet. */
   const toolNeedsDownload = (tool: EditorAction): boolean => {
     if (["edit", "inpaint", "outpaint", "generate-background"].includes(tool)) return noModel;
-    const models = {
-      rembg: capabilities?.rembg_models,
-      segment: capabilities?.segment_models,
-      detect: capabilities?.vision_models,
-      "wevisone-detect": capabilities?.wevisone_models,
-      "wevisone-matte": capabilities?.wevisone_models,
-      "restore-seedvr2": capabilities?.seedvr2_models,
-    }[tool as string];
-    return Boolean(capabilities) && models !== undefined && models.length === 0;
+    const models = toolModels[tool];
+    return Boolean(capabilities) && models !== undefined && !models[0]?.length;
+  };
+  /** The tool's name with the size of the smallest model that runs it. */
+  const downloadName = (tool: EditorAction, label: string) => {
+    const rows = capabilities?.downloads?.[toolModels[tool]?.[1] ?? ""] ?? [];
+    const sizes = rows.flatMap((row) => (row.bytes ? [row.bytes] : []));
+    return sizes.length ? downloadLabel({ label: t(label), bytes: Math.min(...sizes) }, t) : label;
   };
   const lacksModel = usesModel && noModel;
   /** Changing a whole picture by words: a model that only draws cannot do it at all. */
@@ -1236,10 +1035,8 @@ export const EditorPage: React.FC = () => {
     const listed = usableModels.map((item) => item.value);
     if (listed.includes(fitting) && !listed.includes(checkpoint)) setCheckpoint(fitting);
   }
+  const chosenTool = TOOLS.find((tool) => tool.value === action);
   const strengthHint = t("Lower keeps more of the picture, higher changes more.");
-  const effectLow = (effect: string) =>
-    capabilities?.shader_effects.find((e) => e.value === effect)?.min ?? -1;
-
   const uploadMask = async (file: File) => {
     const url = URL.createObjectURL(file);
     try {
@@ -1256,7 +1053,9 @@ export const EditorPage: React.FC = () => {
   const addToGrid = async (file: File) => {
     try {
       const up = await uploadMedia(file);
-      setGridImages((prev) => [...prev, { path: up.path, url: mediaUrl(up.url) }]);
+      setGrid((now) => ({
+        images: [...now.images, { path: up.path, url: mediaUrl(up.url) }],
+      }));
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     }
@@ -1269,11 +1068,7 @@ export const EditorPage: React.FC = () => {
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
         aria-label={t(task?.say ?? "Prompt")}
-        placeholder={t(
-          exampleSent
-            ? EXAMPLE_WORDS
-            : (task?.example ?? "Describe what to change, outpaint, or fill..."),
-        )}
+        placeholder={t(exampleSent ? EXAMPLE_WORDS : (task?.example ?? "Describe the change"))}
         className="rf-input block w-full px-3 py-2 text-xs"
       />
       {betterPainted(task, prompt) && (
@@ -1328,13 +1123,18 @@ export const EditorPage: React.FC = () => {
         <FolderOpen className="h-3.5 w-3.5" />
         {t("Gallery")}
       </button>
-      <button type="button" onClick={() => void openSession("latest")} className={quiet}>
+      <button
+        type="button"
+        title={t("Latest generated")}
+        onClick={() => void openSession("latest")}
+        className={quiet}
+      >
         {opening ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
         ) : (
           <Sparkles className="h-3.5 w-3.5" />
         )}
-        {t("Latest generated")}
+        {t("Latest")}
       </button>
       <span className="h-5 w-px bg-[var(--rf-border-strong)]" />
       <IconButton
@@ -1380,10 +1180,12 @@ export const EditorPage: React.FC = () => {
       onPick={(item) => {
         setGalleryPickerTarget(null);
         if (galleryPickerTarget === "grid-add")
-          setGridImages((prev) => [
-            ...prev,
-            { path: item.path, url: mediaUrl(item.thumbnail_url || item.image_url) },
-          ]);
+          setGrid((now) => ({
+            images: [
+              ...now.images,
+              { path: item.path, url: mediaUrl(item.thumbnail_url || item.image_url) },
+            ],
+          }));
         else void openSession("gallery", item.path);
       }}
     />
@@ -1568,29 +1370,31 @@ export const EditorPage: React.FC = () => {
               </button>
             </div>
             <div className="space-y-1">
-              <span className="rf-label block">{t("Image action")}</span>
+              <span className="rf-label block">{t("Tool")}</span>
               <RfSelect
                 value={action}
                 onChange={(val) => {
                   setAction(val as EditorAction);
                   setNotice(""); // It was about the tool before.
                 }}
-                ariaLabel={t("Image action")}
+                ariaLabel={t("Tool")}
                 searchable
                 options={[
                   // Opened by a guided workflow only.
                   ...(action === "generate-background"
-                    ? [{ value: action, label: "Generate a background", group: "AI Edit" }]
+                    ? [{ value: action, label: "Generate a background", group: "Change with AI" }]
                     : []),
                   // What works now comes first; the rest says that it downloads.
                   ...TOOLS.filter((tool) => !toolNeedsDownload(tool.value)),
                   ...TOOLS.filter((tool) => toolNeedsDownload(tool.value)).map((tool) => ({
                     ...tool,
+                    label: downloadName(tool.value, tool.label),
                     group: "Need a download first",
                   })),
                 ]}
                 className="w-full"
               />
+              {chosenTool && <p className="rf-hint">{t(chosenTool.detail)}</p>}
             </div>
           </div>
         )}
@@ -1724,7 +1528,7 @@ export const EditorPage: React.FC = () => {
             <ToolSelect
               label={t("Krea2 style LoRA")}
               hint={t(
-                "Required model-only style adapter. Missing registered files are prepared on Run.",
+                "Krea 2 needs it to change a picture. A missing file downloads when you press Run.",
               )}
               value={kreaStyleLora}
               onChange={setKreaStyleLora}
@@ -1885,7 +1689,27 @@ export const EditorPage: React.FC = () => {
                 label: capabilities?.upscaler_labels?.[row.filename] || row.label,
               }))}
             />
-            <div className="space-y-1">
+            {frame && !(upscaleWidth > 0 && upscaleHeight > 0) && (
+              <OutputSizeHint
+                width={frame.width}
+                height={frame.height}
+                factor={
+                  upscaleFactor(bootstrap?.upscaler_factors, upscaler) ??
+                  upscaleFactor(
+                    bootstrap?.upscaler_factors,
+                    capabilities?.upscaler_labels?.[upscaler] ?? "",
+                  )
+                }
+              />
+            )}
+            <CollapsibleSection
+              title={t("Size of the result")}
+              subtitle={
+                upscaleWidth > 0 && upscaleHeight > 0
+                  ? `${upscaleWidth} × ${upscaleHeight}`
+                  : t("Auto")
+              }
+            >
               <div className="grid grid-cols-2 gap-2">
                 <ToolNumber
                   label={t("Width")}
@@ -1909,20 +1733,7 @@ export const EditorPage: React.FC = () => {
               <p className="rf-hint">
                 {t("0 enlarges by the upscaler's own factor. For another size, set both.")}
               </p>
-              {frame && !(upscaleWidth > 0 && upscaleHeight > 0) && (
-                <OutputSizeHint
-                  width={frame.width}
-                  height={frame.height}
-                  factor={
-                    upscaleFactor(bootstrap?.upscaler_factors, upscaler) ??
-                    upscaleFactor(
-                      bootstrap?.upscaler_factors,
-                      capabilities?.upscaler_labels?.[upscaler] ?? "",
-                    )
-                  }
-                />
-              )}
-            </div>
+            </CollapsibleSection>
           </>
         )}
 
@@ -1942,12 +1753,14 @@ export const EditorPage: React.FC = () => {
               )}
               onDownloaded={afterToolDownload}
             />
-            <ToolCheck
-              label={t("Reprocess transparent images")}
-              hint={t("Run removal even when the image already has alpha.")}
-              checked={rembgForce}
-              onChange={setRembgForce}
-            />
+            <CollapsibleSection title={t("Advanced options")} badgeCount={rembgForce ? 1 : 0}>
+              <ToolCheck
+                label={t("Cut it out again")}
+                hint={t("For a picture whose background is already transparent.")}
+                checked={rembgForce}
+                onChange={setRembgForce}
+              />
+            </CollapsibleSection>
           </>
         )}
 
@@ -1956,7 +1769,7 @@ export const EditorPage: React.FC = () => {
             {((capabilities?.seedvr2_models?.length ?? 0) > 0 ||
               (capabilities?.downloads?.["restore-seedvr2"]?.length ?? 0) > 0) && (
               <ToolModelSelect
-                label={t("SeedVR2 model")}
+                label={t("Model")}
                 value={seedvr2Model}
                 onChange={(val) => setSeedvr2Model(val)}
                 installed={capabilities?.seedvr2_models || []}
@@ -1983,23 +1796,9 @@ export const EditorPage: React.FC = () => {
             segmentModel={segmentModel}
             setSegmentModel={setSegmentModel}
             afterToolDownload={afterToolDownload}
-            detectClass={detectClass}
-            setDetectClass={setDetectClass}
-            detectMaxCount={detectMaxCount}
-            setDetectMaxCount={setDetectMaxCount}
-            segmentBy={segmentBy}
-            setSegmentBy={setSegmentBy}
             segmentPoints={segmentPoints}
-            segmentText={segmentText}
-            setSegmentText={setSegmentText}
-            segmentIndividual={segmentIndividual}
-            setSegmentIndividual={setSegmentIndividual}
-            segmentOutput={segmentOutput}
-            setSegmentOutput={setSegmentOutput}
-            segmentRefine={segmentRefine}
-            setSegmentRefine={setSegmentRefine}
-            visionThreshold={visionThreshold}
-            setVisionThreshold={setVisionThreshold}
+            s={vision}
+            set={setVision}
           />
         )}
 
@@ -2010,47 +1809,20 @@ export const EditorPage: React.FC = () => {
             wevisoneModel={wevisoneModel}
             setWevisoneModel={setWevisoneModel}
             afterToolDownload={afterToolDownload}
-            wevisoneQuery={wevisoneQuery}
-            setWevisoneQuery={setWevisoneQuery}
-            wevisoneOutput={wevisoneOutput}
-            setWevisoneOutput={setWevisoneOutput}
-            wevisoneMaxLength={wevisoneMaxLength}
-            setWevisoneMaxLength={setWevisoneMaxLength}
+            s={wevisone}
+            set={setWevisone}
           />
         )}
 
         {action === "adjust-image" && (
           <AdjustImagePanel
             capabilities={capabilities}
-            utilityType={utilityType}
-            setUtilityType={setUtilityType}
-            shaderEffect={shaderEffect}
-            setShaderEffect={setShaderEffect}
-            shaderAmount={shaderAmount}
-            setShaderAmount={setShaderAmount}
-            shaderLevels={shaderLevels}
-            setShaderLevels={setShaderLevels}
-            shaderGamma={shaderGamma}
-            setShaderGamma={setShaderGamma}
-            shaderBlack={shaderBlack}
-            setShaderBlack={setShaderBlack}
-            shaderWhite={shaderWhite}
-            setShaderWhite={setShaderWhite}
-            filterRadius={filterRadius}
-            setFilterRadius={setFilterRadius}
-            filterSigma={filterSigma}
-            setFilterSigma={setFilterSigma}
-            filterStrength={filterStrength}
-            setFilterStrength={setFilterStrength}
-            filterFactor={filterFactor}
-            setFilterFactor={setFilterFactor}
-            adjustMasked={adjustMasked}
-            setAdjustMasked={setAdjustMasked}
             curves={curves}
             setCurves={setCurves}
             curveInterpolation={curveInterpolation}
             setCurveInterpolation={setCurveInterpolation}
-            effectLow={effectLow}
+            s={adjust}
+            set={setAdjust}
           />
         )}
 
@@ -2058,37 +1830,17 @@ export const EditorPage: React.FC = () => {
           <ComposePanel
             capabilities={capabilities}
             hasWorkflowBackground={Boolean(wf?.background_path)}
-            background={background}
-            setBackground={setBackground}
-            composeMode={composeMode}
-            setComposeMode={setComposeMode}
-            composeX={composeX}
-            setComposeX={setComposeX}
-            composeY={composeY}
-            setComposeY={setComposeY}
-            composeW={composeW}
-            setComposeW={setComposeW}
-            composeH={composeH}
-            setComposeH={setComposeH}
-            composeMasked={composeMasked}
-            setComposeMasked={setComposeMasked}
+            s={compose}
+            set={setCompose}
           />
         )}
 
         {action === "image-grid" && (
           <ImageGridPanel
-            gridImages={gridImages}
-            setGridImages={setGridImages}
+            s={grid}
+            set={setGrid}
             onPickFromGallery={() => setGalleryPickerTarget("grid-add")}
             addToGrid={addToGrid}
-            gridColumns={gridColumns}
-            setGridColumns={setGridColumns}
-            gridPadding={gridPadding}
-            setGridPadding={setGridPadding}
-            gridCellWidth={gridCellWidth}
-            setGridCellWidth={setGridCellWidth}
-            gridCellHeight={gridCellHeight}
-            setGridCellHeight={setGridCellHeight}
             quiet={quiet}
           />
         )}
@@ -2096,94 +1848,19 @@ export const EditorPage: React.FC = () => {
         {action === "image-transform" && (
           <TransformPanel
             capabilities={capabilities}
-            cropsToMask={cropsToMask}
+            size={transformSize(transform, frame)}
             marginFields={marginFields}
-            transformOp={transformOp}
-            setTransformOp={setTransformOp}
-            transformWidth={transformWidth}
-            setTransformWidth={setTransformWidth}
-            transformHeight={transformHeight}
-            setTransformHeight={setTransformHeight}
-            transformX={transformX}
-            setTransformX={setTransformX}
-            transformY={transformY}
-            setTransformY={setTransformY}
-            transformFit={transformFit}
-            setTransformFit={setTransformFit}
-            transformInterp={transformInterp}
-            setTransformInterp={setTransformInterp}
-            transformRotation={transformRotation}
-            setTransformRotation={setTransformRotation}
-            transformFlip={transformFlip}
-            setTransformFlip={setTransformFlip}
-            transformAngle={transformAngle}
-            setTransformAngle={setTransformAngle}
-            transformPaddingStyle={transformPaddingStyle}
-            setTransformPaddingStyle={setTransformPaddingStyle}
-            transformPaddingColor={transformPaddingColor}
-            setTransformPaddingColor={setTransformPaddingColor}
+            s={transform}
+            set={setTransform}
           />
         )}
 
         {action === "image-color" && (
-          <ColorPanel
-            capabilities={capabilities}
-            colorOp={colorOp}
-            setColorOp={setColorOp}
-            colorRef={colorRef}
-            setColorRef={setColorRef}
-            colorBlendMode={colorBlendMode}
-            setColorBlendMode={setColorBlendMode}
-            colorBlendFactor={colorBlendFactor}
-            setColorBlendFactor={setColorBlendFactor}
-            colorTransferMethod={colorTransferMethod}
-            setColorTransferMethod={setColorTransferMethod}
-            colorTransferStrength={colorTransferStrength}
-            setColorTransferStrength={setColorTransferStrength}
-            colorQuantizeColors={colorQuantizeColors}
-            setColorQuantizeColors={setColorQuantizeColors}
-            colorQuantizeDither={colorQuantizeDither}
-            setColorQuantizeDither={setColorQuantizeDither}
-            colorText={colorText}
-            setColorText={setColorText}
-            colorTextSize={colorTextSize}
-            setColorTextSize={setColorTextSize}
-            colorTextPos={colorTextPos}
-            setColorTextPos={setColorTextPos}
-            colorTextAlign={colorTextAlign}
-            setColorTextAlign={setColorTextAlign}
-            colorTextHex={colorTextHex}
-            setColorTextHex={setColorTextHex}
-            colorMorphOp={colorMorphOp}
-            setColorMorphOp={setColorMorphOp}
-            colorMorphKernel={colorMorphKernel}
-            setColorMorphKernel={setColorMorphKernel}
-          />
+          <ColorPanel capabilities={capabilities} s={color} set={setColor} />
         )}
 
         {action === "image-mask" && (
-          <MaskPanel
-            capabilities={capabilities}
-            paintsMask={paintsMask}
-            maskOp={maskOp}
-            setMaskOp={setMaskOp}
-            maskExpand={maskExpand}
-            setMaskExpand={setMaskExpand}
-            maskTapered={maskTapered}
-            setMaskTapered={setMaskTapered}
-            maskMargins={maskMargins}
-            setMaskMargins={setMaskMargins}
-            maskChannel={maskChannel}
-            setMaskChannel={setMaskChannel}
-            maskColorHex={maskColorHex}
-            setMaskColorHex={setMaskColorHex}
-            maskColorTol={maskColorTol}
-            setMaskColorTol={setMaskColorTol}
-            maskThreshold={maskThreshold}
-            setMaskThreshold={setMaskThreshold}
-            maskInvert={maskInvert}
-            setMaskInvert={setMaskInvert}
-          />
+          <MaskPanel capabilities={capabilities} s={mask} set={setMask} />
         )}
 
         {/* Always in reach, however long the tool's settings are. */}

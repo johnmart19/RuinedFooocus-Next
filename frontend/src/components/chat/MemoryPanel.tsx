@@ -139,7 +139,7 @@ export function MemoryPanel({
       <div className="-mx-2.5">
         <SwitchRow
           label={t("Use memories in chats")}
-          hint={t("Memory: what Chat remembers about you across chats")}
+          hint={t("What Chat remembers about you across chats")}
           checked={enabled}
           onChange={() => onEnabled(!enabled)}
         />
@@ -230,13 +230,8 @@ export function MemoryPanel({
                   );
                 })}
               </div>
-              <div className="space-y-1 border-t border-[var(--rf-border)] p-2">
-                <SwitchRow
-                  label={t("Use memories in chats")}
-                  checked={enabled}
-                  onChange={() => onEnabled(!enabled)}
-                />
-                {memories.length > 0 && (
+              {memories.length > 0 && (
+                <div className="border-t border-[var(--rf-border)] p-2">
                   <button
                     type="button"
                     onClick={() => void clearAll()}
@@ -244,8 +239,8 @@ export function MemoryPanel({
                   >
                     {t("Delete all memories")}
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
             <div
               className={`min-h-0 space-y-4 overflow-y-auto p-5 md:block ${

@@ -29,6 +29,7 @@ import type {
   GenerationJob,
 } from "@/api/types";
 import { errorWords } from "@/lib/errorWords";
+import { failedTogether, failureWords, type FailureNote } from "@/lib/failedDownloads";
 import {
   addJob,
   applyJobEvent,
@@ -188,6 +189,7 @@ if (typeof document !== "undefined")
 let bootstrapTurn = 0;
 let localeTurn = 0;
 let downloadReload: number | undefined;
+let failureNotes: FailureNote[] = [];
 
 const savedLocale = localStorage.getItem("rf_locale") || "en";
 
@@ -808,13 +810,24 @@ export const useAppStore = create<AppState>((set, get) => ({
           clearTimeout(downloadReload);
           downloadReload = window.setTimeout(() => void get().refreshBootstrap(), 600);
         } else if (type === "download.failed") {
+          // Files that fail for the same reason share one message while it shows.
+          const showing = new Set(get().toasts.map((toast) => toast.id));
+          failureNotes = failureNotes.filter((note) => showing.has(note.toast));
+          const { note, files } = failedTogether(failureNotes, {
+            name: String(payload.filename || ""),
+            error: String(payload.error || ""),
+          });
+          if (note) get().dismissToast(note.toast);
+          const { name, error } = failureWords(files);
           get().pushToast(
             "error",
             tr(get().messages, "Download failed ({name}): {error}", {
-              name: String(payload.filename || ""),
-              error: errorWords((text) => tr(get().messages, text), String(payload.error || "")),
+              name,
+              error: errorWords((text) => tr(get().messages, text), error),
             }),
           );
+          const toast = get().toasts.at(-1)?.id ?? "";
+          failureNotes = [...failureNotes.filter((other) => other !== note), { toast, files }];
         }
       } else if (type === "system.offline_changed") {
         const offline = Boolean(payload.offline);

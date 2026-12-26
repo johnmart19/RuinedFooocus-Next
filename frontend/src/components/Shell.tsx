@@ -28,7 +28,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { useImageDrop } from "@/hooks/useImageDrop";
 import { followDrag } from "@/lib/followDrag";
 import { jobPlaceOf } from "@/lib/jobPlace";
-import { isActive } from "@/lib/jobs";
+import { isActive, queueOrder } from "@/lib/jobs";
 import { MemoryMeter } from "@/components/MemoryMeter";
 import { DownloadsPopover } from "@/components/DownloadsPopover";
 import { JobsPopover } from "@/components/JobsPopover";
@@ -132,6 +132,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const bootstrap = useAppStore((s) => s.bootstrap);
   const bootstrapping = useAppStore((s) => s.bootstrapping);
   const activeJob = useAppStore((s) => s.activeJob);
+  // The running one and those that wait.
+  const queued = useAppStore((s) => queueOrder(s.jobs).length);
   const downloads = useAppStore((s) => s.downloads);
   const consoleOpen = useAppStore((s) => s.consoleOpen);
   // The sidebar: wide (labels) or icons only, and its width, chosen by dragging its
@@ -368,13 +370,18 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               onClick={() => setJobsOpen(!jobsOpen)}
               aria-expanded={jobsOpen}
               aria-haspopup="dialog"
-              title={t("Queue")}
+              title={queued > 1 ? `${t("Queue")} (${queued})` : t("Queue")}
               className="rf-panel rounded-lg p-2 text-left hover:border-[var(--rf-accent)] transition-colors cursor-pointer"
             >
               <div className="flex items-center justify-between text-xs mb-1">
                 <span className="hidden nav-wide:inline font-medium truncate">
                   {t(JOB_WORDS[activeJob.status] ?? "Generating")}
                 </span>
+                {queued > 1 && (
+                  <span className="rf-badge hidden nav-wide:inline-flex ml-1.5 mr-auto">
+                    +{queued - 1}
+                  </span>
+                )}
                 <span className="text-[var(--rf-accent-text)] mx-auto nav-wide:mx-0">
                   {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
                 </span>

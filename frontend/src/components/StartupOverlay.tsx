@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertCircle,
+  Copy,
   FolderOpen,
   Loader2,
   Monitor,
@@ -13,6 +14,7 @@ import { invokeTauri, isTauri } from "@/api/client";
 import type { BackendInfo } from "@/api/types";
 import { ModelDialog } from "@/components/models/ModelDialog";
 import { useI18n } from "@/i18n/useI18n";
+import { writeClipboard } from "@/lib/clipboard";
 import { parseConsoleLogs, type ConsoleLevel } from "@/lib/consoleLogs";
 import { startupPhase } from "@/lib/startupPhase";
 import { useAppStore } from "@/stores/useAppStore";
@@ -22,6 +24,9 @@ const LINE_COLORS: Partial<Record<ConsoleLevel, string>> = {
   warn: "text-[var(--rf-warning)]",
   progress: "text-[var(--rf-accent-text)]",
 };
+
+/** A start that takes longer than this is most likely installing something. */
+const SLOW_START = 30_000;
 
 /** Over the page while the backend starts, and when it ended: what happens, its output, and
  * the ways to go on. */
@@ -33,6 +38,15 @@ export function StartupOverlay({ onRestart }: { onRestart: () => void }) {
   const [connecting, setConnecting] = useState(false);
   const failed = backend.status === "error";
   const remote = backend.is_remote;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (failed || remote) return;
+    const timer = window.setTimeout(() => setSlow(true), SLOW_START);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [failed, remote]);
 
   const run = async (work: () => Promise<BackendInfo | undefined>, fallback: string) => {
     try {
@@ -68,13 +82,31 @@ export function StartupOverlay({ onRestart }: { onRestart: () => void }) {
                     ? t("The other PC could not be used")
                     : t("Connecting to the other PC...")
                   : failed
-                    ? t("Backend failed to start")
-                    : t("Starting RuinedFooocus backend...")}
+                    ? t("RuinedFooocus could not start")
+                    : t("Starting RuinedFooocus...")}
               </h2>
               {remote && <p className="text-xs break-all select-text">{backend.url}</p>}
               <p className="text-xs text-[var(--rf-text-muted)]">
-                {backend.error ? t(backend.error) : !remote && t(startupPhase(backend.logs))}
+                {backend.error
+                  ? t(backend.error)
+                  : !remote && !failed && t(startupPhase(backend.logs))}
               </p>
+              {!remote && failed && (
+                <p className="mt-1 text-xs">
+                  {isTauri()
+                    ? t(
+                        "Restart first. If that does not help, Repair and restart installs everything again; your models and pictures stay.",
+                      )
+                    : t("Restart RuinedFooocus.")}
+                </p>
+              )}
+              {!remote && slow && (
+                <p className="mt-1 text-xs">
+                  {t(
+                    "The first start downloads several GB and can take a while. Leave this window open.",
+                  )}
+                </p>
+              )}
             </div>
           </div>
 
@@ -106,7 +138,12 @@ export function StartupOverlay({ onRestart }: { onRestart: () => void }) {
               </Choice>
             )}
             {isTauri() && (
-              <Choice main icon={remote ? Monitor : RefreshCw} onClick={onRestart}>
+              // While it still starts, a restart would only begin again from the start.
+              <Choice
+                main={remote || failed}
+                icon={remote ? Monitor : RefreshCw}
+                onClick={onRestart}
+              >
                 {remote ? t("Use this PC") : t("Restart backend")}
               </Choice>
             )}
@@ -147,6 +184,7 @@ function Choice({
 /** What happens now is said above; the log is for finding a problem. */
 function StartupLog({ logs, shown }: { logs: string[]; shown: boolean }) {
   const { t } = useI18n();
+  const pushToast = useAppStore((s) => s.pushToast);
   const box = useRef<HTMLDivElement>(null);
   const entries = useMemo(() => parseConsoleLogs(logs).slice(-200), [logs]);
   // It stays on its newest line unless the user scrolled up to read. Progress lines change
@@ -155,6 +193,14 @@ function StartupLog({ logs, shown }: { logs: string[]; shown: boolean }) {
   useEffect(() => {
     if (box.current && follow.current) box.current.scrollTop = box.current.scrollHeight;
   }, [entries]);
+  const copy = async () => {
+    try {
+      await writeClipboard(entries.map((entry) => entry.text).join("\n"));
+      pushToast("success", t("Copied"));
+    } catch {
+      pushToast("error", t("Could not copy to the clipboard."));
+    }
+  };
   return (
     <details open={shown || undefined} className="space-y-2">
       <summary className="rf-label cursor-pointer select-none">{t("Details")}</summary>
@@ -176,6 +222,11 @@ function StartupLog({ logs, shown }: { logs: string[]; shown: boolean }) {
           </div>
         ))}
       </div>
+      {entries.length > 0 && (
+        <Choice icon={Copy} onClick={() => void copy()}>
+          {t("Copy")}
+        </Choice>
+      )}
     </details>
   );
 }

@@ -1,6 +1,5 @@
 import type { GalleryItem } from "@/api/types";
 import { toolResult } from "@/lib/editorTools";
-import { modelName } from "@/lib/modelName";
 
 /** Tools whose results carry the tool's id instead of a model. */
 const TOOLS: Record<string, string> = {
@@ -17,13 +16,6 @@ const TOOLS: Record<string, string> = {
 /** The tool that made a result ("Remove background"), or "" when a model did. */
 export const toolName = (model: unknown): string =>
   toolResult(String(model ?? "")) || TOOLS[String(model ?? "")] || "";
-
-/** A model's file name without folder and extension. */
-export const shortModel = (model: unknown): string =>
-  (modelName(model).split(/[\\/]/).pop() ?? "").replace(
-    /\.(safetensors|gguf|ckpt|pt|pth|sft)$/i,
-    "",
-  );
 
 /** When a result was made, from RF's own file and folder names; null when they do not say. */
 function madeAt(item: GalleryItem): { date: Date; hasTime: boolean } | null {

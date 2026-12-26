@@ -4,42 +4,19 @@ import type { EditorCapabilities } from "@/api/types";
 import { ToolCheck, ToolNumber, ToolSelect, UploadButton } from "@/components/editor/ToolField";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { useI18n } from "@/i18n/useI18n";
+import type { ComposeSettings, GridSettings } from "@/lib/editorSettings";
 import { TOOL_CHOICES, namedChoices } from "@/lib/editorTools";
 
 export function ComposePanel({
   capabilities,
   hasWorkflowBackground,
-  background,
-  setBackground,
-  composeMode,
-  setComposeMode,
-  composeX,
-  setComposeX,
-  composeY,
-  setComposeY,
-  composeW,
-  setComposeW,
-  composeH,
-  setComposeH,
-  composeMasked,
-  setComposeMasked,
+  s,
+  set,
 }: {
   capabilities: EditorCapabilities | null;
   hasWorkflowBackground: boolean;
-  background: { path: string; url: string } | null;
-  setBackground: (v: { path: string; url: string } | null) => void;
-  composeMode: string;
-  setComposeMode: (v: string) => void;
-  composeX: number;
-  setComposeX: (v: number) => void;
-  composeY: number;
-  setComposeY: (v: number) => void;
-  composeW: number;
-  setComposeW: (v: number) => void;
-  composeH: number;
-  setComposeH: (v: number) => void;
-  composeMasked: boolean;
-  setComposeMasked: (v: boolean) => void;
+  s: ComposeSettings;
+  set: (patch: Partial<ComposeSettings>) => void;
 }) {
   const { t } = useI18n();
 
@@ -48,17 +25,16 @@ export function ComposePanel({
       <MediaDropZone
         kind="image"
         label={t("Background image")}
-        hint={t("Your picture is laid on top of it.")}
         accept="image/*"
         pickFromGallery
         required={!hasWorkflowBackground}
-        value={background}
-        onChange={setBackground}
+        value={s.background}
+        onChange={(background) => set({ background })}
       />
       <ToolSelect
         label={t("Blend mode")}
-        value={composeMode}
-        onChange={setComposeMode}
+        value={s.mode}
+        onChange={(mode) => set({ mode })}
         options={namedChoices(
           capabilities?.composition_modes?.filter((id) => id in TOOL_CHOICES.LAYERS),
           TOOL_CHOICES.LAYERS,
@@ -69,20 +45,20 @@ export function ComposePanel({
         <div className="grid grid-cols-2 gap-2">
           {(
             [
-              ["From the left (px)", composeX, setComposeX],
-              ["From the top (px)", composeY, setComposeY],
-              ["Width", composeW, setComposeW],
-              ["Height", composeH, setComposeH],
+              ["From the left (px)", "x"],
+              ["From the top (px)", "y"],
+              ["Width", "width"],
+              ["Height", "height"],
             ] as const
-          ).map(([label, value, onValue]) => (
+          ).map(([label, field]) => (
             <ToolNumber
               key={label}
               label={t(label)}
               stacked
               min={0}
               max={16384}
-              value={value}
-              onChange={onValue}
+              value={s[field]}
+              onChange={(value) => set({ [field]: value })}
             />
           ))}
         </div>
@@ -90,40 +66,24 @@ export function ComposePanel({
       </div>
       <ToolCheck
         label={t("Only where I paint")}
-        checked={composeMasked}
-        onChange={setComposeMasked}
+        checked={s.masked}
+        onChange={(masked) => set({ masked })}
       />
     </>
   );
 }
 
 export function ImageGridPanel({
-  gridImages,
-  setGridImages,
+  s,
+  set,
   onPickFromGallery,
   addToGrid,
-  gridColumns,
-  setGridColumns,
-  gridPadding,
-  setGridPadding,
-  gridCellWidth,
-  setGridCellWidth,
-  gridCellHeight,
-  setGridCellHeight,
   quiet,
 }: {
-  gridImages: Array<{ path: string; url: string }>;
-  setGridImages: React.Dispatch<React.SetStateAction<Array<{ path: string; url: string }>>>;
+  s: GridSettings;
+  set: (patch: Partial<GridSettings>) => void;
   onPickFromGallery: () => void;
   addToGrid: (file: File) => Promise<void>;
-  gridColumns: number;
-  setGridColumns: (v: number) => void;
-  gridPadding: number;
-  setGridPadding: (v: number) => void;
-  gridCellWidth: number;
-  setGridCellWidth: (v: number) => void;
-  gridCellHeight: number;
-  setGridCellHeight: (v: number) => void;
   quiet: string;
 }) {
   const { t } = useI18n();
@@ -133,7 +93,7 @@ export function ImageGridPanel({
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="rf-label">
-            {t("Grid tiles")} ({gridImages.length + 1})
+            {t("Grid tiles")} ({s.images.length + 1})
           </span>
           <div className="flex gap-1">
             <button type="button" onClick={onPickFromGallery} className={quiet}>
@@ -150,9 +110,9 @@ export function ImageGridPanel({
             </UploadButton>
           </div>
         </div>
-        {gridImages.length > 0 ? (
+        {s.images.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
-            {gridImages.map((g, idx) => (
+            {s.images.map((g, idx) => (
               <div
                 key={`${g.path}-${idx}`}
                 className="relative h-16 w-16 overflow-hidden rounded-lg border border-[var(--rf-border)]"
@@ -162,7 +122,7 @@ export function ImageGridPanel({
                   type="button"
                   aria-label={`${t("Remove")} ${t("Image")} ${idx + 2}`}
                   title={t("Remove")}
-                  onClick={() => setGridImages((prev) => prev.filter((_, i) => i !== idx))}
+                  onClick={() => set({ images: s.images.filter((_, i) => i !== idx) })}
                   className="absolute right-0 top-0 grid h-6 w-6 cursor-pointer place-items-center rounded-bl-lg bg-black/70 text-white"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -180,16 +140,16 @@ export function ImageGridPanel({
           stacked
           min={1}
           max={8}
-          value={gridColumns}
-          onChange={setGridColumns}
+          value={s.columns}
+          onChange={(columns) => set({ columns })}
         />
         <ToolNumber
           label={t("Padding")}
           stacked
           min={0}
           max={50}
-          value={gridPadding}
-          onChange={setGridPadding}
+          value={s.padding}
+          onChange={(padding) => set({ padding })}
         />
         <ToolNumber
           label={t("Cell width")}
@@ -197,8 +157,8 @@ export function ImageGridPanel({
           min={64}
           max={2048}
           step={32}
-          value={gridCellWidth}
-          onChange={setGridCellWidth}
+          value={s.cellWidth}
+          onChange={(cellWidth) => set({ cellWidth })}
         />
         <ToolNumber
           label={t("Cell height")}
@@ -206,8 +166,8 @@ export function ImageGridPanel({
           min={64}
           max={2048}
           step={32}
-          value={gridCellHeight}
-          onChange={setGridCellHeight}
+          value={s.cellHeight}
+          onChange={(cellHeight) => set({ cellHeight })}
         />
       </div>
     </>

@@ -6,80 +6,47 @@ import {
 } from "@/components/editor/CurvesEditor";
 import { ToolCheck, ToolNumber, ToolSelect, ToolSlider } from "@/components/editor/ToolField";
 import { useI18n } from "@/i18n/useI18n";
-
-export interface AdjustImagePanelProps {
-  capabilities: EditorCapabilities | null;
-  utilityType: string;
-  setUtilityType: (value: string) => void;
-  shaderEffect: string;
-  setShaderEffect: (value: string) => void;
-  shaderAmount: number;
-  setShaderAmount: (value: number) => void;
-  shaderLevels: number;
-  setShaderLevels: (value: number) => void;
-  shaderGamma: number;
-  setShaderGamma: (value: number) => void;
-  shaderBlack: number;
-  setShaderBlack: (value: number) => void;
-  shaderWhite: number;
-  setShaderWhite: (value: number) => void;
-  filterRadius: number;
-  setFilterRadius: (value: number) => void;
-  filterSigma: number;
-  setFilterSigma: (value: number) => void;
-  filterStrength: number;
-  setFilterStrength: (value: number) => void;
-  filterFactor: number;
-  setFilterFactor: (value: number) => void;
-  adjustMasked: boolean;
-  setAdjustMasked: (value: boolean) => void;
-  curves: CurvesState;
-  setCurves: (value: CurvesState) => void;
-  curveInterpolation: CurveInterpolation;
-  setCurveInterpolation: (value: CurveInterpolation) => void;
-  effectLow: (effect: string) => number;
-}
+import type { AdjustSettings } from "@/lib/editorSettings";
 
 export function AdjustImagePanel({
   capabilities,
-  utilityType,
-  setUtilityType,
-  shaderEffect,
-  setShaderEffect,
-  shaderAmount,
-  setShaderAmount,
-  shaderLevels,
-  setShaderLevels,
-  shaderGamma,
-  setShaderGamma,
-  shaderBlack,
-  setShaderBlack,
-  shaderWhite,
-  setShaderWhite,
-  filterRadius,
-  setFilterRadius,
-  filterSigma,
-  setFilterSigma,
-  filterStrength,
-  setFilterStrength,
-  filterFactor,
-  setFilterFactor,
-  adjustMasked,
-  setAdjustMasked,
   curves,
   setCurves,
   curveInterpolation,
   setCurveInterpolation,
-  effectLow,
-}: AdjustImagePanelProps) {
+  s,
+  set,
+}: {
+  capabilities: EditorCapabilities | null;
+  curves: CurvesState;
+  setCurves: (value: CurvesState) => void;
+  curveInterpolation: CurveInterpolation;
+  setCurveInterpolation: (value: CurveInterpolation) => void;
+  s: AdjustSettings;
+  set: (patch: Partial<AdjustSettings>) => void;
+}) {
   const { t } = useI18n();
+
+  const effectLow = (effect: string) =>
+    capabilities?.shader_effects.find((e) => e.value === effect)?.min ?? -1;
+
+  const sigma = (label: string) => (
+    <ToolSlider
+      label={label}
+      min={0.1}
+      max={10}
+      step={0.1}
+      value={s.sigma}
+      onChange={(value) => set({ sigma: value })}
+    />
+  );
 
   return (
     <>
       <ToolSelect
-        label={t("Adjustment mode")}
-        value={utilityType}
-        onChange={setUtilityType}
+        label={t("What to change")}
+        value={s.type}
+        onChange={(type) => set({ type })}
         options={[
           { value: "glsl-effect", label: t("Picture effects") },
           { value: "image-curves", label: t("RGB curves") },
@@ -90,46 +57,44 @@ export function AdjustImagePanel({
         ]}
       />
 
-      {utilityType === "image-curves" ? (
+      {s.type === "image-curves" ? (
         <CurvesEditor
           curves={curves}
           onChange={setCurves}
           interpolation={curveInterpolation}
           onInterpolationChange={setCurveInterpolation}
-          interpolationOptions={
-            capabilities?.curve_interpolations || ["monotone_cubic", "linear"]
-          }
+          interpolationOptions={capabilities?.curve_interpolations || ["monotone_cubic", "linear"]}
         />
-      ) : utilityType === "glsl-effect" ? (
+      ) : s.type === "glsl-effect" ? (
         <>
           <ToolSelect
             label={t("Effect")}
-            value={shaderEffect}
+            value={s.effect}
             onChange={(val) => {
               // Effects without a minus side are on or off to a degree: in full at first.
               const low = effectLow(val);
-              if (low !== effectLow(shaderEffect)) setShaderAmount(low < 0 ? 0.35 : 1);
-              setShaderEffect(val);
+              const start = low < 0 ? 0.35 : 1;
+              set({ effect: val, ...(low !== effectLow(s.effect) ? { amount: start } : {}) });
             }}
             options={capabilities?.shader_effects || []}
           />
           <ToolSlider
             label={t("Amount")}
-            min={effectLow(shaderEffect)}
+            min={effectLow(s.effect)}
             max={1}
             step={0.05}
-            value={shaderAmount}
-            onChange={setShaderAmount}
+            value={s.amount}
+            onChange={(amount) => set({ amount })}
           />
-          {shaderEffect === "levels" && (
+          {s.effect === "levels" && (
             <>
               <ToolSlider
                 label={t("Gamma")}
                 min={0.2}
                 max={3}
                 step={0.05}
-                value={shaderGamma}
-                onChange={setShaderGamma}
+                value={s.gamma}
+                onChange={(gamma) => set({ gamma })}
               />
               <div className="grid grid-cols-2 gap-2">
                 <ToolNumber
@@ -138,8 +103,8 @@ export function AdjustImagePanel({
                   min={0}
                   max={1}
                   step={0.05}
-                  value={shaderBlack}
-                  onChange={setShaderBlack}
+                  value={s.black}
+                  onChange={(black) => set({ black })}
                 />
                 <ToolNumber
                   label={t("White")}
@@ -147,68 +112,64 @@ export function AdjustImagePanel({
                   min={0}
                   max={1}
                   step={0.05}
-                  value={shaderWhite}
-                  onChange={setShaderWhite}
+                  value={s.white}
+                  onChange={(white) => set({ white })}
                 />
               </div>
             </>
           )}
-          {shaderEffect === "posterize" && (
+          {s.effect === "posterize" && (
             <ToolNumber
               label={t("Levels")}
               min={2}
               max={32}
-              value={shaderLevels}
-              onChange={setShaderLevels}
+              value={s.levels}
+              onChange={(levels) => set({ levels })}
             />
           )}
         </>
-      ) : utilityType === "adjust-brightness" || utilityType === "adjust-contrast" ? (
+      ) : s.type === "adjust-brightness" || s.type === "adjust-contrast" ? (
         <ToolSlider
           label={t("Amount")}
           hint={t("1 leaves the picture as it is, lower is less, higher is more.")}
           min={0}
           max={2}
           step={0.05}
-          value={filterFactor}
-          onChange={setFilterFactor}
+          value={s.factor}
+          onChange={(factor) => set({ factor })}
         />
       ) : (
         <>
-          <ToolSlider
-            label={t("Radius")}
-            min={1}
-            max={31}
-            step={1}
-            value={filterRadius}
-            onChange={setFilterRadius}
-          />
-          <ToolSlider
-            label={t("Sigma")}
-            min={0.1}
-            max={10}
-            step={0.1}
-            value={filterSigma}
-            onChange={setFilterSigma}
-          />
-          {utilityType === "image-sharpen" && (
+          {/* The common choice first; a blur is as strong as its sigma. */}
+          {s.type === "image-sharpen" ? (
             <ToolSlider
               label={t("Strength")}
               min={0}
               max={2}
               step={0.05}
-              value={filterStrength}
-              onChange={setFilterStrength}
+              value={s.strength}
+              onChange={(strength) => set({ strength })}
             />
+          ) : (
+            sigma(t("Strength"))
           )}
+          <ToolSlider
+            label={t("Radius")}
+            min={1}
+            max={31}
+            step={1}
+            value={s.radius}
+            onChange={(radius) => set({ radius })}
+          />
+          {s.type === "image-sharpen" && sigma(t("Sigma"))}
         </>
       )}
 
-      {utilityType !== "image-curves" && (
+      {s.type !== "image-curves" && (
         <ToolCheck
           label={t("Only where I paint")}
-          checked={adjustMasked}
-          onChange={setAdjustMasked}
+          checked={s.masked}
+          onChange={(masked) => set({ masked })}
         />
       )}
     </>

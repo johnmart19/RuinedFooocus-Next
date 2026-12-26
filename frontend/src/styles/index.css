@@ -191,6 +191,12 @@ main .rf-elevated:not([role="dialog"], [role="listbox"], .fixed, .absolute) {
     box-shadow 140ms ease;
 }
 
+/* The browser's own is half as strong as the text: too pale in the light themes. */
+::placeholder {
+  color: var(--rf-text-dim);
+  opacity: 1;
+}
+
 .rf-input:focus,
 .rf-input[data-open="true"] {
   background-color: var(--rf-bg-input-focus);

@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { apiFetch } from "@/api/client";
+import { useDismiss } from "@/hooks/useDismiss";
+import { usePopoverPlace } from "@/hooks/usePopoverPlace";
 import { useI18n } from "@/i18n/useI18n";
 
 interface Usage {
@@ -34,10 +37,15 @@ const ROLES: Record<string, string> = {
   helper: "Helpers",
 };
 
-/** GPU memory: RF's share (by runtime) and other programs', polled while visible. */
+/** GPU memory: RF's share (by runtime) and other programs', polled while visible.
+ * A click shows what holds it. */
 export function MemoryMeter() {
   const { t } = useI18n();
   const [data, setData] = useState<Resources | null>(null);
+  const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const place = usePopoverPlace(open, panel, "[data-memory-trigger]");
+  useDismiss(open, panel, () => setOpen(false), "[data-memory-trigger]");
 
   useEffect(() => {
     let alive = true;
@@ -98,28 +106,51 @@ export function MemoryMeter() {
   }
 
   return (
-    <div
-      className="hidden md:block px-1.5"
-      title={lines.join("\n")}
-      role="img"
-      aria-label={lines.join(". ")}
-      data-section="memory-meter"
-    >
-      <div className="hidden nav-wide:flex justify-between text-xs text-[var(--rf-text-dim)] mb-0.5">
-        <span>{label}</span>
-        <span className="font-mono">
-          {gb(rf + others)}/{gb(vram.total)} GB
+    <>
+      <button
+        type="button"
+        data-memory-trigger
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className="hidden md:block w-full cursor-pointer rounded-md px-1.5 py-2 text-left hover:bg-[var(--rf-bg-hover)]"
+        title={open ? undefined : lines.join("\n")}
+        aria-label={lines[0]}
+        data-section="memory-meter"
+      >
+        <span className="hidden nav-wide:flex justify-between text-xs text-[var(--rf-text-dim)] mb-0.5">
+          <span>{label}</span>
+          <span className="font-mono">
+            {gb(rf + others)}/{gb(vram.total)} GB
+          </span>
         </span>
-      </div>
-      <div className="flex h-1.5 w-full rounded-full overflow-hidden bg-[var(--rf-bg-input)]">
-        <div className="h-full bg-[var(--rf-accent)]" style={{ width: `${rfShare}%` }} />
-        <div className="h-full bg-[var(--rf-text-dim)]" style={{ width: `${otherShare}%` }} />
-      </div>
-      {game && (
-        <div className="hidden nav-wide:block mt-1 truncate text-xs text-[var(--rf-text-dim)]">
-          {t("Slower: {name} is running", { name: game })}
-        </div>
-      )}
-    </div>
+        <span className="flex h-1.5 w-full rounded-full overflow-hidden bg-[var(--rf-bg-input)]">
+          <span className="h-full bg-[var(--rf-accent)]" style={{ width: `${rfShare}%` }} />
+          <span className="h-full bg-[var(--rf-text-dim)]" style={{ width: `${otherShare}%` }} />
+        </span>
+        {game && (
+          <span className="hidden nav-wide:block mt-1 truncate text-xs text-[var(--rf-text-dim)]">
+            {t("Slower: {name} is running", { name: game })}
+          </span>
+        )}
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={panel}
+            role="dialog"
+            aria-label={label}
+            style={place}
+            className="fixed z-[70] w-80 max-w-[calc(100vw-1rem)] space-y-1 whitespace-pre-wrap rf-panel rounded-xl border border-[var(--rf-border-strong)] p-3.5 text-xs shadow-2xl"
+          >
+            {lines.map((line, index) => (
+              <p key={line} className={index ? "text-[var(--rf-text-muted)]" : "font-semibold"}>
+                {line}
+              </p>
+            ))}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Monitor, Plug, Terminal } from "lucide-react";
+import { Loader2, Monitor, Plug } from "lucide-react";
 import { isTauri } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { KeyRow } from "@/components/settings/KeyRow";
@@ -26,7 +26,6 @@ export function ConnectionSettings({
   // Not the whole backend: its log grows with every line of output.
   const address = useAppStore((s) => s.backend.url);
   const remote = useAppStore((s) => s.backend.is_remote);
-  const setConsoleOpen = useAppStore((s) => s.setConsoleOpen);
   const connectRemote = useAppStore((s) => s.connectRemote);
   const restartHere = useAppStore((s) => s.restartHere);
   const startRemote = useAppStore((s) => s.startRemote);
@@ -142,13 +141,6 @@ export function ConnectionSettings({
             onChange={(next) => void update({ startup_offline: next })}
           />
           <SettingToggle
-            label={t("Automatically update RuinedFooocus")}
-            hint={t("Gets the newest version from Git at the start. Does nothing while offline.")}
-            field="startup_source_updates"
-            checked={Boolean(vals.startup_source_updates)}
-            onChange={(next) => void update({ startup_source_updates: next })}
-          />
-          <SettingToggle
             label={t("Skip startup dependency checks")}
             hint={t(
               "Starts with the installed packages as they are. Repairs and new runtimes wait until this is off.",
@@ -159,19 +151,6 @@ export function ConnectionSettings({
           />
         </SettingGroup>
       )}
-
-      <SettingGroup>
-        <SettingRow label={t("Backend console")} fit field="console">
-          <button
-            type="button"
-            onClick={() => setConsoleOpen(true)}
-            className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]"
-          >
-            <Terminal className="h-4 w-4" />
-            {t("Open console logs")}
-          </button>
-        </SettingRow>
-      </SettingGroup>
 
       <SettingFold
         title={t("Use RuinedFooocus on another PC (backend URL, token)")}

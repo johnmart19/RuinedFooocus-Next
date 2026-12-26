@@ -2,7 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Box, Check, FileMusic, Music, Play } from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import type { GalleryItem } from "@/api/types";
-import { itemTitle, madeText, madeTime, shortModel, toolName } from "@/components/gallery/itemText";
+import { modelLabel } from "@/lib/modelLabels";
+import { itemTitle, madeText, madeTime, toolName } from "@/components/gallery/itemText";
 import { MediaImage } from "@/components/media/MediaImage";
 import { useI18n } from "@/i18n/useI18n";
 import { model3dPoster } from "@/lib/model3dPoster";
@@ -32,7 +33,8 @@ export function GalleryTile({
   const title = itemTitle(item, t, locale);
   const tool = toolName(item.model);
   // The line below says what the title does not: the tool or model, and the time.
-  const maker = tool ? t(tool) : shortModel(item.model);
+  const listed = useAppStore((s) => s.bootstrap?.checkpoints);
+  const maker = tool ? t(tool) : modelLabel(item.model, listed);
   const size = item.width && item.height ? `${item.width} × ${item.height}` : "";
   const time = title === madeText(item, locale) ? "" : madeTime(item, locale);
   return (

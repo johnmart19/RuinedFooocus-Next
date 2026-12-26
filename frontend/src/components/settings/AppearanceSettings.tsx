@@ -25,8 +25,7 @@ export function AppearanceSettings({ settings }: { settings: SettingsPayload | n
 
   return (
     <>
-      <ThemePicker />
-
+      {/* First: whoever cannot read the page looks for it here. */}
       <SettingGroup>
         <SettingRow label={t("Language")} field="locale">
           <RfSelect
@@ -71,6 +70,8 @@ export function AppearanceSettings({ settings }: { settings: SettingsPayload | n
           onChange={setShowMature}
         />
       </SettingGroup>
+
+      <ThemePicker />
     </>
   );
 }

@@ -20,13 +20,17 @@ export function ChatStart({
   noModel,
   makes,
   visionOn,
+  canMakePictures,
   onExample,
   onAttachPicture,
 }: {
   noModel: boolean;
   makes: string[];
   visionOn: boolean;
-  onExample: (text: string) => void;
+  /** An image model is installed: the first example is a picture, also while that is off. */
+  canMakePictures: boolean;
+  /** ``media``: what the example has Chat make. */
+  onExample: (text: string, media?: string) => void;
   onAttachPicture: () => void;
 }) {
   const { t } = useI18n();
@@ -53,13 +57,15 @@ export function ChatStart({
     icon: ComponentType<{ className?: string }>;
     text: string;
     show: boolean;
+    media?: string;
     needsPicture?: boolean;
   };
   const examples: Example[] = [
     {
       icon: ImageIcon,
       text: t("Make a picture of a lighthouse in a storm at night"),
-      show: makes.includes("image"),
+      show: makes.includes("image") || canMakePictures,
+      media: "image",
     },
     {
       icon: Video,
@@ -100,19 +106,19 @@ export function ChatStart({
         icon={MessageSquare}
         title={t("Start a conversation")}
         description={t(
-          "Chat runs on this PC. It writes, explains, reads documents and pictures, and can make pictures, videos, 3D models and sound.",
+          "Chat runs on this PC. It writes, explains, and reads documents and pictures. Below the message box you choose what else it can make.",
         )}
       />
       <div className="grid gap-2 sm:grid-cols-2">
         {examples
           .filter((example) => example.show)
           .slice(0, 4)
-          .map(({ icon: Icon, text, needsPicture }) => (
+          .map(({ icon: Icon, text, media, needsPicture }) => (
             <button
               key={text}
               type="button"
               onClick={() => {
-                onExample(text);
+                onExample(text, media);
                 if (needsPicture) onAttachPicture();
               }}
               className="rf-card flex min-h-14 cursor-pointer items-center gap-3 px-4 py-3 text-left text-sm"

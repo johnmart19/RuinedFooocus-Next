@@ -35,7 +35,7 @@ import {
   inputFieldHint,
   activeReader,
   shownOptions,
-  needsLabels,
+  distinctNeeds,
   optionId,
   setTemplateOptionValue,
   draftValueOf,
@@ -192,7 +192,7 @@ export const MediaInspector = memo(function MediaInspector({
             models.length === 0
               ? [{ value: "", label: bootstrap ? emptyModelsLabel : t("Loading...") }]
               : models.map((m) => {
-                  const needs = needsLabels(m).map((label) =>
+                  const needs = distinctNeeds(m, models).map((label) =>
                     label === ONE_OF ? `${t(label)}: ${describeWays(m.ways ?? [], t)}` : t(label),
                   );
                   return {
@@ -369,6 +369,7 @@ export const MediaInspector = memo(function MediaInspector({
           >
             <OptionGroups
               options={advancedShown}
+              isSet={(opt) => draftValueOf(draft.templateValues, opt) !== undefined}
               render={(opt) => (
                 <TemplateOptionField
                   key={optionId(opt)}

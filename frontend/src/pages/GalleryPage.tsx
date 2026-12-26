@@ -12,7 +12,7 @@ import {
   SearchX,
 } from "lucide-react";
 import { apiFetch } from "@/api/client";
-import type { GalleryItem } from "@/api/types";
+import type { AppTab, GalleryItem } from "@/api/types";
 import { GalleryDetails } from "@/components/gallery/GalleryDetails";
 import { GalleryStage } from "@/components/gallery/GalleryStage";
 import { GalleryTile } from "@/components/gallery/GalleryTile";
@@ -54,6 +54,14 @@ const EMPTY_BY_KIND: Record<string, string> = {
   "3d": "No 3D models yet.",
 };
 
+/** Where each kind is made, and what the button that leads there says. */
+const MAKE: Record<string, { tab: AppTab; label: string }> = {
+  image: { tab: "images", label: "Make an image from a prompt" },
+  video: { tab: "video", label: "Make a video" },
+  audio: { tab: "audio", label: "Make music, sound or speech" },
+  "3d": { tab: "3d", label: "Make a 3D model" },
+};
+
 export const GalleryPage: React.FC = () => {
   const { t } = useI18n();
   const locale = useAppStore((s) => s.locale);
@@ -61,6 +69,7 @@ export const GalleryPage: React.FC = () => {
   const finishedJobs = useAppStore((s) => s.finishedJobs);
   const shownJobs = useRef(finishedJobs);
   const pushToast = useAppStore((s) => s.pushToast);
+  const setTab = useAppStore((s) => s.setTab);
 
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -434,6 +443,7 @@ export const GalleryPage: React.FC = () => {
   };
 
   // By name, neighbours were not made on the same day.
+  const make = MAKE[kind] ?? MAKE.image;
   const groups = sort === "name" ? [{ label: "", items }] : byDay(items, locale);
 
   return (
@@ -638,6 +648,13 @@ export const GalleryPage: React.FC = () => {
                 title={t(EMPTY_BY_KIND[kind] || "Nothing in the library yet.")}
                 description={t("What you make is kept here, with the settings it was made with.")}
               >
+                <button
+                  type="button"
+                  onClick={() => setTab(make.tab)}
+                  className="rf-btn-primary min-h-8 cursor-pointer px-3 text-xs"
+                >
+                  {t(make.label)}
+                </button>
                 {(kind || folder) && (
                   <button
                     type="button"

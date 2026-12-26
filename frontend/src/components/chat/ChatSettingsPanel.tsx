@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { SIDE_PANEL } from "@/components/ui/sidePanel";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
+import { ReaderTick } from "@/components/chat/MissingModel";
 import { SAMPLING } from "@/components/chat/sampling";
 import { useI18n } from "@/i18n/useI18n";
 import { drafterTitles, projectorTitle } from "@/lib/chatModelNames";
@@ -147,17 +148,7 @@ export function ModelSettings({
         {notes.length > 0 && <p className="rf-hint">{notes.join(" · ")}</p>}
       </div>
       {reader && !installed && (
-        <label className="flex cursor-pointer items-start gap-2 text-[0.8125rem]">
-          <input
-            type="checkbox"
-            checked={reader.wanted}
-            onChange={(event) => reader.onWanted(event.target.checked)}
-            className="mt-0.5"
-          />
-          {t("With its vision projector ({size}): it can read pictures", {
-            size: formatSize(reader.bytes),
-          })}
-        </label>
+        <ReaderTick bytes={reader.bytes} wanted={reader.wanted} onWanted={reader.onWanted} />
       )}
       {reader && installed && (
         <button
@@ -231,6 +222,9 @@ export function ModelSettings({
                 "Measures no drafter and each drafter on this PC (Chat unloads meanwhile) and keeps the fastest.",
               )}
             >
+              <p className="rf-hint">
+                {t("A small helper model that guesses words ahead, so replies can come faster.")}
+              </p>
               <RfSelect
                 size="sm"
                 ariaLabel={t("Drafter")}
@@ -265,9 +259,6 @@ export function ModelSettings({
                 ]}
                 className="w-full"
               />
-              <p className="rf-hint">
-                {t("A small helper model that guesses words ahead, so replies can come faster.")}
-              </p>
               <button
                 type="button"
                 onClick={onMeasure}
@@ -334,10 +325,10 @@ export function AnswerSettings({
           value={reasoning}
           onChange={onReasoning}
           options={[
-            { value: "auto", label: "Auto" },
-            { value: "low", label: "Low" },
-            { value: "medium", label: "Medium" },
-            { value: "high", label: "High" },
+            { value: "auto", label: t("Auto") },
+            { value: "low", label: t("Low") },
+            { value: "medium", label: t("Medium") },
+            { value: "high", label: t("High") },
           ]}
           className="w-full"
         />
@@ -345,6 +336,9 @@ export function AnswerSettings({
       <details>
         <summary className="rf-label min-h-6 cursor-pointer select-none">{t("Sampling")}</summary>
         <div className="mt-3 space-y-3">
+          <p className="rf-hint">
+            {t("A value left at its default, Temperature too, follows the model's own.")}
+          </p>
           {slider("top_p", "Top P", 0, 1, 0.05)}
           {slider("top_k", "Top K", 0, 200, 1)}
           {slider("min_p", "Min P", 0, 1, 0.01)}

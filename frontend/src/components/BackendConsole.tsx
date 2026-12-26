@@ -34,7 +34,7 @@ const LEVEL_ROW_CLASS: Record<ConsoleLevel, string> = {
   error: "bg-[var(--rf-danger)]/10 text-[var(--rf-danger)]",
   warn: "bg-[color-mix(in_srgb,var(--rf-warning)_10%,transparent)] text-[var(--rf-warning)]",
   progress: "text-[var(--rf-accent-text)]",
-  success: "text-[var(--rf-success,#4ade80)]",
+  success: "text-[var(--rf-success)]",
   info: "text-[var(--rf-text)]/90",
 };
 

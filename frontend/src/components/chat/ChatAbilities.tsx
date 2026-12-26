@@ -33,11 +33,12 @@ export function ChatAbilities({
 }) {
   const { t } = useI18n();
   const openModels = useAppStore((s) => s.openModels);
-  const media: Array<[string, string, string]> = [
-    ["image", t("Image"), t("Let Chat generate or edit images when requested")],
-    ["video", t("Video"), t("Let Chat make videos when requested")],
-    ["3d", t("3D"), t("Let Chat make 3D models when requested")],
-    ["audio", t("Audio"), t("Let Chat make speech, music or sounds when requested")],
+  // The names of Video and 3D say it all.
+  const media: Array<[string, string, string?]> = [
+    ["image", t("Image"), t("New pictures, and changes to yours")],
+    ["video", t("Video")],
+    ["3d", t("3D")],
+    ["audio", t("Audio"), t("Speech, music and sounds")],
   ];
   const on = media
     .filter(([kind]) => makes.includes(kind) && installed(kind))
@@ -55,6 +56,9 @@ export function ChatAbilities({
       {() => (
         <>
           <h2 className="rf-heading px-2.5 pb-1 pt-1.5">{t("What Chat may do")}</h2>
+          <p className="rf-hint px-2.5 pb-1">
+            {t("Switch on what Chat may make when you ask for it.")}
+          </p>
           {media
             .filter(([kind]) => installed(kind))
             .map(([kind, name, hint]) => (

@@ -8,8 +8,7 @@ It runs on the image device.
   downloaded on first use from the Comfy-Org repository listed in
   `resources/model_catalogue/background_removal.json`. Other BiRefNet safetensors in
   that folder appear as **Background model**.
-- **Where it is used:** **Edit & Inpaint → Remove background**, the Gallery's remove-background
-  action, the API's `rembg` tool and "transparent background" generations, which cut
+- **Where it is used:** **Edit & Inpaint → Remove background**, the API's `rembg` tool and "transparent background" generations, which cut
   out the generated image afterwards (`features/generation/transparent_output.py`).
 - **Saved settings:** `rembg_native_model` (empty means BiRefNet) and `rembg_force`
   (cut out even when the image already has transparency).

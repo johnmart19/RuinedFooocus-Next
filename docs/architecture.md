@@ -49,8 +49,8 @@ publication ownership.
 (`frontend/src/pages/EditorPage.tsx`) drives them. The Tauri v2 + React frontend (`frontend/src/`)
 communicates exclusively over the FastAPI + WebSocket backend (`ruinedfooocus/server/`).
 Zustand store state (`stores/useAppStore.ts`) retains Create draft and active job
-state across page transitions. Chat exposes explicit Text/Preview/Run intent and
-New/Previous/Upload sources; completed Chat images and Gallery images reach Editor
+state across page transitions. In Chat, **Image** and **Draft only** decide between making a picture and
+writing its prompt; completed Chat images and Gallery images reach Editor
 through deliberate Open/Edit (`openInEditor`) or Replay (`replayInCreate`). Ordinary
 generation setup and prompt replay prepare Create; source-bound image setup prepares Editor.
 Models (`ModelsPage.tsx`) owns the full existing manager, while Create retains the
@@ -91,7 +91,6 @@ consumed by component inventory and downloads.
 `features/image_editing/lora_hooks.py` owns optional scheduled LoRA capture and
 native hook scope. Its request clones and conditioning cache are restored after
 success, cancellation or failure; static LoRA caches remain owned by the pipeline.
-See native LoRA hooks.
 
 `core/settings.py` stores independent profiles and accepts an optional change callback;
 it does not import app state or parse launcher arguments. Generation startup defaults
@@ -188,12 +187,11 @@ The existing serial compute and shared atomic publication policy remain in force
 Source histogram analysis is owned by `features/image_processing/image_histogram.py`.
 It freezes pixels before serial admission and returns
 typed histogram data through its own UI action and `/v1/images/histogram`, with no
-generation-model dependency. See native histograms.
+generation-model dependency.
 
 `features/image_processing/still_image_utilities.py` dispatches still operations
 to their feature helpers. Model-free filters live in `image_filters.py`; the serial utility pipeline, preparation, API, replay and
-metadata writer retain the shared output contract. See
-native filters.
+metadata writer retain the shared output contract.
 
 `image_shaders.py` adds bounded source curves and named
 shader recipes to that dispatcher. Native `CurveEditor`/`CurveInput` own LUT
@@ -201,9 +199,7 @@ interpolation; native `GLSLShader` or the finite CPU consumer applies those LUTs
 `image_effect_cpu.py` reuses native inversion/blending and bounded CPU sampling
 or recipe arithmetic. CPU policy is authoritative; absent/failed acceleration
 falls back with a terminal warning. Passive UI/API capture and CPU execution are
-GL-free. The existing worker owns artifacts and replay. See
-curves/effects for the unqualified
-platform/GL boundary and traced CPU evidence limits.
+GL-free. The existing worker owns artifacts and replay.
 
 MediaPipe facial overlays are owned by `features/image_processing/depth_utilities.py`
 and its native adapter (`utility_face.py`); depth, normal, pose and albedo estimation
@@ -213,7 +209,7 @@ preparation service, serial worker, API and output writer carry these utilities
 without a generation checkpoint or prompt/sampling recipe. Native patchers own
 device placement; the utility cache owns their lifetimes. Library replay restores
 the named operation and scalar values, clearing source uploads and component
-selections. See still geometry utilities.
+selections.
 
 All production heavy stages reserve `compute:shared`. They remain serialized,
 including independent devices, until physical isolation and memory policy are
@@ -312,10 +308,8 @@ API continues to handle other Hub sources and Xet. Cross-request resume for thos
 transfers depends on the installed SDK. Rejected or already-published complete
 artifacts are removed.
 
-The cache contract classifies legacy data-root
+`core/cache_contract.py` classifies legacy data-root
 staging and protected inputs/runtimes; no existing resume state is moved.
-The concurrency guide describes the shared bounded
-preparation pool, incremental Library index and per-session UI request fences.
 Raw SDK filenames never enter the destination's model directory before
 verification. Final publication follows verification and cannot overwrite
 a competing final file: Windows uses atomic `os.rename`, POSIX uses `os.link`
@@ -367,7 +361,7 @@ descriptors avoid conflicts between unrelated feature registrations. Checks cove
 imports and constant bundled resource paths. CPU tests use isolated writable data and
 exclude video modules before discovery. This verifies service prerequisites; panel
 registrations precede shell composition, and source archives and legacy retirement have
-separate commits. See legacy source retirement for replacement owners.
+separate commits.
 
 The Windows portable build bundles python.org's official CPython (verified
 against its published SHA-512) instead of a development venv, and installs the

@@ -1,5 +1,6 @@
-import { Download, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { apiFetch } from "@/api/client";
+import { DownloadButton } from "@/components/models/DownloadButton";
 import { MODEL_GRID, ModelCard } from "@/components/models/ModelCard";
 import { Badge } from "@/components/ui/Badge";
 import { useI18n } from "@/i18n/useI18n";
@@ -149,30 +150,30 @@ export function PopularModels({
                 badges={paid && <Badge tone="warning">{t("Paid")}</Badge>}
               >
                 <div className="flex gap-1.5">
-                  <button
-                    type="button"
-                    disabled={installed || needsLogin}
-                    title={
-                      needsLogin
-                        ? t("Civitai only serves this file to signed-in users.")
-                        : paid
-                          ? t("A paid file: buy access on its Civitai page first.")
-                          : undefined
-                    }
-                    onClick={() => void download(entry, title)}
-                    className="rf-btn-secondary flex min-h-8 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 px-2 text-xs"
-                  >
-                    {!installed && !needsLogin && <Download className="h-3.5 w-3.5 shrink-0" />}
-                    <span className="truncate">
-                      {installed
-                        ? t("Installed")
-                        : needsLogin
-                          ? t("Needs a Civitai login")
-                          : paid
-                            ? t("Paid on Civitai · Download")
-                            : t("Download")}
-                    </span>
-                  </button>
+                  {installed || needsLogin ? (
+                    <button
+                      type="button"
+                      disabled
+                      title={
+                        installed
+                          ? undefined
+                          : t("Civitai only serves this file to signed-in users.")
+                      }
+                      className="rf-btn-secondary min-h-8 min-w-0 flex-1 truncate px-2 text-xs"
+                    >
+                      {installed ? t("Installed") : t("Needs a Civitai login")}
+                    </button>
+                  ) : (
+                    <DownloadButton
+                      files={[String(entry.filename || "")]}
+                      title={
+                        paid ? t("A paid file: buy access on its Civitai page first.") : undefined
+                      }
+                      onDownload={() => void download(entry, title)}
+                    >
+                      {paid && t("Paid on Civitai · Download")}
+                    </DownloadButton>
+                  )}
                   {page && (
                     <a
                       href={page}

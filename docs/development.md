@@ -25,8 +25,7 @@ python tools/check_cpu.py
 python tools/check_cpu.py test_server_api.py
 ```
 
-To check a change without running the whole suite (about 740 tests, under two minutes
-on a desktop CPU), select the tests it can affect:
+To check a change without running the whole suite (about 1,900 tests), select the tests it can affect:
 
 ```sh
 python tools/check_cpu.py # all smoke tests
@@ -96,11 +95,6 @@ justifies a narrow lookup; it does not require each worker to repeat the whole
 research pass. Keep developer implementation details out of ordinary UI help.
 If behavior is only planned, label it as planned. Do not document it as shipped.
 
-Record owner-confirmed non-blocking follow-ups in the issues index
-using its bounded template. Keep one source-bound topic per card, with evidence,
-impact, owner, next finite action and acceptance. Active acceptance failures remain
-current work; an issue card does not close their gate or authorize continued research.
-
 ## Commits
 
 Keep each commit to one feature and end it with the single trailer
@@ -157,7 +151,7 @@ Run them after a large change or while cleaning up.
   "Argument missing" or "Expected N positional arguments", `reportUnboundVariable`,
   `reportRedeclaration` and attribute errors on RF's own classes.
 - **Vulture** (`pip install vulture`, then `vulture ruinedfooocus tools --exclude
-"ruinedfooocus/backends/vendor,*/one_button/*,*/.venv/*" --min-confidence 60`) for
+"*/one_button/*,*/.venv/*" --min-confidence 60`) for
   unused code. FastAPI routes, Pydantic validators, ComfyUI node overrides and
   callback parameters are used indirectly and show up as false positives.
 - **Knip** (`npx knip` in `frontend/`) for unused frontend files, exports and
@@ -349,16 +343,9 @@ the wrong places.
 
 ## Benchmarks
 
-Use the app's interpreter:
-
-`startup` launches `launch.py` on a free port and reports, per phase, the
-seconds until the runtime loads, the interface is built, the port listens and
-the page and its configuration answer. `generate` needs an app started with
-`--api`; it times `/v1/images/generations` per model, reports the first image
-(which includes loading the model) apart from later ones, and on Windows samples
-the server process's dedicated GPU memory and busiest GPU engine from the
-system counters. Record the CPU load next to any timing: on a shared machine,
-other programs changed CPU results by an order of magnitude.
+Time the first image (it includes loading the model) apart from later ones. Record the CPU
+load next to any timing: on a shared machine, other programs changed CPU results by an order
+of magnitude.
 
 Measured on an RX 7900 XTX (ROCm, 1024x1024, the model's default steps, seed
 1234, models used one after another in one session, three images each):

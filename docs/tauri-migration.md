@@ -67,9 +67,9 @@ Gradio-based app and is not developed here.
   live job and download events on `/api/v1/ws`, OpenAI-compatible `/v1/*` with `--api`,
   and MCP at `/mcp` with `--mcp`.
 - **Image generation:** ComfyUI only, through ComfyUI's official workflow templates
-  (273 templates mapped in `resources/comfy_template_classes.json`), plus 11 RF-owned
-  graphs for classes ComfyUI ships no template for (Stable Cascade, AuraFlow, PixArt,
-  Hunyuan DiT and Image 2.1, Cosmos Predict2, Mochi, SVD, Hunyuan3D 2 mini; see
+  (268 templates mapped in `resources/comfy_template_classes.json`), plus 12 RF-owned
+  graphs for models ComfyUI ships no template for (Stable Cascade, AuraFlow, PixArt,
+  Hunyuan DiT and Image 2.1, Cosmos Predict2, Mochi, SVD, Hunyuan3D 2 mini, SDForcer; see
   [ComfyUI templates](integrations/comfy-templates.md#rfs-own-templates)).
   Families, sizes, sampling, tasks, model files and options all come from ComfyUI and
   update with it. See [ComfyUI-native design](comfyui-native-design.md).

@@ -440,7 +440,9 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               aria-pressed={compareBefore}
               // Nothing to compare before the first change.
               disabled={originalUrl === imageUrl && !compareBefore}
-              title={t("Original image")}
+              title={t(
+                originalUrl === imageUrl ? "Nothing has been changed yet." : "Original image",
+              )}
               onClick={() => setCompareBefore(!compareBefore)}
               className={TOOL}
             >

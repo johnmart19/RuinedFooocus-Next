@@ -1,6 +1,17 @@
 import React, { useRef } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Loader2, Sparkles, Square, X } from "lucide-react";
+import {
+  ArrowRight,
+  AudioLines,
+  Box,
+  Film,
+  Image as ImageIcon,
+  Loader2,
+  Music,
+  Sparkles,
+  Square,
+  X,
+} from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import type { GenerationJob } from "@/api/types";
 import { IconButton } from "@/components/ui/IconButton";
@@ -8,11 +19,11 @@ import { useDismiss } from "@/hooks/useDismiss";
 import { usePopoverPlace } from "@/hooks/usePopoverPlace";
 import { useI18n } from "@/i18n/useI18n";
 import { queueOrder } from "@/lib/jobs";
+import { jobKind, modelLabel } from "@/lib/modelLabels";
 import { cancelJob } from "@/lib/stopJob";
 import { useAppStore } from "@/stores/useAppStore";
 
-const modelName = (checkpoint: string) =>
-  (checkpoint.split(/[\\/]/).pop() || checkpoint).replace(/\.(safetensors|gguf|sft)$/i, "");
+const ICONS = { image: ImageIcon, video: Film, music: Music, speech: AudioLines, "3d": Box };
 
 /** What RF is working on and what waits, whichever page or program started it: model,
  * size, step, live preview, and Stop. */
@@ -23,6 +34,7 @@ export const JobsPopover: React.FC<{
 }> = ({ open, onClose, onOpenJob }) => {
   const { t } = useI18n();
   const jobs = useAppStore((s) => s.jobs);
+  const listed = useAppStore((s) => s.bootstrap?.checkpoints);
   const pushToast = useAppStore((s) => s.pushToast);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -54,6 +66,7 @@ export const JobsPopover: React.FC<{
         )}
         {queue.map((job) => {
           const running = job.status === "running";
+          const Icon = ICONS[jobKind(job.checkpoint, listed)];
           const percent = job.progress != null ? Math.round(job.progress * 100) : null;
           return (
             <div key={job.job_id} className="p-3 space-y-2 text-[0.8125rem]">
@@ -65,8 +78,11 @@ export const JobsPopover: React.FC<{
                 />
               )}
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium truncate" title={job.checkpoint}>
-                  {modelName(job.checkpoint) || t("Generating")}
+                <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                  <Icon aria-hidden className="h-3.5 w-3.5 shrink-0 text-[var(--rf-accent-text)]" />
+                  <span className="truncate" title={job.checkpoint}>
+                    {modelLabel(job.checkpoint, listed) || t("Generating")}
+                  </span>
                 </span>
                 <span className="text-[var(--rf-accent-text)] shrink-0 flex items-center gap-1">
                   {running && percent === null && <Loader2 className="w-3 h-3 animate-spin" />}

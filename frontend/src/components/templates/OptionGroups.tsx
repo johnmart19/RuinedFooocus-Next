@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { SettingsList } from "@/components/workspace/SettingsList";
 import { useI18n } from "@/i18n/useI18n";
 import { nestUnderParents, nodeSections } from "@/lib/optionSections";
 
@@ -20,6 +22,10 @@ const GROUPS: Record<string, { title: string; hint?: string }> = {
   },
 };
 
+/** From this many settings on, each part of a workflow is closed until it is asked for: a 3D
+ * workflow brings about 70. */
+const MANY = 12;
+
 /**
  * Lists controls under a heading per audio.cpp group (per-run settings, adapter,
  * model settings that reload), or a ComfyUI workflow's settings under a heading per
@@ -28,9 +34,12 @@ const GROUPS: Record<string, { title: string; hint?: string }> = {
 export function OptionGroups<T extends Grouped>({
   options,
   render,
+  isSet,
 }: {
   options: T[];
   render: (option: T) => ReactNode;
+  /** Whether the user changed it: a closed part shows how many it holds. */
+  isSet?: (option: T) => boolean;
 }) {
   const { t } = useI18n();
   const groupOf = (option: T) => option.targets?.[0]?.template ?? "";
@@ -45,9 +54,40 @@ export function OptionGroups<T extends Grouped>({
       render(option)
     );
   if (groups.length < 2) {
+    const sections = nodeSections(nestUnderParents(options));
+    if (options.length > MANY) {
+      // A node's only setting ("Smooth shading: crease angle") waits with the others of its kind.
+      const single = sections.filter((section) => !section.title).flatMap(({ items }) => items);
+      const ofNode = (option: T) => (option.label ?? "").includes(": ");
+      const parts = new Map<string, typeof single>();
+      for (const { title, items } of sections)
+        if (title) parts.set(title, [...(parts.get(title) ?? []), ...items]);
+      const others = single.filter(ofNode);
+      if (others.length) parts.set("Other settings", others);
+      return (
+        <>
+          {single.filter((option) => !ofNode(option)).map(show)}
+          <SettingsList>
+            {[...parts].map(([title, items]) => {
+              const changed = isSet ? items.filter(isSet).length : 0;
+              return (
+                <CollapsibleSection
+                  key={title}
+                  title={t(title)}
+                  badgeCount={changed}
+                  defaultOpen={changed > 0}
+                >
+                  {items.map(show)}
+                </CollapsibleSection>
+              );
+            })}
+          </SettingsList>
+        </>
+      );
+    }
     return (
       <>
-        {nodeSections(nestUnderParents(options)).map((section, index) =>
+        {sections.map((section, index) =>
           section.title ? (
             <div key={`${section.title}-${index}`} className="space-y-2.5 pt-1">
               <div className="border-b border-[var(--rf-border)] pb-1 rf-heading">

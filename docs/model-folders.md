@@ -104,8 +104,7 @@ use the separate `models/chat/rag_embeddings` directory, not image textual inver
 ControlNet depth preprocessing can use (with a compatible SD VAE). The `detection`
 folder holds the MediaPipe face landmarker bundle for still facial overlays.
 RT-DETR/SAM retain their existing checkpoint/diffusion utility roots. ComfyUI's
-own depth, normal, pose and albedo workflows keep their files in ComfyUI's folders. See
-still geometry utilities.
+own depth, normal, pose and albedo workflows keep their files in ComfyUI's folders.
 
 Any other model folder ComfyUI defines (for example `frame_interpolation`, and the
 ones later ComfyUI releases add) is `models/<name>`: RF registers it with ComfyUI
@@ -145,7 +144,7 @@ distributions include the folder README, with no bundled placement markers or we
 | `geometry_estimation`  | Depth Anything 3 small/base weights for automatic depth preprocessing.                                                                                                   |
 | `background_removal`   | Compatible BiRefNet `.safetensors` or `.sft` weights for [Edit & Inpaint → Remove background](integrations/gpu-background-removal.md).                                   |
 | `upscale_models`       | Image upscalers used by existing image upscaling controls.                                                                                                               |
-| `vae_approx`           | Native approximate preview decoders and explicit full encoder/decoder pairs; see the paired codec guide.                                                                 |
+| `vae_approx`           | Native approximate preview decoders and explicit full encoder/decoder pairs.                                                                                             |
 | `llm`                  | Local Chat and optional prompt-rewrite GGUF weights, handled by the separate llama.cpp runtime.                                                                          |
 | `autodetect`           | Drop any model file here; it moves to its media and type folder. See [Autodetect](#autodetect).                                                                          |
 
@@ -235,7 +234,7 @@ control-model execution remains a separate acceptance gate.
 ## How Autodetect sorts
 
 Drop finished files into `models/autodetect`,
-or use the folder set as **Inbox** under Settings. Sorting starts with the app and normally notices a new file
+or into the folder set as **Autodetect** under **Settings → Profiles & Storage**. Sorting starts with the app and normally notices a new file
 within two scans, about ten seconds before any file or network processing.
 The sorter uses exact catalogue checksums and recognized model headers.
 With online model metadata enabled, it can also ask Civitai about an
@@ -318,12 +317,11 @@ Component inventory, catalog lookups and native folder registration use the same
 ordered roots. Existing native backend defaults remain registered after profile
 roots, including their native supported-extension rules.
 
-The native capability ledger separately records all 27 pinned native folder roles
-and five GGUF aliases, with native reader and RF root category. A registered bucket
+A registered native folder
 does not imply an RF acquisition/UI consumer. GLIGEN, hypernetworks, classifiers,
 detection and advanced codec/patch roles retain named implementation or consumer
 review work; audio, video, training and arbitrary custom-node roots retain scoped
-exclusions. See native coverage.
+exclusions.
 
 The default data root is the checkout; `RF_DATA_DIR` selects another writable root.
 Legacy relative values still resolve from the former `modules/` base, so

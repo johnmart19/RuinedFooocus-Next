@@ -15,7 +15,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { ViewToggle } from "@/components/ui/ViewToggle";
 import { ChosenLoras, STARTING_STRENGTH } from "@/components/workspace/ChosenLoras";
-import type { EmbeddingTargetChoice } from "@/components/workspace/inspectorHelpers";
+import { embeddingStem, type EmbeddingTargetChoice } from "@/components/workspace/inspectorHelpers";
 import { useI18n } from "@/i18n/useI18n";
 import { LORA_KEYWORDS, withLoras } from "@/lib/draftLoras";
 import { familyLabel } from "@/lib/familyLabel";
@@ -133,6 +133,52 @@ export function InspectorModelsTab({
         ))}
       </div>
 
+      {/* What is chosen comes before the search: below a long list nobody finds it. */}
+      {modelsSubTab === "loras" && (
+        <div className="space-y-2.5">
+          {draft.selectedLoras.length === 0 && (
+            <p className="rf-hint">
+              {t("A LoRA adds a character, a style or a look to your model. Click one to use it.")}
+            </p>
+          )}
+          <ChosenLoras
+            loras={draft.selectedLoras}
+            info={loraInfo}
+            prompt={draft.prompt}
+            automatic={draft.selectedStyles.includes(LORA_KEYWORDS)}
+            turbo={turbo}
+            onLoras={(change) => onUpdateDraft((d) => withLoras(d, change(d.selectedLoras)))}
+            onPrompt={(change) => onUpdateDraft((d) => ({ ...d, prompt: change(d.prompt) }))}
+          />
+
+          {draft.selectedLoras.length > 0 && (
+            <label className="flex items-start gap-2 text-[0.8125rem] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={draft.selectedStyles.includes(LORA_KEYWORDS)}
+                onChange={(e) =>
+                  onUpdateDraft((d) => ({
+                    ...d,
+                    selectedStyles: e.target.checked
+                      ? [...d.selectedStyles, LORA_KEYWORDS]
+                      : d.selectedStyles.filter((name) => name !== LORA_KEYWORDS),
+                  }))
+                }
+                className="mt-0.5"
+              />
+              <span>
+                {t("Add trigger words and character looks when generating")}
+                <span className="rf-hint block">
+                  {t(
+                    "Goes in front of your prompt. What you write yourself wins: a red dress replaces the usual clothes.",
+                  )}
+                </span>
+              </span>
+            </label>
+          )}
+        </div>
+      )}
+
       {modelsSubTab !== "components" && (
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
@@ -239,41 +285,6 @@ export function InspectorModelsTab({
 
       {modelsSubTab === "loras" && (
         <div className="space-y-2.5">
-          <ChosenLoras
-            loras={draft.selectedLoras}
-            info={loraInfo}
-            prompt={draft.prompt}
-            automatic={draft.selectedStyles.includes(LORA_KEYWORDS)}
-            turbo={turbo}
-            onLoras={(change) => onUpdateDraft((d) => withLoras(d, change(d.selectedLoras)))}
-            onPrompt={(change) => onUpdateDraft((d) => ({ ...d, prompt: change(d.prompt) }))}
-          />
-
-          {draft.selectedLoras.length > 0 && (
-            <label className="flex items-start gap-2 text-[0.8125rem] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={draft.selectedStyles.includes(LORA_KEYWORDS)}
-                onChange={(e) =>
-                  onUpdateDraft((d) => ({
-                    ...d,
-                    selectedStyles: e.target.checked
-                      ? [...d.selectedStyles, LORA_KEYWORDS]
-                      : d.selectedStyles.filter((name) => name !== LORA_KEYWORDS),
-                  }))
-                }
-                className="mt-0.5"
-              />
-              <span>
-                {t("Add trigger words and character looks when generating")}
-                <span className="rf-hint block">
-                  {t(
-                    "Goes in front of your prompt. What you write yourself wins: a red dress replaces the usual clothes.",
-                  )}
-                </span>
-              </span>
-            </label>
-          )}
           {activeConfig?.family && filteredLoras.length > 0 && (
             <button
               type="button"
@@ -379,7 +390,7 @@ export function InspectorModelsTab({
                     <span
                       className={`text-[0.8125rem] font-medium leading-snug ${cardView ? "line-clamp-2 wrap-anywhere" : "block truncate"}`}
                     >
-                      {meta?.display_name || name}
+                      {meta?.display_name || embeddingStem(name)}
                     </span>
                     {(meta?.trigger_words?.length ?? 0) > 0 && (
                       <span className="block truncate text-xs text-[var(--rf-text-dim)]">
@@ -468,7 +479,7 @@ export function InspectorModelsTab({
                         className={`min-w-0 font-medium text-xs flex-1 ${cardView ? "line-clamp-2" : "truncate"}`}
                         title={name}
                       >
-                        {embInfo?.display_name || name}
+                        {embInfo?.display_name || embeddingStem(name)}
                       </span>
                       {!cardView && sessionEntry && (
                         <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] text-xs shrink-0">

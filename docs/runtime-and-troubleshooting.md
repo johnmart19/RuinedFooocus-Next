@@ -374,7 +374,7 @@ means the CPU, with the reason; so does a card without kernels in AMD's PyTorch.
 See the [ROCm matrix](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html).
 Newer drivers and Windows versions, and cards outside the matrix whose kernels the wheels
 carry, are installed as a trial and validated afterwards. WSL guest visibility can use an existing `rocminfo` when OpenCL's
-`clinfo` is absent. The XPU 2.14 route checks its
+`clinfo` is absent. The XPU route checks its
 listed Arc/Core Ultra families, Windows 11 and driver 32.0.101.8801 or later from
 [Intel's versioned prerequisites](https://www.intel.com/content/www/us/en/developer/articles/tool/pytorch-prerequisites-for-intel-gpu/2-14.html).
 On Linux a distribution, kernel or driver package outside the matrix (Mint, Fedora, the
@@ -579,9 +579,8 @@ require separate qualification.
 ### Repeated and cancelled uploads
 
 `/api/v1/media/upload` stores each upload with a unique ID under `cache/uploads/`
-(`upload_folder`). Duplicate submissions create distinct bounded files under the
-configured 64 MiB limit so Windows does not fail with `WinError 183`/`WinError 32`.
+(`upload_folder`), so uploading the same file twice makes two files. A picture may have 64 MiB,
+a video, sound or 3D file 2 GiB.
 
-When a browser cancels an upload, the request ends without a log entry and the partial
-file is removed. Both launchers install this through the `UploadGuard` middleware.
-Stray `tmp…` files in `cache/uploads` are ordinary cache files and can be deleted.
+When a browser cancels an upload, the partial file is removed.
+A `.tmp` file left in `cache/uploads` after a crash can be deleted.

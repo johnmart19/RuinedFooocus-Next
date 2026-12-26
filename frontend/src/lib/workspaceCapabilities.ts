@@ -762,6 +762,15 @@ export function needsLabels(entry: MediaEntry): string[] {
   return labels;
 }
 
+/** ``needsLabels`` without what every model of the list needs: on the 3D page "Needs an
+ * image" behind each name tells none of them apart. */
+export function distinctNeeds(entry: MediaEntry, all: MediaEntry[]): string[] {
+  const shared = Object.keys(NEEDS_LABELS)
+    .filter((kind) => all.every((other) => other?.needs?.includes(kind)))
+    .map((kind) => NEEDS_LABELS[kind]);
+  return needsLabels(entry).filter((label) => !shared.includes(label));
+}
+
 /** "Image / Video + Audio": the input combinations a model runs from, for messages. */
 export function describeWays(ways: string[][], word: (text: string) => string): string {
   return ways

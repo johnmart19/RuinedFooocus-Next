@@ -92,6 +92,26 @@ export function ComputeSettings({
   const others = Object.keys(choices).filter(
     (key) => ![...MATRIX_KEYS, ...MEMORY_KEYS, "image_preview_method"].includes(key),
   );
+  // Seen on a closed fold: what is not on Auto.
+  const changed = (keys: string[]) =>
+    keys
+      .filter((key) => choices[key] && String(vals[key] ?? "Auto").toLowerCase() !== "auto")
+      .map((key) => {
+        const own = COMPUTE_TEXT[key];
+        const states = COMPUTE_SWITCHES[key];
+        const value = String(vals[key]);
+        const label = t(own?.label ?? settings.compute_fields?.[key]?.label ?? key);
+        return `${label}: ${
+          states ? t(value === states.on ? "On" : "Off") : t(COMPUTE_VALUE_LABELS[value] ?? value)
+        }`;
+      });
+  const reserved = [
+    ["image_reserve_vram", t("Graphics memory left for other programs")],
+    ["image_vram_headroom", t("Extra graphics memory kept free while loading")],
+  ].flatMap(([key, label]) =>
+    vals[key] == null || vals[key] === "" ? [] : [`${label}: ${Number(vals[key])} GB`],
+  );
+  const summary = (items: string[]) => items.join(" · ") || t("Auto");
   const idle = t("Free idle models after (minutes, 0 = never)");
 
   return (
@@ -126,6 +146,7 @@ export function ComputeSettings({
       </SettingGroup>
       <SettingFold
         title={t("Memory (reserved VRAM, offloading, loading models)")}
+        summary={summary([...reserved, ...changed(MEMORY_KEYS)])}
         description={t("Leave these on Auto unless RF runs out of memory.")}
         applies="restart"
         fields={["image_reserve_vram", "image_vram_headroom", ...MEMORY_KEYS]}
@@ -145,6 +166,7 @@ export function ComputeSettings({
       </SettingFold>
       <SettingFold
         title={t("Precision and speed (attention, compiler)")}
+        summary={summary(changed(others))}
         description={t("For testing. Auto follows the model and your graphics card.")}
         applies="restart"
         fields={others}

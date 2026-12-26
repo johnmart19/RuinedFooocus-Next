@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Check, Download, Play } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import type { CatalogueModelItem } from "@/api/types";
+import { DownloadButton } from "@/components/models/DownloadButton";
 import { MODEL_GRID, ModelCard } from "@/components/models/ModelCard";
 import { RfSelect } from "@/components/RfSelect";
 import { Badge } from "@/components/ui/Badge";
@@ -95,10 +96,7 @@ export function ChatCatalogue({ items }: { items: CatalogueModelItem[] }) {
               />
             )}
             {!entry.installed ? (
-              <button type="button" onClick={() => void download(entry)} className={BUTTON}>
-                <Download className="h-3.5 w-3.5" />
-                {t("Download")}
-              </button>
+              <DownloadButton files={[entry.filename]} onDownload={() => void download(entry)} />
             ) : (
               !isProjector(group) && (
                 <button

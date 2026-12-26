@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   catalogueTitle,
+  downloadSize,
   drafterTitles,
   fileTitle,
   plainModelName,
@@ -67,4 +68,9 @@ test("in a sentence a model is named without its quantization", () => {
   assert.equal(plainModelName("MiniCPM-V-4_7-1B-Q4_K_M"), "MiniCPM-V-4_7-1B");
   assert.equal(plainModelName("GPT-OSS 20B (MXFP4)"), "GPT-OSS 20B");
   assert.equal(plainModelName("Florence-2"), "Florence-2");
+});
+
+test("the download size is read from a catalogue label", () => {
+  assert.equal(downloadSize("Q4_K_M · ~4.3 GiB VRAM · Download (2.1 GB) · Vision"), "2.1 GB");
+  assert.equal(downloadSize("Q8_0 · Download"), "");
 });

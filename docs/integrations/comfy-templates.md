@@ -226,7 +226,7 @@ inpaint template, a model without a template, or a template that rejects the req
 
 ## RF's own templates
 
-Some model classes the pinned ComfyUI runs have no official template. For the ones
+Some models the pinned ComfyUI runs have no official template. For the ones
 worth running, RF ships its own graphs in ComfyUI's saved-workflow format, with an
 `index.json` in the official index format, in `ruinedfooocus/resources/comfy_templates/`.
 They are ComfyUI's documented example graphs (ComfyUI_examples, and official templates
@@ -235,19 +235,20 @@ URL and folder) added so the files download like any template's. Nothing else ab
 them is special: the converter, roles, options, downloads, the Models page catalogue
 and Create treat them like official templates.
 
-| Template id                      | ComfyUI class       | Source graph                                            | Default files                                                            |
-| -------------------------------- | ------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `rf_image_stable_cascade_t2i`    | `Stable_Cascade_C`  | ComfyUI_examples `stable_cascade` text to image         | Stage C and Stage B checkpoints (Stage A VAE inside B)                   |
-| `rf_image_auraflow_t2i`          | `AuraFlow`          | ComfyUI_examples `aura_flow`                            | `aura_flow_0.3` checkpoint                                               |
-| `rf_image_hunyuan_dit_t2i`       | `HunyuanDiT`        | ComfyUI_examples `hunyuan_dit` (1.2)                    | `hunyuan_dit_1.2` checkpoint                                             |
-| `rf_image_hunyuan_image_2_1_t2i` | `HunyuanImage21`    | ComfyUI_examples `hunyuan_image` (base pass)            | fp8 model, Qwen 2.5 VL 7B fp8, ByT5 glyph encoder, VAE                   |
-| `rf_image_pixart_sigma_t2i`      | `PixArtSigma`       | AuraFlow example layout with ComfyUI's PixArt loaders   | PixArt-Σ 1024 transformer, T5-XXL (`CLIPLoader` type `pixart`), SDXL VAE |
-| `rf_image_pixart_alpha_t2i`      | `PixArtAlpha`       | as Sigma, with `CLIPTextEncodePixArtAlpha` size inputs  | PixArt-α 1024 transformer, T5-XXL, SD 1.5 VAE                            |
-| `rf_image_cosmos_predict2_t2i`   | `CosmosT2IPredict2` | removed official `image_cosmos_predict2_2B_t2i`         | Cosmos Predict2 2B, old T5-XXL fp8, Wan 2.1 VAE                          |
-| `rf_video_cosmos_predict2_i2v`   | `CosmosI2VPredict2` | removed official `video_cosmos_predict2_2B_video2world` | Video2World 2B 480p 16 fps (start image only)                            |
-| `rf_video_mochi_t2v`             | `GenmoMochi`        | archived official `mochi_text_to_video_example`         | Mochi preview fp8, T5-XXL, Mochi VAE                                     |
-| `rf_video_svd_i2v`               | `SVD_img2vid`       | archived official `image_to_video`                      | SVD img2vid-XT (25 frames)                                               |
-| `rf_3d_hunyuan3d_v2_mini`        | `Hunyuan3Dv2mini`   | official `3d_hunyuan3d_image_to_model`                  | Hunyuan3D 2 mini all-in-one checkpoint                                   |
+| Template id                      | ComfyUI class       | Source graph                                            | Default files                                                                 |
+| -------------------------------- | ------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `rf_image_stable_cascade_t2i`    | `Stable_Cascade_C`  | ComfyUI_examples `stable_cascade` text to image         | Stage C and Stage B checkpoints (Stage A VAE inside B)                        |
+| `rf_image_auraflow_t2i`          | `AuraFlow`          | ComfyUI_examples `aura_flow`                            | `aura_flow_0.3` checkpoint                                                    |
+| `rf_image_hunyuan_dit_t2i`       | `HunyuanDiT`        | ComfyUI_examples `hunyuan_dit` (1.2)                    | `hunyuan_dit_1.2` checkpoint                                                  |
+| `rf_image_hunyuan_image_2_1_t2i` | `HunyuanImage21`    | ComfyUI_examples `hunyuan_image` (base pass)            | fp8 model, Qwen 2.5 VL 7B fp8, ByT5 glyph encoder, VAE                        |
+| `rf_image_pixart_sigma_t2i`      | `PixArtSigma`       | AuraFlow example layout with ComfyUI's PixArt loaders   | PixArt-Σ 1024 transformer, T5-XXL (`CLIPLoader` type `pixart`), SDXL VAE      |
+| `rf_image_pixart_alpha_t2i`      | `PixArtAlpha`       | as Sigma, with `CLIPTextEncodePixArtAlpha` size inputs  | PixArt-α 1024 transformer, T5-XXL, SD 1.5 VAE                                 |
+| `rf_image_cosmos_predict2_t2i`   | `CosmosT2IPredict2` | removed official `image_cosmos_predict2_2B_t2i`         | Cosmos Predict2 2B, old T5-XXL fp8, Wan 2.1 VAE                               |
+| `rf_video_cosmos_predict2_i2v`   | `CosmosI2VPredict2` | removed official `video_cosmos_predict2_2B_video2world` | Video2World 2B 480p 16 fps (start image only)                                 |
+| `rf_video_mochi_t2v`             | `GenmoMochi`        | archived official `mochi_text_to_video_example`         | Mochi preview fp8, T5-XXL, Mochi VAE                                          |
+| `rf_video_svd_i2v`               | `SVD_img2vid`       | archived official `image_to_video`                      | SVD img2vid-XT (25 frames)                                                    |
+| `rf_3d_hunyuan3d_v2_mini`        | `Hunyuan3Dv2mini`   | official `3d_hunyuan3d_image_to_model`                  | Hunyuan3D 2 mini all-in-one checkpoint                                        |
+| `rf_3d_sdforcer_image_to_model`  | `Trellis2`          | RF's own graph with ComfyUI's Trellis2 nodes            | SDForcer INT8, its shape VAE, TRELLIS.2 texture VAE, DINOv3, MoGe 2, BiRefNet |
 
 Graphs with two samplers or size inputs on several nodes (Stable Cascade, PixArt α)
 wrap them in one subgraph whose promoted inputs (prompt, negative prompt, seed, width,
@@ -260,8 +261,9 @@ others are flat graphs whose roles sit on single nodes.
   official folder first and takes only `rf_` ids from RF's folder, so an RF graph never
   shadows an official one.
 - `template_classes.templates_for` returns RF templates for a class only while no
-  official template has that class; the catalogue hides them the same way. When
-  ComfyUI ships a template for one of these classes, it replaces RF's at once.
+  official template has that class, or for a model file no official template loads
+  (SDForcer's is a `Trellis2`). When ComfyUI ships a template for one of them, it
+  replaces RF's at once.
 - The class map (`resources/comfy_template_classes.json`) holds RF templates' rows
   too: `regenerate` classifies both folders (`generate_all`).
 

@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/api/client";
 import { FitBadge } from "@/components/models/ModelCard";
@@ -19,6 +19,7 @@ export function ModelChoices({ media, better = false }: { media: string; better?
   const artworkTick = useAppStore((s) => s.artworkTick);
   const offline = useAppStore((s) => Boolean(s.bootstrap?.health?.offline));
   const [started, setStarted] = useState<string | null>(null);
+  const [waitedLong, setWaitedLong] = useState(false);
   const [data, setData] = useState<{ items: Choice[]; gpu_vram_bytes: number | null } | null>(null);
 
   useEffect(() => {
@@ -36,7 +37,6 @@ export function ModelChoices({ media, better = false }: { media: string; better?
   }, [media, artworkTick]);
 
   const suggested = better && data ? betterChoice(data.items, data.gpu_vram_bytes) : undefined;
-  if (better && !suggested) return null;
   const choices = suggested
     ? [suggested]
     : data
@@ -44,7 +44,22 @@ export function ModelChoices({ media, better = false }: { media: string; better?
       : [];
   // The sizes are looked up at first use; an event brings them.
   const waiting = !data || (!offline && !choices.length && data.items.some((i) => i.can_create));
-  if (waiting) return <p className="rf-hint text-center">{t("Loading...")}</p>;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(() => setWaitedLong(true), 60_000);
+    return () => window.clearTimeout(timer);
+  }, [waiting]);
+
+  if (better && !suggested) return null;
+  if (waiting)
+    return (
+      <p role="status" className="rf-hint flex items-center justify-center gap-1.5">
+        {!waitedLong && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />}
+        {waitedLong
+          ? t("The sizes could not be looked up. All models has the full list.")
+          : t("Looking for models that suit this PC. The first time takes a little longer…")}
+      </p>
+    );
   if (!choices.length) return null;
 
   const download = async (choice: Choice & { purpose?: string }) => {
@@ -65,7 +80,7 @@ export function ModelChoices({ media, better = false }: { media: string; better?
 
   const list = (
     <ul className="mx-auto w-full max-w-xl space-y-2">
-      {choices.map((choice) => (
+      {choices.map((choice, index) => (
         <li
           key={choice.template}
           className="rf-panel flex flex-wrap items-center justify-between gap-2 rounded-xl p-3"
@@ -75,7 +90,7 @@ export function ModelChoices({ media, better = false }: { media: string; better?
               {t(choice.title)}
               {choice.purpose && ` (${t("Small")})`}
             </div>
-            <p className="rf-hint mt-0.5">{describeChoice(choice, t)}</p>
+            <p className="rf-hint mt-0.5 empty:hidden">{describeChoice(choice, t)}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--rf-text-muted)]">
               <span>{needs(choice.missing_bytes, choice.vram_bytes)}</span>
               {choice.suggested && choice.fits && <Badge tone="accent">{t("Suggested")}</Badge>}
@@ -96,7 +111,9 @@ export function ModelChoices({ media, better = false }: { media: string; better?
             type="button"
             disabled={started !== null}
             onClick={() => void download(choice)}
-            className="rf-btn-secondary inline-flex min-h-9 cursor-pointer items-center gap-1.5 px-3 text-xs"
+            className={`${
+              index === 0 && !better && choice.fits ? "rf-btn-primary" : "rf-btn-secondary"
+            } inline-flex min-h-9 cursor-pointer items-center gap-1.5 px-3 text-xs`}
           >
             <Download className="h-3.5 w-3.5" />
             {t("Download")}

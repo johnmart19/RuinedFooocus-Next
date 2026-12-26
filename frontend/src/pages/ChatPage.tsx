@@ -19,23 +19,16 @@ import {
   Sparkles,
   Square,
   Volume2,
-  X,
 } from "lucide-react";
-import {
-  apiFetch,
-  errorText,
-  getApiBaseUrl,
-  mediaUrl,
-  requestHeaders,
-  uploadMedia,
-} from "@/api/client";
-import type { AssistantItem, ChatModelItem, GalleryItem, GenerationJob } from "@/api/types";
+import { apiFetch, getApiBaseUrl, mediaUrl, requestHeaders } from "@/api/client";
+import type { AssistantItem, ChatModelItem, GenerationJob } from "@/api/types";
 import { steadily } from "@/lib/steadily";
-import { ask } from "@/lib/ask";
 import { RfSelect } from "@/components/RfSelect";
 import { AssistantEditor } from "@/components/chat/AssistantEditor";
+import { AttachedFiles } from "@/components/chat/AttachedFiles";
 import { ChatAbilities } from "@/components/chat/ChatAbilities";
 import { ChatMessage, type AttachmentSourceRef, type ChatMsg } from "@/components/chat/ChatMessage";
+import { ChatModelPicker, type CatalogueGroup } from "@/components/chat/ChatModelPicker";
 import { ChatPopover, MenuItem } from "@/components/chat/ChatPopover";
 import {
   AnswerSettings,
@@ -46,34 +39,32 @@ import {
   VoiceSettingsLink,
   type SettingsSection,
 } from "@/components/chat/ChatSettingsPanel";
+import { MissingModel } from "@/components/chat/MissingModel";
+import {
+  PictureSettings,
+  type ImageDetail,
+  type VisionReviewerOption,
+} from "@/components/chat/PictureSettings";
+import { useChatFiles } from "@/components/chat/useChatFiles";
+import { useChatVoice } from "@/components/chat/useChatVoice";
+import { useDrafters } from "@/components/chat/useDrafters";
 import { SAMPLING } from "@/components/chat/sampling";
 import { ChatStart } from "@/components/chat/ChatStart";
 import { RecentChats } from "@/components/chat/RecentChats";
 import { Badge } from "@/components/ui/Badge";
-import { Field } from "@/components/ui/Field";
 import { GalleryPickerDialog } from "@/components/ui/GalleryPicker";
 import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { generateModels } from "@/lib/workspaceCapabilities";
 import { followDrag } from "@/lib/followDrag";
-import { formatSize } from "@/lib/formatSize";
 import { pathFromMediaUrl } from "@/lib/handoff";
 import { latestOnly } from "@/lib/latest";
 import { useResultActions } from "@/hooks/useResultActions";
-import { startRecording, speechParts, type Recording } from "@/lib/voice";
 import { VoiceSettings } from "@/components/chat/VoiceSettings";
-import {
-  loadVoicePrefs,
-  saveVoicePrefs,
-  VOICE_SAMPLES,
-  type VoicePrefs,
-  withVoiceModel,
-  type VoiceStatus,
-} from "@/lib/voicePrefs";
+import { VOICE_SAMPLES } from "@/lib/voicePrefs";
 import { usePictureReader } from "@/hooks/usePictureReader";
-import { useVoiceInstall } from "@/hooks/useVoiceInstall";
-import { catalogueTitle, fileTitle, plainModelName } from "@/lib/chatModelNames";
+import { catalogueTitle, downloadSize, fileTitle, plainModelName } from "@/lib/chatModelNames";
 import { ContextButton, ContextMeter } from "@/components/chat/ContextMeter";
 import { MemoryPanel } from "@/components/chat/MemoryPanel";
 import { PictureQuestion } from "@/components/chat/PictureQuestion";
@@ -84,6 +75,8 @@ import {
   usageWith,
   type ContextUsage,
 } from "@/lib/chatContext";
+import { errorDetail } from "@/lib/chatErrors";
+import { DOCUMENT_FILES, PICTURE_FILES } from "@/lib/chatFiles";
 import {
   chatJobIds,
   chatTitle,
@@ -98,30 +91,6 @@ import {
   withMessageEdited,
   type SavedChat,
 } from "@/lib/chatHistory";
-
-interface VisionReviewerOption {
-  value: string;
-  label: string;
-  kind: string;
-  /** A captioner: whether its model is here, and what its first-use download takes. */
-  installed?: boolean;
-  bytes?: number | null;
-  vram_bytes?: number | null;
-}
-
-interface CatalogueVariant {
-  label: string;
-  value: string;
-  installed: boolean;
-  vision?: boolean | null;
-  category?: "chat" | "vision";
-}
-
-interface CatalogueGroup {
-  name: string;
-  label: string;
-  variants: CatalogueVariant[];
-}
 
 interface ChatModelsResponse {
   models: ChatModelItem[];
@@ -144,38 +113,18 @@ interface ChatModelsResponse {
 /** A saved chat with what its last turn used of the model's context. */
 type KeptChat = SavedChat<ChatMsg> & { usage?: ContextUsage | null };
 
+const COMPOSER_MIN = 48;
+const composerMax = () => Math.round(window.innerHeight * 0.6);
+const clampComposer = (height: number) =>
+  Math.round(Math.min(composerMax(), Math.max(COMPOSER_MIN, height)));
+const keepComposerHeight = (height: number) =>
+  localStorage.setItem("rf.chat.composerHeight", String(height));
+
 /** Whether a reply holds words: until they come it is only the thinking sign. */
 const saysSomething = (text?: string) => Boolean(text?.replace("🤔", "").trim());
 
-/** Why the server refused, in its own words when it gave any. */
-const errorDetail = async (resp: Response, otherwise = String(resp.status)): Promise<string> =>
-  errorText((await resp.json().catch(() => null))?.detail) || otherwise;
-
 export const ChatPage: React.FC = () => {
   const { t } = useI18n();
-  const locale = useAppStore((s) => s.locale);
-  // Voice chat: the microphone fills the message box (audio.cpp speech recognition);
-  // replies may be read aloud (audio.cpp text to speech); voice mode does both
-  // hands-free, listening again after each spoken reply.
-  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
-  const [voicePrefs, setVoicePrefs] = useState<VoicePrefs>(loadVoicePrefs);
-  // A voice conversation runs on from the turn it began with: it reads the newest here.
-  const voicePrefsRef = useRef(voicePrefs);
-  const [recording, setRecording] = useState(false);
-  const [transcribing, setTranscribing] = useState(false);
-  const [micLevel, setMicLevel] = useState(0);
-  const [readAloud, setReadAloud] = useState(
-    () => localStorage.getItem("rf_chat_read_aloud") === "1",
-  );
-  const readAloudRef = useRef(readAloud);
-  const [voiceMode, setVoiceMode] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const recordingRef = useRef<Recording | null>(null);
-  // The question to the browser for the microphone that is still open, if any.
-  const askingRef = useRef<symbol | null>(null);
-  const speechRunRef = useRef(0);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const voiceModeRef = useRef(false);
   const pushToast = useAppStore((s) => s.pushToast);
   const actions = useResultActions();
   const bootstrap = useAppStore((s) => s.bootstrap);
@@ -211,8 +160,24 @@ export const ChatPage: React.FC = () => {
   }
   const [activeProjector, setActiveProjector] = useState<string | null>(null);
   const [visionReviewers, setVisionReviewers] = useState<VisionReviewerOption[]>([]);
-  const [visionReviewer, setVisionReviewer] = useState("auto");
-  const [imageDetail, setImageDetail] = useState<"standard" | "high">("standard");
+  // Kept between visits; one that is gone since then is Auto again.
+  const [chosenReviewer, setChosenReviewer] = useState(
+    () => localStorage.getItem("rf.chat.reviewer") || "auto",
+  );
+  const visionReviewer = visionReviewers.some((r) => r.value === chosenReviewer)
+    ? chosenReviewer
+    : "auto";
+  const chooseReviewer = (value: string) => {
+    setChosenReviewer(value);
+    localStorage.setItem("rf.chat.reviewer", value);
+  };
+  const [imageDetail, setImageDetail] = useState<ImageDetail>(() =>
+    localStorage.getItem("rf.chat.image_detail") === "high" ? "high" : "standard",
+  );
+  const chooseImageDetail = (value: ImageDetail) => {
+    setImageDetail(value);
+    localStorage.setItem("rf.chat.image_detail", value);
+  };
   const [moeCache, setMoeCache] = useState<Record<string, unknown> | null>(null);
   const [llamaBackend, setLlamaBackend] = useState("Auto");
   // A load or unload is busy until it fails, finishes, or the next chat status event arrives.
@@ -300,7 +265,7 @@ export const ChatPage: React.FC = () => {
   const openSettings = (section: SettingsSection | "voice") => {
     // From one panel to the other, the button that opened the first one stays the way back.
     if (!settingsFor) settingsOpener.current = document.activeElement as HTMLElement | null;
-    if (section === "voice") void refreshVoice();
+    if (section === "voice") void voice.refresh();
     else {
       setOpenSections((current) => (current.includes(section) ? current : [...current, section]));
     }
@@ -385,10 +350,13 @@ export const ChatPage: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [chatId, messages, serverRun, contextUsage]);
   const [input, setInput] = useState("");
-  // The message box height: dragged on its top edge, remembered between visits.
+  const writeSpoken = (heard: string) =>
+    setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${heard}` : heard));
+  // The message box height: dragged on its top edge, remembered between visits. A longer
+  // message makes the box grow by itself.
   const [composerHeight, setComposerHeight] = useState(() => {
     const saved = Number(localStorage.getItem("rf.chat.composerHeight"));
-    return Number.isFinite(saved) && saved >= 48 ? saved : 64;
+    return Number.isFinite(saved) && saved >= COMPOSER_MIN ? saved : 64;
   });
   const startComposerResize = (event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -396,22 +364,13 @@ export const ChatPage: React.FC = () => {
     const startHeight = composerHeight;
     let latest = startHeight;
     const move = (moveEvent: PointerEvent) => {
-      latest = Math.round(
-        Math.min(window.innerHeight * 0.6, Math.max(48, startHeight + startY - moveEvent.clientY)),
-      );
+      latest = clampComposer(startHeight + startY - moveEvent.clientY);
       setComposerHeight(latest);
     };
-    followDrag(move, () => localStorage.setItem("rf.chat.composerHeight", String(latest)));
+    followDrag(move, () => keepComposerHeight(latest));
   };
-  const [attachedImages, setAttachedImages] = useState<string[]>([]);
-  // Uploads are stored under a random name; the chip shows the user's own.
-  const [imageNames, setImageNames] = useState<Record<string, string>>({});
-  // Uploaded documents: the stored path and the file's own name (shown and cited).
-  // The files being uploaded or opened: Send waits, or the message would go without them.
-  const [attachingFiles, setAttachingFiles] = useState<File[]>([]);
-  const attaching = attachingFiles.map((file) => file.name).join(", ");
-  const attachingRef = useRef(0);
-  const [attachedDocs, setAttachedDocs] = useState<Array<{ path: string; name: string }>>([]);
+  const files = useChatFiles();
+  const voice = useChatVoice({ onWords: writeSpoken, sendRef, isAttaching: files.isAttaching });
   const [streaming, setStreaming] = useState(false);
   const [galleryPickerOpen, setGalleryPickerOpen] = useState(false);
 
@@ -525,82 +484,53 @@ export const ChatPage: React.FC = () => {
   const selectedModelItem = models.find(
     (m) => m.name === selectedModel || m.path === selectedModel,
   );
-  const drafterChoice = (selectedModelItem && drafterChoices[selectedModelItem.name]) || "Auto";
-  const chooseDrafter = async (value: string) => {
-    if (!selectedModelItem) return;
-    const next = { ...drafterChoices, [selectedModelItem.name]: value };
-    setDrafterChoices(next);
-    try {
-      await apiFetch("/api/v1/settings", {
-        method: "PUT",
-        body: JSON.stringify({ values: { llm_drafter_choice: next } }),
-      });
-      pushToast("info", t("Drafter saved: it is used the next time this model loads."));
-    } catch (error) {
-      pushToast("error", error instanceof Error ? error.message : t("Could not save the drafter."));
-    }
-  };
-
-  const [benchRunning, setBenchRunning] = useState(false);
-  const findFastest = async () => {
-    if (!selectedModelItem) return;
-    setBenchRunning(true);
-    try {
-      await apiFetch("/api/v1/chat/drafter-benchmark", {
-        method: "POST",
-        body: JSON.stringify({ model: selectedModelItem.name }),
-      });
-      pushToast("info", t("Measuring drafters: Chat is unloaded until this ends."));
-      type Bench = {
-        running: boolean;
-        error?: string | null;
-        result?: {
-          best: string;
-          results: Array<{
-            choice: string;
-            label: string;
-            tokens_per_second?: number;
-            failed?: boolean;
-          }>;
-        } | null;
-      };
-      let state: Bench = { running: true };
-      while (state.running) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        state = await apiFetch<Bench>("/api/v1/chat/drafter-benchmark");
-      }
-      if (state.error || !state.result) {
-        pushToast("error", state.error || t("The measurement did not finish."));
-        return;
-      }
-      const summary = state.result.results
-        .map((row) =>
-          row.failed ? `${row.label}: -` : `${row.label}: ${row.tokens_per_second} tok/s`,
-        )
-        .join(", ");
-      const best =
-        state.result.best === "None"
-          ? t("No drafter")
-          : (state.result.results.find((row) => row.choice === state.result!.best)?.label ??
-            state.result.best);
-      pushToast("success", t("Fastest: {best} ({summary})", { best, summary }));
-      setDrafterChoices((prev) => ({ ...prev, [selectedModelItem.name]: state.result!.best }));
-      await refreshModels();
-    } catch (error) {
-      pushToast("error", error instanceof Error ? error.message : t("Could not measure."));
-    } finally {
-      setBenchRunning(false);
-    }
-  };
+  const drafters = useDrafters(selectedModelItem, drafterChoices, setDrafterChoices, () =>
+    refreshModels(),
+  );
 
   const selectedIsInstalled =
     models.some((m) => m.name === selectedModel || m.path === selectedModel) ||
     catalogue.some((g) => g.variants.some((v) => v.value === selectedModel && v.installed));
 
+  const selectedFile = selectedModel.split(/[\\/]/).pop() || "";
+  const selectedTitle = (() => {
+    for (const group of catalogue) {
+      const variant = group.variants.find(
+        (v) => v.value === selectedModel || v.value === selectedModelItem?.path,
+      );
+      if (variant) return catalogueTitle(group.label, variant.label).label;
+    }
+    return fileTitle(selectedFile);
+  })();
+  // Chosen from the catalogue and not on this PC: it is downloaded when the user says so,
+  // not by sending a message.
+  const missingModel = selectedIsInstalled
+    ? undefined
+    : catalogue.flatMap((g) => g.variants).find((v) => v.value === selectedModel);
+  const modelDownload = useAppStore((s) =>
+    missingModel
+      ? Object.values(s.downloads).find(
+          (item) => item.filename === missingModel.value && item.status === "downloading",
+        )
+      : undefined,
+  );
+  const mustDownload = () => {
+    if (!missingModel) return false;
+    pushToast(
+      "info",
+      t("{name} is not on this PC yet. Download it first, then send your message.", {
+        name: selectedTitle,
+      }),
+    );
+    return true;
+  };
+
   // The model's own picture reader: asked about once a picture waits, or in the settings.
   const pictureReader = usePictureReader(
     selectedModel,
-    (visionOn && attachedImages.length > 0) || (settingsFor !== null && settingsFor !== "voice"),
+    Boolean(missingModel) ||
+      (visionOn && files.pictures.length > 0) ||
+      (settingsFor !== null && settingsFor !== "voice"),
     () => void refreshModels(),
   );
   // A model not on this PC yet comes with its reader, unless the tick is taken away.
@@ -627,8 +557,8 @@ export const ChatPage: React.FC = () => {
       pushToast(
         "info",
         selectedIsInstalled
-          ? `${t("Loading chat model")}: ${selectedModel}`
-          : `${t("Preparing & loading GGUF")}: ${selectedModel}`,
+          ? `${t("Loading chat model")}: ${selectedTitle}`
+          : t("Downloading {name}. Follow it under Downloads.", { name: selectedTitle }),
       );
       setTimeout(refreshModels, 2000);
     } catch (err) {
@@ -666,25 +596,6 @@ export const ChatPage: React.FC = () => {
   };
 
   const handleOpenImageInEditor = (src: string) => openInEditor(pathFromMediaUrl(src) || src);
-
-  const handleAttachLatestImage = async () => {
-    try {
-      const res = await apiFetch<{ items: GalleryItem[] }>(
-        "/api/v1/gallery?page_size=1&kind=image",
-      );
-      const first = res.items?.[0];
-      if (!first?.path) {
-        pushToast("warning", t("No generated images in Gallery yet."));
-        return;
-      }
-      setAttachedImages((prev) => (prev.includes(first.path) ? prev : [...prev, first.path]));
-    } catch (err) {
-      pushToast(
-        "error",
-        err instanceof Error ? err.message : t("Could not load latest Gallery image."),
-      );
-    }
-  };
 
   const stoppedRef = useRef(false);
 
@@ -853,13 +764,8 @@ export const ChatPage: React.FC = () => {
           if (!useAppStore.getState().chatReplying) void compactRef.current?.(messagesRef.current);
         }, 0);
       }
-      if (useAppStore.getState().activeTab !== "chat") {
-        // Nobody is at the chat: it neither reads aloud nor listens.
-      } else if (voiceStatus?.tts && (readAloudRef.current || voiceModeRef.current)) {
-        void speakReply(accumulated);
-      } else if (voiceModeRef.current) {
-        void startListening();
-      }
+      // Nobody at the chat: it neither reads aloud nor listens.
+      if (useAppStore.getState().activeTab === "chat") voice.afterReply(accumulated);
       return accumulated;
     } catch (err) {
       shown.now(); // What arrived before it broke stays.
@@ -888,286 +794,6 @@ export const ChatPage: React.FC = () => {
     }
   };
 
-  /** Upload a file for the message; a refused one (empty, too large) says why. */
-  const attach = async (
-    file: File,
-    readable?: (path: string, name: string) => Promise<string | null>,
-  ) => {
-    attachingRef.current += 1;
-    setAttachingFiles((current) => [...current, file]);
-    try {
-      const { path } = await uploadMedia(file);
-      return readable ? await readable(path, file.name) : path;
-    } catch (err) {
-      pushToast("error", err instanceof Error ? t(err.message) : t("Failed"));
-      return null;
-    } finally {
-      attachingRef.current -= 1;
-      setAttachingFiles((current) => current.filter((item) => item !== file));
-    }
-  };
-
-  /** The path to read a document from: a protected PDF asks for its password first. */
-  const readablePath = async (path: string, name: string) => {
-    if (!/\.pdf$/i.test(name)) return path;
-    let password: string | null = null;
-    for (let wrong = false; ; wrong = true) {
-      try {
-        const found = await apiFetch<{ locked: boolean; path?: string }>(
-          "/api/v1/chat/documents/unlock",
-          { method: "POST", body: JSON.stringify({ path, password }) },
-        );
-        if (!found.locked) return found.path ?? path;
-      } catch {
-        return path; // Damaged or too large: the reply says why.
-      }
-      password = await ask({
-        title: t("This PDF is protected"),
-        text: wrong ? t("That password is not right. Try again.") : name,
-        field: { label: t("Password"), value: "", secret: true },
-        actions: [{ value: "open", label: t("Open"), tone: "primary" }],
-      });
-      if (password === null) return null;
-    }
-  };
-
-  const refreshVoice = async () => {
-    const fresh = await apiFetch<VoiceStatus>("/api/v1/chat/voice").catch(() => null);
-    setVoiceStatus(fresh);
-    return fresh;
-  };
-  useEffect(() => {
-    let alive = true;
-    apiFetch<VoiceStatus>("/api/v1/chat/voice")
-      .then((fresh) => alive && setVoiceStatus(fresh))
-      .catch(() => alive && setVoiceStatus(null));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  const changeVoicePrefs = (next: VoicePrefs) => {
-    voicePrefsRef.current = next;
-    setVoicePrefs(next);
-    saveVoicePrefs(next);
-    if (audioRef.current) audioRef.current.playbackRate = next.speed;
-  };
-  // The main language of speech: the chosen one, else the app's.
-  const voiceInstall = useVoiceInstall(refreshVoice, (task, id) =>
-    changeVoicePrefs(withVoiceModel(voicePrefsRef.current, task, id)),
-  );
-  const mainLanguage = (prefs: VoicePrefs) =>
-    prefs.language === "auto" ? locale.split("-")[0].toLowerCase() : prefs.language;
-
-  const stopSpeaking = () => {
-    speechRunRef.current += 1;
-    const audio = audioRef.current;
-    audioRef.current = null;
-    if (audio) {
-      audio.pause();
-      audio.dispatchEvent(new Event("ended"));
-    }
-    setSpeaking(false);
-  };
-
-  const fetchSpeech = async (text: string, language?: string) => {
-    const prefs = voicePrefsRef.current;
-    const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/voice/speak`, {
-      method: "POST",
-      headers: requestHeaders("application/json"),
-      credentials: "include",
-      // Each language of the text is read by a voice model that speaks it.
-      body: JSON.stringify({
-        text,
-        language: language ?? mainLanguage(prefs),
-        model: prefs.tts === "Auto" ? null : prefs.tts,
-        voice: prefs.voice,
-      }),
-    });
-    if (!resp.ok) throw new Error(await errorDetail(resp));
-    return URL.createObjectURL(await resp.blob());
-  };
-
-  // Reads a reply aloud part by part: the next part is made while one plays.
-  const speakReply = async (text: string, language?: string) => {
-    stopSpeaking();
-    const run = speechRunRef.current;
-    const words = text
-      .replace(/<think>[\s\S]*?<\/think>/g, " ")
-      .replace(/```[\s\S]*?```/g, " ")
-      // The prompt shown in italics above an image is not read: the picture is.
-      .replace(/\*[^*\n]+\*\s*(?=\n\s*!\[)/g, " ")
-      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-      .replace(/\[\[rf-job:\d+\]\]/g, " ");
-    const parts = speechParts(words);
-    if (!parts.length) {
-      if (voiceModeRef.current) void startListening();
-      return;
-    }
-    setSpeaking(true);
-    // The part made ahead; its failure is told when its turn comes.
-    let next: Promise<string> | null = null;
-    const fetchNext = (part: string) => {
-      next = fetchSpeech(part, language);
-      next.catch(() => {});
-      return next;
-    };
-    try {
-      let coming = fetchNext(parts[0]);
-      for (let index = 0; index < parts.length; index++) {
-        const url = await coming;
-        next = null;
-        if (run !== speechRunRef.current) {
-          URL.revokeObjectURL(url);
-          return;
-        }
-        if (index + 1 < parts.length) coming = fetchNext(parts[index + 1]);
-        await new Promise<void>((resolve, reject) => {
-          const audio = new Audio(url);
-          // Stopping ends it too; anything else that keeps it silent is told.
-          const failed = (reason?: string) =>
-            run === speechRunRef.current ? reject(new Error(reason || t("Failed"))) : resolve();
-          audioRef.current = audio;
-          audio.playbackRate = voicePrefsRef.current.speed;
-          audio.addEventListener("ended", () => resolve(), { once: true });
-          audio.addEventListener("error", () => failed(audio.error?.message), { once: true });
-          audio.play().catch((error: Error) => failed(error.message));
-        });
-        URL.revokeObjectURL(url);
-        if (run !== speechRunRef.current) return;
-      }
-    } catch (error) {
-      pushToast(
-        "error",
-        t("Could not read the reply aloud: {reason}", {
-          reason: error instanceof Error ? error.message : String(error),
-        }),
-      );
-    } finally {
-      // Stopped before the part made ahead was played.
-      void (next as Promise<string> | null)?.then(
-        (url) => URL.revokeObjectURL(url),
-        () => {},
-      );
-      if (run === speechRunRef.current) {
-        setSpeaking(false);
-        audioRef.current = null;
-        if (voiceModeRef.current) void startListening();
-      }
-    }
-  };
-
-  const startListening = async () => {
-    // One recording at a time, also while the browser asks for the microphone: a second one
-    // would leave the first on, with nothing to stop it.
-    if (recordingRef.current || askingRef.current) return;
-    stopSpeaking();
-    const asking = Symbol("microphone");
-    askingRef.current = asking;
-    try {
-      const started = await startRecording({
-        onLevel: setMicLevel,
-        // Voice mode sends after a pause; the microphone button waits for a click.
-        silenceMs: voiceModeRef.current ? 1300 : undefined,
-        onSilence: () => void finishListening(),
-        maxMs: 120000,
-      });
-      if (askingRef.current !== asking || useAppStore.getState().activeTab !== "chat") {
-        started.cancel(); // Switched off, or left, while the browser asked.
-        return;
-      }
-      recordingRef.current = started;
-      setRecording(true);
-    } catch (error) {
-      if (askingRef.current !== asking) return;
-      voiceModeRef.current = false;
-      setVoiceMode(false);
-      pushToast(
-        "error",
-        t("The microphone is not available: {reason}", {
-          reason: t(error instanceof Error ? error.message : String(error)),
-        }),
-      );
-    } finally {
-      if (askingRef.current === asking) askingRef.current = null;
-    }
-  };
-
-  const writeSpoken = (heard: string) =>
-    setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${heard}` : heard));
-  const finishListening = async () => {
-    const rec = recordingRef.current;
-    if (!rec) return;
-    recordingRef.current = null;
-    setRecording(false);
-    setMicLevel(0);
-    const clip = await rec.stop();
-    setTranscribing(true);
-    try {
-      const prefs = voicePrefsRef.current;
-      const query = new URLSearchParams({
-        language: prefs.language,
-        fallback: locale.split("-")[0].toLowerCase(),
-        ...(prefs.asr === "Auto" ? {} : { model: prefs.asr }),
-      });
-      const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/voice/transcribe?${query}`, {
-        method: "POST",
-        headers: requestHeaders("audio/wav"),
-        credentials: "include",
-        body: clip,
-      });
-      if (!resp.ok) throw new Error(await errorDetail(resp));
-      const heard = String((await resp.json())?.text || "").trim();
-      if (!heard) {
-        if (voiceModeRef.current) void startListening();
-        else pushToast("info", t("Nothing was heard."));
-        return;
-      }
-      if (voiceModeRef.current && attachingRef.current) {
-        // A file attached while the recording ran goes with it: once it is on the page.
-        const wait = () => new Promise((resolve) => setTimeout(resolve, 100));
-        while (attachingRef.current) await wait();
-        await wait();
-      }
-      if (voiceModeRef.current) await sendRef.current?.(heard);
-      else writeSpoken(heard);
-    } catch (error) {
-      voiceModeRef.current = false;
-      setVoiceMode(false);
-      pushToast(
-        "error",
-        t("Could not transcribe the recording: {reason}", {
-          reason: error instanceof Error ? error.message : String(error),
-        }),
-      );
-    } finally {
-      setTranscribing(false);
-    }
-  };
-
-  const toggleVoiceMode = () => {
-    const next = !voiceModeRef.current;
-    voiceModeRef.current = next;
-    setVoiceMode(next);
-    if (next) void startListening();
-    else hush();
-  };
-  const hush = () => {
-    askingRef.current = null;
-    recordingRef.current?.cancel();
-    recordingRef.current = null;
-    setRecording(false);
-    setMicLevel(0);
-    stopSpeaking();
-  };
-  // Leaving Chat switches the microphone and the voice off: nothing on another page would
-  // show that they are on, or stop them.
-  const leave = useEffectEvent(() => {
-    voiceModeRef.current = false;
-    setVoiceMode(false);
-    hush();
-  });
-  useEffect(() => () => leave(), []);
-
   // After a video or 3D job Chat started finishes, the chat model looks at a
   // picture of it (three frames, four views) and says whether it fits; on a FIX it
   // may make it again. At most MEDIA_REVIEWS per message the user sent.
@@ -1185,8 +811,7 @@ export const ChatPage: React.FC = () => {
     setMessages(shown);
     restoredCount.current = 0; // Already sorted out above.
     setContextUsage((chat as KeptChat).usage ?? null);
-    setAttachedImages([]);
-    setAttachedDocs([]);
+    files.clear();
   };
   const startNewChat = () => {
     // The finished chat stays in Recent chats.
@@ -1194,8 +819,7 @@ export const ChatPage: React.FC = () => {
     restoredCount.current = 0;
     setMessages([]);
     setContextUsage(null);
-    setAttachedImages([]);
-    setAttachedDocs([]);
+    files.clear();
     inputRef.current?.focus();
   };
   const [finishedJob, setFinishedJob] = useState<GenerationJob | null>(null);
@@ -1345,21 +969,25 @@ export const ChatPage: React.FC = () => {
 
   const handleSend = async (spoken?: string) => {
     const text = (spoken ?? input).trim();
-    if (!text || streaming || compacting || attaching) {
+    if (!text || streaming || compacting || files.attaching) {
       if (spoken) writeSpoken(spoken); // Not now: the words stay in the box.
       return;
     }
-    stopSpeaking();
+    if (mustDownload()) {
+      if (spoken) writeSpoken(spoken);
+      return;
+    }
+    voice.stopSpeaking();
     mediaReviewsRef.current = 0;
-    const imgs = [...attachedImages];
-    const docs = [...attachedDocs];
+    const imgs = files.pictures;
+    const docs = files.documents;
     const userMsg: ChatMsg = {
       role: "user",
       content: text,
       ...(imgs.length ? { images: imgs } : {}),
     };
     if (spoken === undefined) setInput("");
-    setAttachedImages([]);
+    files.clearPictures();
     // Documents stay for the next questions about them, until the user removes them.
     // A long message (or a context near its limit) is sent after a compaction.
     // In voice mode this runs from a recording that began before the last reply.
@@ -1382,19 +1010,19 @@ export const ChatPage: React.FC = () => {
   };
 
   const handleRegenerate = async () => {
-    if (streaming || compacting || messages.length === 0) return;
+    if (streaming || compacting || messages.length === 0 || mustDownload()) return;
     const base =
       messages[messages.length - 1].role === "assistant" ? messages.slice(0, -1) : [...messages];
     if (base.length === 0) return;
     // The question's pictures and documents go with it again.
     const question = base[base.length - 1];
-    await streamCompletion(base, question.images ?? [], attachedDocs);
+    await streamCompletion(base, question.images ?? [], files.documents);
   };
 
   /** One of the user's messages, asked differently: the chat goes on from there. */
   const handleEdit = async (index: number, text: string) => {
-    if (streaming || compacting) return;
-    stopSpeaking();
+    if (streaming || compacting || mustDownload()) return;
+    voice.stopSpeaking();
     mediaReviewsRef.current = 0;
     if (index === messages.findIndex((message) => message.role === "user")) retitle.current = true;
     const edited = withMessageEdited(messages, index, text);
@@ -1405,19 +1033,9 @@ export const ChatPage: React.FC = () => {
     const usage = usageWith(contextUsage, base);
     setContextUsage(usage);
     if (needsCompaction(usage, compactAt, text, maxTokens)) base = await compactNow(base);
-    await streamCompletion([...base, question], question.images ?? [], attachedDocs);
+    await streamCompletion([...base, question], question.images ?? [], files.documents);
   };
 
-  const selectedFile = selectedModel.split(/[\\/]/).pop() || "";
-  const selectedTitle = (() => {
-    for (const group of catalogue) {
-      const variant = group.variants.find(
-        (v) => v.value === selectedModel || v.value === selectedModelItem?.path,
-      );
-      if (variant) return catalogueTitle(group.label, variant.label).label;
-    }
-    return fileTitle(selectedFile);
-  })();
   const ready = Boolean(activeName) && activeName === selectedFile;
   const lastMessage = messages.at(-1);
   // Before the first words the model loads or thinks. With words already there, a tool
@@ -1435,30 +1053,22 @@ export const ChatPage: React.FC = () => {
   const loadingState = unloading
     ? t("Unloading model…")
     : modelBusy || (streaming && !activeModel && !hasWords)
-      ? t("Loading model…")
+      ? t("Loading chat model")
       : streaming && !activeModel
         ? t("Making it now...")
         : "";
   const chatSettingsOpen = settingsFor !== null && settingsFor !== "voice";
   const seesPictures = (ready && Boolean(activeProjector)) || selectedVision === true;
   const noModel = modelsLoaded && models.length === 0;
-  const toggleReadAloud = () => {
-    const next = !readAloud;
-    readAloudRef.current = next;
-    setReadAloud(next);
-    localStorage.setItem("rf_chat_read_aloud", next ? "1" : "0");
-    if (!next) stopSpeaking();
-  };
-
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <h1 className="sr-only">{t("Chat")}</h1>
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--rf-border)] px-4 py-2.5">
-        <RfSelect
-          size="sm"
-          ariaLabel={t("Local chat model")}
-          menuWidth={352}
+        <ChatModelPicker
           value={selectedModel}
+          models={models}
+          catalogue={catalogue}
+          loaded={modelsLoaded}
           onChange={(val) => {
             setSelectedModel(val);
             localStorage.setItem("rf.chat.model", val);
@@ -1467,45 +1077,6 @@ export const ChatPage: React.FC = () => {
             const chosen = models.find((m) => m.path === val || m.name === val);
             setSelectedProjector(chosen?.suggested_projector || "Auto");
           }}
-          placeholder={modelsLoaded ? t("Choose a model") : t("Loading...")}
-          searchable
-          options={[
-            ...(modelsLoaded && models.length === 0 && catalogue.length === 0
-              ? [{ value: "", label: t("No local GGUF chat models") }]
-              : []),
-            // An installed catalogue model is listed once, under Installed, with
-            // its catalogue name.
-            // Chat models first, then vision models: each group under one heading.
-            ...[...models]
-              .sort((x, y) => Number(x.category === "vision") - Number(y.category === "vision"))
-              .map((m) => {
-                const known = catalogue
-                  .flatMap((group) => group.variants.map((v) => ({ group, v })))
-                  .find(({ v }) => v.installed && v.value === m.path);
-                return {
-                  value: m.name,
-                  ...(known
-                    ? catalogueTitle(known.group.label, known.v.label)
-                    : { label: fileTitle(m.name) }),
-                  // Vision models read pictures; they are listed apart from chat models.
-                  group:
-                    m.category === "vision"
-                      ? t("Installed vision models")
-                      : t("Installed local GGUF"),
-                };
-              }),
-            ...catalogue
-              .flatMap((group) => group.variants.map((v) => ({ group, v })))
-              .sort((x, y) => Number(x.v.category === "vision") - Number(y.v.category === "vision"))
-              .filter(({ v }) => !(v.installed && models.some((m) => m.path === v.value)))
-              .map(({ group, v }) => ({
-                value: v.value,
-                ...catalogueTitle(group.label, v.label),
-                group:
-                  v.category === "vision" ? t("Vision model catalogue") : t("Chat GGUF Catalogue"),
-              })),
-          ]}
-          className="w-52 xl:w-72"
         />
         {loadingState ? (
           <Badge>
@@ -1514,16 +1085,15 @@ export const ChatPage: React.FC = () => {
           </Badge>
         ) : ready ? (
           <ReadyBadge title={activeModel ?? ""} />
-        ) : !selectedModel ? null : (
+        ) : !selectedModel || missingModel ? null : (
           <button
             type="button"
             onClick={() => void handleLoadModel()}
-            disabled={!selectedModel}
             title={t("Not loaded: it loads when you send a message.")}
             className="rf-btn-ghost flex h-8 cursor-pointer items-center gap-1.5 px-2.5 text-[0.8125rem]"
           >
             <Play className="h-3.5 w-3.5" />
-            {selectedIsInstalled || !modelsLoaded ? t("Load now") : t("Download & Load")}
+            {t("Load now")}
           </button>
         )}
 
@@ -1585,7 +1155,15 @@ export const ChatPage: React.FC = () => {
       </header>
 
       <div className="relative flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div
+          className="relative flex min-w-0 flex-1 flex-col"
+          {...(noModel ? {} : files.dropHandlers)}
+        >
+          {files.dragging && (
+            <div className="pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-2xl border-2 border-dashed border-[var(--rf-accent)] bg-[color-mix(in_srgb,var(--rf-bg)_80%,transparent)] text-sm font-medium">
+              {t("Drop pictures or documents to attach them")}
+            </div>
+          )}
           <div className="relative min-h-0 flex-1">
             <div
               ref={threadRef}
@@ -1607,7 +1185,10 @@ export const ChatPage: React.FC = () => {
                     noModel={noModel}
                     makes={makes}
                     visionOn={visionOn}
-                    onExample={(text) => {
+                    canMakePictures={installedFor("image") > 0}
+                    onExample={(text, media) => {
+                      // Choosing to have something made switches that ability on.
+                      if (media && !makes.includes(media)) toggleMedia(media);
                       setInput(text);
                       inputRef.current?.focus();
                     }}
@@ -1672,8 +1253,8 @@ export const ChatPage: React.FC = () => {
                         onJobDone={idx === messages.length - 1 ? setFinishedJob : undefined}
                         onCopy={() => void actions.copy(m.content, "Copied message")}
                         onReadAloud={
-                          m.role === "assistant" && voiceStatus?.tts
-                            ? () => void speakReply(m.content)
+                          m.role === "assistant" && voice.status?.tts
+                            ? () => void voice.speakReply(m.content)
                             : undefined
                         }
                         onRegenerate={() => void handleRegenerate()}
@@ -1698,25 +1279,43 @@ export const ChatPage: React.FC = () => {
             )}
           </div>
 
+          {missingModel && (
+            <div className="shrink-0 px-4 pb-1">
+              <MissingModel
+                name={selectedTitle}
+                size={downloadSize(missingModel.label)}
+                reader={
+                  pictureReader.is?.state === "available" && pictureReader.is.reader
+                    ? { bytes: pictureReader.is.reader.bytes, wanted: withReader }
+                    : null
+                }
+                onReader={setWithReader}
+                percent={modelDownload ? Math.round((modelDownload.progress ?? 0) * 100) : null}
+                busy={modelBusy}
+                onDownload={() => void handleLoadModel()}
+              />
+            </div>
+          )}
+
           {/* Without a model there is nobody to write to. */}
           <div className={`shrink-0 px-4 pb-4 pt-1 ${noModel ? "hidden" : ""}`}>
             <div className="mx-auto max-w-3xl space-y-2">
-              {(voiceMode || speaking || recording || transcribing) && (
+              {(voice.conversation || voice.speaking || voice.recording || voice.transcribing) && (
                 <div
                   role="status"
                   className="flex min-h-10 items-center justify-between gap-3 rounded-xl bg-[var(--rf-accent-soft)] py-1 pl-3 pr-1.5 text-[0.8125rem]"
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    {voiceMode || !speaking ? (
+                    {voice.conversation || !voice.speaking ? (
                       <AudioLines className="h-4 w-4 shrink-0 text-[var(--rf-accent-text)]" />
                     ) : (
                       <Volume2 className="h-4 w-4 shrink-0 text-[var(--rf-accent-text)]" />
                     )}
-                    {voiceMode
+                    {voice.conversation
                       ? t("Voice conversation: speak, then pause to send. The reply is read aloud.")
-                      : speaking
+                      : voice.speaking
                         ? t("Reading aloud")
-                        : recording
+                        : voice.recording
                           ? t("Listening. Press the microphone again to turn it into text.")
                           : t("Turning your words into text...")}
                   </span>
@@ -1726,19 +1325,19 @@ export const ChatPage: React.FC = () => {
                       label={t("Voice settings")}
                       onClick={() => openSettings("voice")}
                     />
-                    {speaking && (
+                    {voice.speaking && (
                       <button
                         type="button"
-                        onClick={stopSpeaking}
+                        onClick={voice.stopSpeaking}
                         className="rf-btn-ghost h-8 cursor-pointer px-2.5"
                       >
                         {t("Stop reading")}
                       </button>
                     )}
-                    {voiceMode && (
+                    {voice.conversation && (
                       <button
                         type="button"
-                        onClick={toggleVoiceMode}
+                        onClick={voice.toggleConversation}
                         className="rf-btn-secondary h-8 cursor-pointer px-2.5"
                       >
                         {t("End")}
@@ -1749,7 +1348,7 @@ export const ChatPage: React.FC = () => {
               )}
 
               {visionOn &&
-                attachedImages.length > 0 &&
+                files.pictures.length > 0 &&
                 selectedIsInstalled &&
                 pictureReader.is?.state === "available" &&
                 (pictureReader.percent !== null || !pictureReader.helperChosen) && (
@@ -1770,53 +1369,22 @@ export const ChatPage: React.FC = () => {
                   role="separator"
                   aria-orientation="horizontal"
                   aria-label={t("Resize the message box")}
+                  tabIndex={0}
+                  aria-valuemin={COMPOSER_MIN}
+                  aria-valuemax={composerMax()}
+                  aria-valuenow={composerHeight}
+                  onKeyDown={(event) => {
+                    const step = { ArrowUp: 24, ArrowDown: -24 }[event.key];
+                    if (!step) return;
+                    event.preventDefault();
+                    const height = clampComposer(composerHeight + step);
+                    setComposerHeight(height);
+                    keepComposerHeight(height);
+                  }}
                   onPointerDown={startComposerResize}
                   className="absolute -top-1.5 left-4 right-4 z-10 h-2.5 cursor-row-resize rounded-full hover:bg-[var(--rf-accent)]/30"
                 />
-                {(attachedImages.length > 0 || attachedDocs.length > 0 || attaching) && (
-                  <div className="flex flex-wrap gap-2 px-3 pt-3 text-xs">
-                    {attachedImages.map((path) => {
-                      const name = imageNames[path] ?? path.split(/[\\/]/).pop() ?? "";
-                      return (
-                        <AttachmentChip
-                          key={path}
-                          name={name}
-                          title={name}
-                          onRemove={() =>
-                            setAttachedImages((prev) => prev.filter((item) => item !== path))
-                          }
-                        >
-                          <img
-                            src={mediaUrl(path)}
-                            alt=""
-                            className="h-8 w-8 rounded object-cover"
-                          />
-                        </AttachmentChip>
-                      );
-                    })}
-                    {attachedDocs.map((doc) => (
-                      <AttachmentChip
-                        key={doc.path}
-                        name={doc.name}
-                        title={`${doc.name}\n${t("Stays for your next questions, until you remove it.")}`}
-                        onRemove={() =>
-                          setAttachedDocs((prev) => prev.filter((item) => item.path !== doc.path))
-                        }
-                      >
-                        <Paperclip className="ml-1 h-4 w-4 shrink-0" />
-                      </AttachmentChip>
-                    ))}
-                    {attaching && (
-                      <span
-                        role="status"
-                        className="flex min-h-8 items-center gap-2 rounded-lg border border-dashed border-[var(--rf-border-strong)] px-2 text-[var(--rf-text-muted)]"
-                      >
-                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                        <span className="max-w-48 truncate">{attaching}</span>
-                      </span>
-                    )}
-                  </div>
-                )}
+                <AttachedFiles files={files} />
                 <textarea
                   ref={inputRef}
                   value={input}
@@ -1830,35 +1398,33 @@ export const ChatPage: React.FC = () => {
                     }
                   }}
                   placeholder={t("Write a message. Enter sends, Shift+Enter starts a new line.")}
-                  style={{ height: composerHeight }}
-                  className="w-full resize-none bg-transparent px-4 pb-1 pt-3 text-sm leading-relaxed outline-none"
+                  onPaste={files.onPaste}
+                  style={{ minHeight: composerHeight, maxHeight: `max(40vh, ${composerHeight}px)` }}
+                  className="field-sizing-content w-full resize-none bg-transparent px-4 pb-1 pt-3 text-sm leading-relaxed outline-none"
                 />
                 <div className="flex items-center gap-0.5 px-2 pb-2">
                   <input
                     ref={docInputRef}
                     type="file"
-                    accept=".txt,.md,.pdf,.docx,.csv,.json"
+                    multiple
+                    accept={DOCUMENT_FILES}
                     className="hidden"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
+                    onChange={(e) => {
+                      const chosen = Array.from(e.target.files ?? []);
                       e.target.value = "";
-                      const path = file && (await attach(file, readablePath));
-                      if (!path) return;
-                      setAttachedDocs((prev) => [...prev, { path, name: file.name }]);
+                      void files.add(chosen);
                     }}
                   />
                   <input
                     ref={pictureInputRef}
                     type="file"
-                    accept="image/*"
+                    multiple
+                    accept={PICTURE_FILES}
                     className="hidden"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
+                    onChange={(e) => {
+                      const chosen = Array.from(e.target.files ?? []);
                       e.target.value = "";
-                      const path = file && (await attach(file));
-                      if (!path) return;
-                      setImageNames((prev) => ({ ...prev, [path]: file.name }));
-                      setAttachedImages((prev) => [...prev, path]);
+                      void files.add(chosen);
                     }}
                   />
                   <IconButton
@@ -1871,27 +1437,31 @@ export const ChatPage: React.FC = () => {
                     label={t("Attach image")}
                     onClick={() => pictureInputRef.current?.click()}
                   />
-                  {voiceStatus?.asr &&
-                    (transcribing ? (
+                  {voice.status?.asr &&
+                    (voice.transcribing ? (
                       <span className="grid h-8 w-8 place-items-center" role="status">
                         <Loader2 className="h-4 w-4 animate-spin" />
                       </span>
                     ) : (
                       <IconButton
-                        icon={recording ? MicOff : Mic}
+                        icon={voice.recording ? MicOff : Mic}
                         label={
-                          recording
+                          voice.recording
                             ? t("Stop and turn the recording into text")
                             : t("Speak your message")
                         }
-                        variant={recording ? "danger" : "ghost"}
-                        disabled={voiceMode}
-                        aria-pressed={recording}
-                        onClick={() => (recording ? void finishListening() : void startListening())}
+                        variant={voice.recording ? "danger" : "ghost"}
+                        disabled={voice.conversation}
+                        aria-pressed={voice.recording}
+                        onClick={() =>
+                          voice.recording
+                            ? void voice.finishListening()
+                            : void voice.startListening()
+                        }
                         style={
-                          recording
+                          voice.recording
                             ? {
-                                boxShadow: `0 0 0 ${2 + micLevel * 6}px color-mix(in srgb, var(--rf-danger) 35%, transparent)`,
+                                boxShadow: `0 0 0 ${2 + voice.micLevel * 6}px color-mix(in srgb, var(--rf-danger) 35%, transparent)`,
                               }
                             : undefined
                         }
@@ -1911,7 +1481,7 @@ export const ChatPage: React.FC = () => {
                           icon={Sparkles}
                           label={t("Attach latest generated image")}
                           onClick={() => {
-                            void handleAttachLatestImage();
+                            void files.addLatestPicture();
                             close();
                           }}
                         />
@@ -1924,21 +1494,21 @@ export const ChatPage: React.FC = () => {
                           }}
                         />
                         <hr className="mx-2.5 my-1.5 border-[var(--rf-border)]" />
-                        {voiceStatus?.tts && (
+                        {voice.status?.tts && (
                           <MenuItem
                             icon={Volume2}
                             label={t("Read replies aloud")}
-                            checked={readAloud}
-                            onClick={toggleReadAloud}
+                            checked={voice.readAloud}
+                            onClick={voice.toggleReadAloud}
                           />
                         )}
-                        {voiceStatus?.asr && voiceStatus?.tts && (
+                        {voice.status?.asr && voice.status?.tts && (
                           <MenuItem
                             icon={AudioLines}
                             label={t("Start a voice conversation (hands-free)")}
-                            disabled={voiceMode}
+                            disabled={voice.conversation}
                             onClick={() => {
-                              toggleVoiceMode();
+                              voice.toggleConversation();
                               close();
                             }}
                           />
@@ -1954,12 +1524,12 @@ export const ChatPage: React.FC = () => {
                       </>
                     )}
                   </ChatPopover>
-                  {readAloud && voiceStatus?.tts && (
+                  {voice.readAloud && voice.status?.tts && (
                     <IconButton
                       icon={Volume2}
                       label={t("Replies are read aloud; click to stop")}
                       aria-pressed
-                      onClick={toggleReadAloud}
+                      onClick={voice.toggleReadAloud}
                     />
                   )}
                   <span className="mx-1 h-5 w-px shrink-0 bg-[var(--rf-border-strong)]" />
@@ -1997,9 +1567,9 @@ export const ChatPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void handleSend()}
-                      disabled={!input.trim() || Boolean(attaching)}
+                      disabled={!input.trim() || Boolean(files.attaching) || Boolean(missingModel)}
                       aria-label={t("Send")}
-                      title={t("Send")}
+                      title={missingModel ? t("Download the model first") : t("Send")}
                       className="rf-btn-primary grid h-9 w-9 shrink-0 cursor-pointer place-items-center"
                     >
                       <Send className="h-4 w-4" />
@@ -2014,20 +1584,20 @@ export const ChatPage: React.FC = () => {
         {settingsFor === "voice" && (
           <ChatSettingsPanel key="voice" title={t("Voice settings")} onClose={closeSettings}>
             <VoiceSettings
-              status={voiceStatus}
-              prefs={voicePrefs}
-              onChange={changeVoicePrefs}
-              mainLanguage={mainLanguage(voicePrefs)}
-              downloading={voiceInstall.downloading}
-              onInstall={voiceInstall.install}
-              readAloud={readAloud}
-              onReadAloud={toggleReadAloud}
-              speaking={speaking}
-              listening={recording || transcribing}
-              onTry={(language) => void speakReply(VOICE_SAMPLES[language], language)}
-              onStop={stopSpeaking}
-              conversation={voiceMode}
-              onConversation={toggleVoiceMode}
+              status={voice.status}
+              prefs={voice.prefs}
+              onChange={voice.changePrefs}
+              mainLanguage={voice.mainLanguage}
+              downloading={voice.install.downloading}
+              onInstall={voice.install.install}
+              readAloud={voice.readAloud}
+              onReadAloud={voice.toggleReadAloud}
+              speaking={voice.speaking}
+              listening={voice.recording || voice.transcribing}
+              onTry={(language) => void voice.speakReply(VOICE_SAMPLES[language], language)}
+              onStop={voice.stopSpeaking}
+              conversation={voice.conversation}
+              onConversation={voice.toggleConversation}
             />
           </ChatSettingsPanel>
         )}
@@ -2093,10 +1663,10 @@ export const ChatPage: React.FC = () => {
                       }
                     : null
                 }
-                drafter={drafterChoice}
-                onDrafter={(value) => void chooseDrafter(value)}
-                measuring={benchRunning}
-                onMeasure={() => void findFastest()}
+                drafter={drafters.choice}
+                onDrafter={(value) => void drafters.choose(value)}
+                measuring={drafters.measuring}
+                onMeasure={() => void drafters.findFastest()}
               />
             </SettingsGroup>
             <SettingsGroup
@@ -2118,68 +1688,16 @@ export const ChatPage: React.FC = () => {
               open={openSections}
               onToggle={toggleSection}
             >
-              <Field
-                label={t("Vision fallback")}
-                hint={
-                  !visionOn
-                    ? t("Vision is off: attached pictures are not read, only passed to tools.")
-                    : seesPictures
-                      ? t("Not needed now: this chat model reads pictures itself.")
-                      : selectedVision === false
-                        ? t(
-                            "This chat model cannot see. The model chosen here describes pictures to it.",
-                          )
-                        : t("Describes pictures to a chat model that cannot see them itself.")
-                }
-              >
-                <RfSelect
-                  size="sm"
-                  ariaLabel={t("Vision fallback")}
-                  value={visionReviewer}
-                  onChange={(val) => setVisionReviewer(val)}
-                  disabled={!visionOn}
-                  searchable={false}
-                  options={[
-                    {
-                      value: "auto",
-                      label: t("Auto"),
-                      detail: t("An installed vision model, else Florence-2"),
-                    },
-                    ...visionReviewers
-                      .filter((r) => r.value !== "auto")
-                      .map((r) =>
-                        r.kind === "vlm"
-                          ? { value: r.value, label: fileTitle(r.value), detail: t("Vision model") }
-                          : {
-                              value: r.value,
-                              label: r.label,
-                              // Not downloaded yet: what its first use downloads.
-                              detail:
-                                r.installed !== false
-                                  ? undefined
-                                  : r.bytes == null
-                                    ? t("Download")
-                                    : t("Download ({size})", { size: formatSize(r.bytes) }),
-                            },
-                      ),
-                  ]}
-                  className="w-full"
-                />
-              </Field>
-              <Field label={t("Image detail")}>
-                <RfSelect
-                  size="sm"
-                  ariaLabel={t("Image detail")}
-                  value={imageDetail}
-                  onChange={(val) => setImageDetail(val as "standard" | "high")}
-                  searchable={false}
-                  options={[
-                    { value: "standard", label: t("Standard (1024 px)") },
-                    { value: "high", label: t("High detail (2048 px)") },
-                  ]}
-                  className="w-full"
-                />
-              </Field>
+              <PictureSettings
+                visionOn={visionOn}
+                seesPictures={seesPictures}
+                textOnlyModel={selectedVision === false}
+                reviewers={visionReviewers}
+                reviewer={visionReviewer}
+                onReviewer={chooseReviewer}
+                detail={imageDetail}
+                onDetail={chooseImageDetail}
+              />
             </SettingsGroup>
             <SettingsGroup
               id="context"
@@ -2222,7 +1740,7 @@ export const ChatPage: React.FC = () => {
           kind="image"
           onClose={() => setGalleryPickerOpen(false)}
           onPick={(item) => {
-            setAttachedImages((prev) => (prev.includes(item.path) ? prev : [...prev, item.path]));
+            files.addPicture(item.path);
             setGalleryPickerOpen(false);
           }}
         />
@@ -2248,35 +1766,3 @@ export const ChatPage: React.FC = () => {
     </div>
   );
 };
-
-/** A file that goes with the next message, and the way to take it off. */
-function AttachmentChip({
-  name,
-  title,
-  onRemove,
-  children,
-}: {
-  name: string;
-  title: string;
-  onRemove: () => void;
-  children: React.ReactNode;
-}) {
-  const { t } = useI18n();
-  return (
-    <span className="flex items-center gap-2 rounded-lg border border-[var(--rf-border-strong)] bg-[var(--rf-bg-panel)] p-1">
-      {children}
-      <span className="max-w-48 truncate" title={title}>
-        {name}
-      </span>
-      <button
-        type="button"
-        aria-label={t("Remove {name}", { name })}
-        title={t("Remove {name}", { name })}
-        onClick={onRemove}
-        className="rf-btn-ghost grid h-6 w-6 cursor-pointer place-items-center"
-      >
-        <X className="h-3.5 w-3.5" />
-      </button>
-    </span>
-  );
-}

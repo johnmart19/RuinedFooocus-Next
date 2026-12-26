@@ -169,6 +169,7 @@ export const ImageInspector = memo(function ImageInspector({
   // Without any image model: a few to start with, that this card holds. With one, the list
   // of models says more than a button "Photo", which could load one far too large.
   const [starters, setStarters] = useState<Starters | null>(null);
+  const [startersFailed, setStartersFailed] = useState(false);
   const [offer, setOffer] = useState<Purpose | null>(null);
   const isGuest = Boolean(bootstrap?.health?.guest);
   const lacksModel = Boolean(bootstrap) && !hasImageModel(bootstrap!.checkpoints);
@@ -176,7 +177,7 @@ export const ImageInspector = memo(function ImageInspector({
     if (!lacksModel || isGuest) return;
     apiFetch<Starters>("/api/v1/models/starters")
       .then(setStarters)
-      .catch(() => {}); // Only an offer: the Models page has them all.
+      .catch(() => setStartersFailed(true)); // Only an offer: the Models page has them all.
   }, [lacksModel, isGuest]);
   const purposes = lacksModel && starters ? startersFor(starters) : [];
   const counts = countSectionOverrides(draft, activeConfig);
@@ -533,7 +534,7 @@ export const ImageInspector = memo(function ImageInspector({
             isGuest={isGuest}
             models={models}
             purposes={purposes}
-            lacksModel={lacksModel && !isGuest}
+            loadingStarters={lacksModel && !isGuest && !starters && !startersFailed}
             starters={starters}
             offer={offer}
             setOffer={setOffer}
@@ -562,6 +563,10 @@ export const ImageInspector = memo(function ImageInspector({
             onSelectCheckpoint={onSelectCheckpoint}
             onConfigUpdated={onConfigUpdated}
             onRetryRoute={onRetryRoute}
+            onOpenLoras={() => {
+              setModelsSubTab("loras");
+              setInspectorTab("models");
+            }}
             onResetSection={onResetSection}
             setOption={setOption}
             setGuidance={setGuidance}

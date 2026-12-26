@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Cpu, RefreshCw } from "lucide-react";
+import { Cpu, RefreshCw, Terminal } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { ChatDiagnostics } from "@/components/settings/ChatDiagnostics";
@@ -52,6 +52,7 @@ export function HardwareSettings({
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const setConsoleOpen = useAppStore((s) => s.setConsoleOpen);
   const [showUnavailable, setShowUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const vals = settings.values;
@@ -115,7 +116,14 @@ export function HardwareSettings({
     const repos = hardware?.native_sources?.repos ?? [];
     return (
       <>
-        <SettingGroup title={t("ComfyUI and llama.cpp updates")} applies="start">
+        <SettingGroup title={t("Updates")} applies="start">
+          <SettingToggle
+            label={t("Automatically update RuinedFooocus")}
+            hint={t("Gets the newest version from Git at the start. Does nothing while offline.")}
+            field="startup_source_updates"
+            checked={Boolean(vals.startup_source_updates)}
+            onChange={(next) => void update({ startup_source_updates: next })}
+          />
           <SettingRow
             label={t("Versions of ComfyUI and llama.cpp")}
             hint={t(
@@ -167,6 +175,18 @@ export function HardwareSettings({
             </div>
           </SettingGroup>
         )}
+        <SettingGroup>
+          <SettingRow label={t("Backend console")} fit field="console">
+            <button
+              type="button"
+              onClick={() => setConsoleOpen(true)}
+              className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]"
+            >
+              <Terminal className="h-4 w-4" />
+              {t("Open console logs")}
+            </button>
+          </SettingRow>
+        </SettingGroup>
       </>
     );
   }

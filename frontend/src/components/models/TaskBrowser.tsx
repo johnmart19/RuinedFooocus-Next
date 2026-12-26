@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Check, Download, ExternalLink, Pause, Play, X } from "lucide-react";
+import { Check, ExternalLink, Pause, Play, X } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
@@ -7,6 +7,7 @@ import { familyLabel } from "@/lib/familyLabel";
 import { formatSize } from "@/lib/formatSize";
 import { taskName } from "@/lib/taskNames";
 import { DetailsPanel, DetailsPart } from "@/components/models/DetailsPanel";
+import { DownloadButton } from "@/components/models/DownloadButton";
 import { FilterChips } from "@/components/models/FilterChips";
 import { ListState } from "@/components/models/ListState";
 import { FitBadge, MODEL_GRID, ModelCard } from "@/components/models/ModelCard";
@@ -39,7 +40,16 @@ interface TaskItem {
   /** Changes a given picture or video, so it runs on Edit or Process only. */
   edit_only?: boolean;
   editor_kind?: string | null;
+  /** The model to start with, where the card holds it. */
+  suggested?: boolean;
+  /** What a 3D model gives and needs, in plain words. */
+  about?: string[];
+  /** The same model in smaller files, asked for by its purpose. */
+  small?: { purpose: string; missing_bytes: number; vram_bytes: number | null } | null;
 }
+
+/** A model as it is offered: ``purpose`` is set for its smaller files. */
+type Row = TaskItem & { purpose: string };
 
 const EDITOR_NAMES: Record<string, string> = {
   image: "Edit & Inpaint",
@@ -87,6 +97,8 @@ export function TaskBrowser({
   const replayInCreate = useAppStore((s) => s.replayInCreate);
   const artworkTick = useAppStore((s) => s.artworkTick);
   const [task, setTask] = useState("");
+  const [fittingOnly, setFittingOnly] = useState(false);
+  const [newOnly, setNewOnly] = useState(false);
   const [data, setData] = useState<TasksPayload | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -142,17 +154,31 @@ export function TaskBrowser({
   }, [task, query, artworkTick, completed, refreshTick, retry]);
 
   const gpu = data?.gpu_vram_bytes ?? null;
-  const rows = (data?.items || []).filter(
-    (row) => !family || row.family.toLowerCase() === family.toLowerCase(),
+  const holds = (bytes: number | null) =>
+    gpu === null || bytes === null ? null : bytes <= gpu * 0.95;
+  const listed = (data?.items || [])
+    .filter((row) => !family || row.family.toLowerCase() === family.toLowerCase())
+    // A card that does not hold the full files is offered the smaller ones.
+    .map((row) =>
+      !row.installed && row.small && holds(row.vram_bytes) === false
+        ? { ...row, ...row.small, installed: row.small.missing_bytes === 0 }
+        : { ...row, purpose: "" },
+    );
+  const rows = listed.filter(
+    (row) => (!fittingOnly || holds(row.vram_bytes) === true) && (!newOnly || !row.installed),
   );
   const item = rows.find((row) => row.template === selected) || null;
 
-  const download = async (row: TaskItem) => {
+  const download = async (row: Row) => {
+    const { purpose, template } = row;
     try {
-      const res = await apiFetch<{ started?: string[] }>("/api/v1/models/tasks/download", {
-        method: "POST",
-        body: JSON.stringify({ template: row.template }),
-      });
+      const res = await apiFetch<{ started?: string[] }>(
+        `/api/v1/models/${purpose ? "starters" : "tasks"}/download`,
+        {
+          method: "POST",
+          body: JSON.stringify(purpose ? { purpose, small: true } : { template }),
+        },
+      );
       pushToast(
         "info",
         t("Queued {count} download(s) for {name}", {
@@ -171,10 +197,13 @@ export function TaskBrowser({
       comfy_template: row.template,
       from_browser: true,
     });
-  const canUse = (row: TaskItem) => Boolean(row.installed && row.model && row.can_create);
-
-  const fits = (row: TaskItem) =>
-    gpu === null || row.vram_bytes === null ? null : row.vram_bytes <= gpu * 0.95;
+  // The workflow names the full files: a smaller version is picked on the page itself.
+  const canUse = (row: Row) =>
+    Boolean(row.installed && !row.purpose && row.model && row.can_create);
+  const aboutOf = (row: Row) =>
+    row.about?.length ? row.about.map((text) => t(text)).join(" ") : row.description;
+  const missingFiles = (row: Row) =>
+    row.files.filter((file) => !file.installed).map((file) => file.name);
 
   return (
     <div className="flex min-w-0 flex-col-reverse gap-4 lg:flex-row lg:items-start">
@@ -214,12 +243,48 @@ export function TaskBrowser({
           />
         )}
 
+        {listed.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 text-xs">
+            {gpu !== null && (
+              <label className={CHECK}>
+                <input
+                  type="checkbox"
+                  checked={fittingOnly}
+                  onChange={(event) => setFittingOnly(event.target.checked)}
+                />
+                <span>{t("Fits on the GPU")}</span>
+              </label>
+            )}
+            <label className={CHECK}>
+              <input
+                type="checkbox"
+                checked={newOnly}
+                onChange={(event) => setNewOnly(event.target.checked)}
+              />
+              <span>{t("Not installed")}</span>
+            </label>
+          </div>
+        )}
+
         {loadError || rows.length === 0 ? (
           <ListState
             loading={data === null && !loadError}
             error={loadError}
             onRetry={() => setRetry((n) => n + 1)}
-          />
+          >
+            {listed.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFittingOnly(false);
+                  setNewOnly(false);
+                }}
+                className="rf-btn-secondary min-h-8 cursor-pointer px-3 text-xs"
+              >
+                {t("Show everything")}
+              </button>
+            )}
+          </ListState>
         ) : (
           <div className={MODEL_GRID}>
             {rows.map((row) => (
@@ -229,7 +294,7 @@ export function TaskBrowser({
                 preview={row.thumbnail_url}
                 label={familyOf(row)}
                 title={t(row.title)}
-                description={row.description}
+                description={aboutOf(row)}
                 // The download, or the size on disk once installed.
                 facts={needs(row.installed ? diskBytes(row) : row.missing_bytes, row.vram_bytes)}
                 badges={
@@ -240,7 +305,11 @@ export function TaskBrowser({
                         {t("Installed")}
                       </Badge>
                     )}
-                    <FitBadge fits={fits(row)} />
+                    {row.suggested && !row.installed && holds(row.vram_bytes) && (
+                      <Badge tone="accent">{t("Suggested")}</Badge>
+                    )}
+                    {row.purpose && <Badge>{t("Small")}</Badge>}
+                    <FitBadge fits={holds(row.vram_bytes)} />
                   </>
                 }
                 selected={selected === row.template}
@@ -272,14 +341,10 @@ export function TaskBrowser({
                   </button>
                 ) : (
                   !row.installed && (
-                    <button
-                      type="button"
-                      onClick={() => void download(row)}
-                      className={CARD_BUTTON}
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>{t("Download")}</span>
-                    </button>
+                    <DownloadButton
+                      files={missingFiles(row)}
+                      onDownload={() => void download(row)}
+                    />
                   )
                 )}
               </ModelCard>
@@ -305,14 +370,13 @@ export function TaskBrowser({
             (!item.installed || canUse(item) || item.page) && (
               <>
                 {!item.installed && (
-                  <button
-                    type="button"
-                    onClick={() => void download(item)}
-                    className="rf-btn-primary flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 text-sm"
+                  <DownloadButton
+                    main
+                    files={missingFiles(item)}
+                    onDownload={() => void download(item)}
                   >
-                    <Download className="h-4 w-4" />
                     {t("Download")} ({sizeText(item.missing_bytes)})
-                  </button>
+                  </DownloadButton>
                 )}
                 {canUse(item) && (
                   <button
@@ -358,9 +422,7 @@ export function TaskBrowser({
               className="h-9 w-full"
             />
           )}
-          <p className="text-sm whitespace-pre-wrap text-[var(--rf-text-muted)]">
-            {item.description}
-          </p>
+          <p className="text-sm whitespace-pre-wrap text-[var(--rf-text-muted)]">{aboutOf(item)}</p>
           <div className="flex flex-wrap gap-1">
             {item.tasks.map((name) => (
               <Badge key={name}>{t(taskName(name))}</Badge>
@@ -373,11 +435,18 @@ export function TaskBrowser({
                 {sizeText(item.vram_bytes)}
                 {gpu !== null && ` / ${sizeText(gpu)}`}
               </span>
-              <FitBadge fits={fits(item)} />
+              <FitBadge fits={holds(item.vram_bytes)} />
             </div>
           </DetailsPart>
 
           <DetailsPart title={t("Files")}>
+            {item.purpose && (
+              <p className="rf-hint">
+                {t(
+                  "Smaller files stand in for the largest ones, so that it fits your graphics card.",
+                )}
+              </p>
+            )}
             <ul className="space-y-1">
               {item.files.map((file) => (
                 <li key={file.name} className="flex items-start justify-between gap-2">
@@ -419,5 +488,6 @@ export function TaskBrowser({
   );
 }
 
+const CHECK = "flex min-h-8 cursor-pointer items-center gap-1.5 select-none";
 const CARD_BUTTON =
   "rf-btn-secondary flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 px-2 text-xs";

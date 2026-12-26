@@ -267,7 +267,12 @@ export const SettingsPage: React.FC = () => {
               >
                 <span className="block text-[0.8125rem]">{t(item.label)}</span>
                 <span className="rf-hint block">
-                  {t(SECTIONS.find((entry) => entry.id === item.section)!.label)}
+                  {[
+                    SECTIONS.find((entry) => entry.id === item.section)!.label,
+                    HARDWARE_TABS.find((entry) => entry.id === item.tab)?.label,
+                  ]
+                    .flatMap((name) => (name ? [t(name)] : []))
+                    .join(" → ")}
                 </span>
               </button>
             ))

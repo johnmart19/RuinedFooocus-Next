@@ -131,31 +131,70 @@ export const ImageToPromptPanel: React.FC<{
           className="w-full"
         />
       </label>
-      <label className="block space-y-1">
-        <span className="rf-label">{t("Engine")}</span>
-        <RfSelect
-          size="sm"
-          value={engine}
-          onChange={setEngine}
-          options={options?.engines ?? [{ value: "auto", label: "Auto" }]}
-          className="w-full"
-        />
-      </label>
-      {usesVision && (options?.vision_models.length ?? 0) > 1 && (
+      <CollapsibleSection
+        title={t("More options")}
+        subtitle={
+          engine === "auto"
+            ? undefined
+            : t(options?.engines.find((item) => item.value === engine)?.label ?? engine)
+        }
+        badgeCount={
+          [engine !== "auto", visionModel !== "Auto", detail !== "standard", extra.trim()].filter(
+            Boolean,
+          ).length
+        }
+      >
         <label className="block space-y-1">
-          <span className="rf-label">{t("Vision model")}</span>
+          <span className="rf-label">{t("Engine")}</span>
           <RfSelect
             size="sm"
-            value={visionModel}
-            onChange={setVisionModel}
-            options={[
-              { value: "Auto", label: t("Auto (best installed)") },
-              ...(options?.vision_models ?? []),
-            ]}
+            value={engine}
+            onChange={setEngine}
+            options={options?.engines ?? [{ value: "auto", label: "Auto" }]}
             className="w-full"
           />
         </label>
-      )}
+        {usesVision && (options?.vision_models.length ?? 0) > 1 && (
+          <label className="block space-y-1">
+            <span className="rf-label">{t("Vision model")}</span>
+            <RfSelect
+              size="sm"
+              value={visionModel}
+              onChange={setVisionModel}
+              options={[
+                { value: "Auto", label: t("Auto (best installed)") },
+                ...(options?.vision_models ?? []),
+              ]}
+              className="w-full"
+            />
+          </label>
+        )}
+        {usesVision && visionModelInstalled !== false && (
+          <label className="block space-y-1">
+            <span className="rf-label">{t("Vision detail")}</span>
+            <RfSelect
+              size="sm"
+              value={detail}
+              onChange={setDetail}
+              options={[
+                { value: "standard", label: t("Standard (1024 px)") },
+                { value: "high", label: t("High detail (2048 px)") },
+              ]}
+              className="w-full"
+            />
+          </label>
+        )}
+        {usesVision && (
+          <input
+            type="text"
+            value={extra}
+            onChange={(event) => setExtra(event.target.value)}
+            aria-label={t("Extra instructions (optional)")}
+            placeholder={t("e.g. Focus on outfit, pose, and lighting; ignore background")}
+            className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
+          />
+        )}
+      </CollapsibleSection>
       {engine === "vlm" && visionModelInstalled === false && (
         <p className="rf-hint">
           {t("This needs a local vision chat model, and none is installed yet.")}{" "}
@@ -167,21 +206,6 @@ export const ImageToPromptPanel: React.FC<{
             {t("Find a model")}
           </button>
         </p>
-      )}
-      {usesVision && visionModelInstalled !== false && (
-        <label className="block space-y-1">
-          <span className="rf-label">{t("Vision detail")}</span>
-          <RfSelect
-            size="sm"
-            value={detail}
-            onChange={setDetail}
-            options={[
-              { value: "standard", label: t("Standard (1024 px)") },
-              { value: "high", label: t("High detail (2048 px)") },
-            ]}
-            className="w-full"
-          />
-        </label>
       )}
       {NAMES_CHARACTERS.includes(engine) && (
         <label className="flex items-start gap-2 cursor-pointer">
@@ -201,16 +225,6 @@ export const ImageToPromptPanel: React.FC<{
           </span>
         </label>
       )}
-      {usesVision && (
-        <input
-          type="text"
-          value={extra}
-          onChange={(event) => setExtra(event.target.value)}
-          aria-label={t("Extra instructions (optional)")}
-          placeholder={t("e.g. Focus on outfit, pose, and lighting; ignore background")}
-          className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
-        />
-      )}
       {busy && (
         <p role="status" className="text-xs text-[var(--rf-text-muted)]">
           {t("Reading the picture: {n} s.", { n: seconds })}
@@ -224,11 +238,20 @@ export const ImageToPromptPanel: React.FC<{
           )}
         </p>
       )}
+      {shownImage && !busy && (
+        <button
+          type="button"
+          onClick={() => void describe(shownImage)}
+          className="rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] cursor-pointer"
+        >
+          {t("Describe the current image")}
+        </button>
+      )}
       <label
         className={`relative focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rf-accent)] rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 ${busy ? "opacity-60" : "cursor-pointer"}`}
       >
         <Upload className="w-3.5 h-3.5" />
-        <span>{busy ? t("Loading...") : t("Caption uploaded image")}</span>
+        <span>{busy ? t("Loading...") : t("Choose a picture")}</span>
         <input
           type="file"
           accept="image/*"
@@ -243,15 +266,6 @@ export const ImageToPromptPanel: React.FC<{
           }}
         />
       </label>
-      {shownImage && !busy && (
-        <button
-          type="button"
-          onClick={() => void describe(shownImage)}
-          className="rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] cursor-pointer"
-        >
-          {t("Describe the current image")}
-        </button>
-      )}
       {file && !busy && (
         <button
           type="button"

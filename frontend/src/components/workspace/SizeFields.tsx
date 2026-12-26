@@ -116,7 +116,8 @@ export function SizeFields({
               min={64}
               max={8192}
               step={8}
-              value={index ? height : width}
+              // Emptied to type another number: no 0 in front of it.
+              value={(index ? height : width) || ""}
               onChange={(e) => typed({ [side]: Number(e.target.value) })}
               className="rf-input h-8 w-full px-2.5 text-[0.8125rem] tabular-nums"
             />

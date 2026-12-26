@@ -1,6 +1,7 @@
 import { toolName } from "@/components/gallery/itemText";
+import { modelLabel } from "@/lib/modelLabels";
+import { useAppStore } from "@/stores/useAppStore";
 import { useI18n } from "@/i18n/useI18n";
-import { modelName } from "@/lib/modelName";
 
 type Meta = Record<string, unknown>;
 
@@ -46,8 +47,9 @@ function Rows({ rows }: { rows: Array<[string, string]> }) {
 
 /** The settings a result was made with, as a short list a person can read;
  * everything saved stays under "All settings". */
-export function SettingsList({ meta }: { meta: Meta }) {
+export function SettingsList({ meta, kind }: { meta: Meta; kind?: string }) {
   const { t } = useI18n();
+  const listed = useAppStore((s) => s.bootstrap?.checkpoints);
   // The Library's summary (Settings, Model, Options) or a result's saved file.
   const settings = (meta.Settings as Meta | undefined) || {};
   const get = (...keys: string[]) =>
@@ -60,11 +62,13 @@ export function SettingsList({ meta }: { meta: Meta }) {
   // A tool's result carries the tool's id; the model it used is among its options.
   const tool = toolName(model);
   if (tool) add(t("Tool"), t(tool));
-  else add(t("Model"), modelName(model));
+  else add(t("Model"), modelLabel(model, listed));
   add(t("Seed"), get("seed", "Seed"));
   const width = get("width", "Width");
   const height = get("height", "Height");
-  if (present(width) && present(height)) rows.push([t("Size"), `${width} × ${height}`]);
+  // Sound and 3D models have no picture size; their files carry the page's default one.
+  const flat = !kind || kind === "image" || kind === "video";
+  if (flat && present(width) && present(height)) rows.push([t("Size"), `${width} × ${height}`]);
   add(t("Steps"), get("Steps", "steps"));
   add(t("CFG"), get("cfg", "Cfg"));
   add(t("Sampler"), get("sampler_name", "Sampler_name"));
@@ -82,7 +86,7 @@ export function SettingsList({ meta }: { meta: Meta }) {
       .filter(([, value]) => present(value) && typeof value !== "object")
       .map(([name, value]): [string, string] => [
         OPTION_LABELS[name] ? t(OPTION_LABELS[name]) : readableOption(name),
-        String(value),
+        typeof value === "boolean" ? t(value ? "On" : "Off") : String(value),
       ]);
     if (shown.length) sections.push({ title: GROUP_TITLES[group] || "", rows: shown });
   }

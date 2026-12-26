@@ -1,6 +1,6 @@
 /** The largest picture the server writes (core/picture_limits.py). */
-export const MAX_SIDE = 32768;
-export const MAX_PIXELS = 64 * 1024 * 1024;
+const MAX_SIDE = 32768;
+const MAX_PIXELS = 64 * 1024 * 1024;
 
 export interface OutputSize {
   width: number;

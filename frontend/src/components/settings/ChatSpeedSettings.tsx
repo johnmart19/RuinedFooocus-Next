@@ -54,6 +54,19 @@ export function ChatSpeedSettings({
   const layers = Number(vals.llm_n_gpu_layers ?? -1);
   const batch = Number(vals.llm_batch_size ?? 0);
   const reasoning = settings.reasoning_choices;
+  // Seen on the closed fold: what is not on its default.
+  const advanced = [
+    layers !== -1 && `${t("Model layers on the graphics card (GPU layers)")}: ${layers}`,
+    batch > 0 && `${t("Text read at once (batch size)")}: ${batch}`,
+    (vals.llm_kv_cache_type ?? "Auto") !== "Auto" &&
+      `${t("KV cache precision")}: ${String(vals.llm_kv_cache_type)}`,
+    (vals.llm_flash_attn ?? "Auto") !== "Auto" &&
+      `${t("Flash attention")}: ${t(String(vals.llm_flash_attn))}`,
+    !moe && `${t("Enable MoE CPU cache sharing")}: ${t("Off")}`,
+    String(vals.llama_server_args ?? ""),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const setRow = (vendor: Vendor, key: keyof Row, value: number) =>
     void update({
@@ -208,6 +221,7 @@ export function ChatSpeedSettings({
 
       <SettingFold
         title={t("Faster answers (speculative decoding)")}
+        summary={off ? t("Off") : t("On")}
         description={t(
           "A small helper guesses the next words and the chat model checks them, so quality stays the same.",
         )}
@@ -235,7 +249,7 @@ export function ChatSpeedSettings({
             wide
             label={t("Tokens guessed per step, by GPU (0 = the drafter's own depth)")}
             hint={t(
-              "Measured on an RX 7900 XTX: Muse Glimmer 1.5 with its drafter ran 98 tokens/s guessing 3 and 61 guessing 15; Qwen4 with its MTP head 190 tokens/s, 132 without; gpt-oss-20b ran fastest without a drafter. Find fastest in Chat measures each model on this PC. The model checks every guessed token, so quality stays the same; now and then a close word choice differs.",
+              "How far ahead the helper guesses. Find fastest in Chat measures the best number for each model on this PC.",
             )}
             field="llm_spec_profiles"
           >
@@ -283,6 +297,7 @@ export function ChatSpeedSettings({
 
       <SettingFold
         title={t("Advanced llama.cpp options")}
+        summary={advanced || t("Auto")}
         applies="chat"
         fields={[
           "llm_n_gpu_layers",

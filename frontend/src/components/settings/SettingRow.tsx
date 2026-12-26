@@ -1,9 +1,11 @@
 import { useEffect, useId, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
+import { Info } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { useI18n } from "@/i18n/useI18n";
 import { isRevealFor, REVEAL_FIELD } from "@/lib/revealField";
+import { splitHint } from "@/lib/settingHint";
 
 /** When a saved change starts to work, if not at once. */
 export type Applies = "restart" | "start" | "chat" | "image";
@@ -17,6 +19,37 @@ export function AppliesBadge({ when }: { when: Applies }) {
     image: t("From the next image"),
   }[when];
   return <Badge title={t("When a change here starts to work")}>{text}</Badge>;
+}
+
+/** What a setting does: its first sentence; the (i) shows the rest. */
+function Hint({ children, whole }: { children: ReactNode; whole?: boolean }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const { first, rest } =
+    typeof children === "string" && !whole ? splitHint(children) : { first: children, rest: "" };
+  return (
+    <span className="rf-hint mt-0.5 block max-w-2xl">
+      {first}
+      {rest && (
+        // Not a button: a search result puts the focus on a row's first button or field.
+        <details open={open} className="inline">
+          <summary
+            aria-label={t("Details")}
+            title={open ? undefined : rest}
+            // Inside a switch's label: only the text opens, the switch stays.
+            onClick={(event) => {
+              event.preventDefault();
+              setOpen(!open);
+            }}
+            className="-my-1 ml-0.5 inline-grid h-6 w-6 cursor-pointer place-items-center rounded-md align-middle before:!hidden hover:bg-[var(--rf-bg-hover)] hover:text-[var(--rf-text)]"
+          >
+            <Info className="h-3.5 w-3.5" />
+          </summary>
+          {rest}
+        </details>
+      )}
+    </span>
+  );
 }
 
 /** Settings that belong together: a heading, then one row each. */
@@ -65,12 +98,15 @@ export function SettingGroup({
 /** Rarely used settings: closed until opened, or until the search asks for one inside. */
 export function SettingFold({
   title,
+  summary,
   description,
   applies,
   fields,
   children,
 }: {
   title: string;
+  /** What is chosen inside, seen while closed. */
+  summary?: string;
   description?: ReactNode;
   applies?: Applies;
   /** Settings inside, by their saved name. */
@@ -87,7 +123,7 @@ export function SettingFold({
     return () => window.removeEventListener(REVEAL_FIELD, reveal);
   }, [names]);
   return (
-    <CollapsibleSection title={title} open={open} onToggle={setOpen}>
+    <CollapsibleSection title={title} subtitle={summary} open={open} onToggle={setOpen}>
       {(description || applies) && (
         <div className="flex flex-wrap items-center gap-2 px-1">
           {applies && <AppliesBadge when={applies} />}
@@ -136,7 +172,7 @@ export function SettingRow({
           {applies && <AppliesBadge when={applies} />}
           {aside}
         </div>
-        {hint && <p className="rf-hint mt-0.5 max-w-2xl">{hint}</p>}
+        {hint && <Hint>{hint}</Hint>}
       </div>
       {children && <div className={wide || fit ? "" : "w-64 max-w-full shrink-0"}>{children}</div>}
     </div>
@@ -178,7 +214,8 @@ export function SettingToggle({
           </span>
           {applies && <AppliesBadge when={applies} />}
         </span>
-        {hint && <span className="rf-hint mt-0.5 block max-w-2xl">{hint}</span>}
+        {/* Off limits, the whole text shows: it says why. */}
+        {hint && <Hint whole={disabled}>{hint}</Hint>}
       </span>
       {/* index.css sizes every checkbox, so the switch needs the important marks. */}
       <input

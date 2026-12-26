@@ -4,7 +4,9 @@ import { apiFetch } from "@/api/client";
 import type { InstalledModelItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { IconButton } from "@/components/ui/IconButton";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
+import { embeddingStem } from "@/components/workspace/inspectorHelpers";
 import { useI18n } from "@/i18n/useI18n";
 import {
   presetIn,
@@ -234,16 +236,13 @@ export const ChosenLoras: React.FC<{
           <div key={lora.name} className="rf-panel rounded-lg p-2.5 space-y-2 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="truncate font-medium" title={lora.name}>
-                {info[lora.name]?.display_name || lora.name}
+                {info[lora.name]?.display_name || embeddingStem(lora.name)}
               </span>
-              <button
-                type="button"
-                aria-label={t("Remove")}
+              <IconButton
+                icon={X}
+                label={t("Remove")}
                 onClick={() => onLoras((all) => all.filter((item) => item.name !== lora.name))}
-                className="text-[var(--rf-danger)] cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+              />
             </div>
             <SliderNumberField
               label={t("Strength")}
@@ -357,7 +356,11 @@ export const ChosenLoras: React.FC<{
               <p className="rf-hint">
                 {lora.place
                   ? t("Goes into this character's text, where you can edit it.")
-                  : t("Goes into your prompt, where you can edit it.")}
+                  : automatic
+                    ? t(
+                        "The main words are added when generating. Click any to write it into your prompt yourself.",
+                      )
+                    : t("Goes into your prompt, where you can edit it.")}
               </p>
             )}
             {own?.text && (

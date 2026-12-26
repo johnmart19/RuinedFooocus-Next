@@ -45,6 +45,8 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
     (d) => d.status === "completed" || d.status === "failed" || d.status === "cancelled",
   ).length;
 
+  const failed = items.filter((d) => d.status === "failed");
+
   return createPortal(
     <div
       ref={panelRef}
@@ -64,6 +66,15 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
           )}
         </div>
         <div className="flex items-center gap-2">
+          {failed.length > 1 && (
+            <button
+              type="button"
+              onClick={() => failed.forEach((d) => void retryDownload(d.id))}
+              className="min-h-6 text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
+            >
+              {t("Retry all")}
+            </button>
+          )}
           {finishedCount > 0 && (
             <button
               type="button"

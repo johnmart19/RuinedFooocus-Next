@@ -57,7 +57,7 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   the back and the side to match before it builds. A picture that shows
   all sides works too: RF finds the front, side and back. **3D quality** sets the detail, and **Redraw the
   face** repairs smeared eyes.
-- **Edit & Inpaint** for images, and **Process** tabs for video, 3D and audio: run any ComfyUI workflow on the current image (edit, inpaint with a
+- **Edit & Inpaint** for images, and **Edit** tabs for video, 3D and audio: run any ComfyUI workflow on the current image (edit, inpaint with a
   painted mask, style reference, ControlNet, relight, upscale, background removal,
   depth...), plus RF's own tools: use a cutout as the mask, compose onto a new
   background, paint on the picture, crop and resize, RGB curves and WeVisOne object detection/matting. Each
@@ -217,7 +217,7 @@ example `RuinedFooocus.bat --port 7861`.
 | `--port N`                             | Use another port.                                                 |
 | `--nobrowser`                          | Don't open a browser tab.                                         |
 | `--settings NAME`                      | Start with a saved settings profile.                              |
-| `--language CODE`                      | Choose the interface language for this run.                       |
+| `--language CODE`                      | Language of the server's messages.                                |
 | `--offline`                            | No update checks or downloads; use what is installed.             |
 | `--skip-dependency-install`            | Use the installed packages as they are.                           |
 | `--cpu`, `--legacy`, `--rocm10`        | Choose or repair the compute runtime (see [Hardware](#hardware)). |
