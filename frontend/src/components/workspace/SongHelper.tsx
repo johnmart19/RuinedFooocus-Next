@@ -28,18 +28,17 @@ export function SongHelper({
   onLyrics: (text: string) => void;
 }) {
   const { t } = useI18n();
-  const installed = useAppStore((s) => s.bootstrap?.chat_models_installed);
   const pushToast = useAppStore((s) => s.pushToast);
   const [wish, setWish] = useState("");
   const [busy, setBusy] = useState<Part | null>(null);
   const [found, setFound] = useState<{ part: Part; text: string } | null>(null);
 
-  const [models, setModels] = useState<ChatModels["models"]>([]);
+  // Null until the list is there.
+  const [models, setModels] = useState<ChatModels["models"] | null>(null);
   // The one last used in Chat, until another is chosen here.
   const [model, setModel] = useState(() => localStorage.getItem("rf.chat.model") ?? "");
 
   useEffect(() => {
-    if (!installed) return;
     apiFetch<ChatModels>("/api/v1/chat/models")
       .then((found) => {
         const chat = found.models.filter((one) => one.category !== "vision");
@@ -51,8 +50,8 @@ export function SongHelper({
           return (kept[0] ?? kept[1] ?? chat[0])?.path ?? "";
         });
       })
-      .catch(() => setModels([])); // The server then takes the one from Settings.
-  }, [installed]);
+      .catch(() => setModels(null)); // The server then takes the one from Settings.
+  }, []);
 
   const improve = async (part: Part) => {
     setBusy(part);
@@ -89,7 +88,7 @@ export function SongHelper({
 
   return (
     <CollapsibleSection title={t("Improve with chat model")}>
-      {installed === 0 ? (
+      {models?.length === 0 ? (
         <p className="rf-hint">
           {t("This needs a local chat model, and none is installed yet.")}{" "}
           <button
@@ -113,7 +112,7 @@ export function SongHelper({
             placeholder={t("Your idea or what to change (optional)")}
             className="rf-input w-full px-2.5 py-1.5 text-[0.8125rem]"
           />
-          {models.length > 1 && (
+          {models && models.length > 1 && (
             <>
               <RfSelect
                 ariaLabel={t("Chat model")}
