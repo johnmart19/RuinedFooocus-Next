@@ -20,13 +20,14 @@ import { useToolDownloads } from "@/hooks/useToolDownloads";
 import { useI18n } from "@/i18n/useI18n";
 import { GUIDES, activeGuide } from "@/lib/controlGuides";
 import { hasWords } from "@/lib/hasWords";
-import { PURPOSES, offeredPurposes, type Purpose, type Starters } from "@/lib/purposes";
+import { startersFor, type Purpose, type Starters } from "@/lib/purposes";
 import { loraMatchesFamily } from "@/lib/resourceHelpers";
 import { REVEAL_FIELD } from "@/lib/revealField";
 import { savedExtras } from "@/lib/savedDefaults";
 import { onSegmentedKeyDown } from "@/lib/segmented";
 import { downloadLabel } from "@/lib/toolDownloads";
 import {
+  hasImageModel,
   activeReader,
   countSectionOverrides,
   generateModels,
@@ -165,22 +166,19 @@ export const ImageInspector = memo(function ImageInspector({
   const activeConfig =
     !caps.isConfigStale && config?.checkpoint === draft.checkpoint ? config : null;
   const models = generateModels(bootstrap?.checkpoints, "images", "comfyui");
-  // Purposes without an installed model offer one to download; guests can't download.
+  // Without any image model: a few to start with, that this card holds. With one, the list
+  // of models says more than a button "Photo", which could load one far too large.
   const [starters, setStarters] = useState<Starters | null>(null);
   const [offer, setOffer] = useState<Purpose | null>(null);
-  const installedPurposes = offeredPurposes(bootstrap?.models_by_purpose);
-  const purposes = starters ? PURPOSES : installedPurposes;
   const isGuest = Boolean(bootstrap?.health?.guest);
-  const lacksPurpose = Boolean(bootstrap) && installedPurposes.length < PURPOSES.length;
+  const lacksModel = Boolean(bootstrap) && !hasImageModel(bootstrap!.checkpoints);
   useEffect(() => {
-    if (!lacksPurpose || isGuest) return;
+    if (!lacksModel || isGuest) return;
     apiFetch<Starters>("/api/v1/models/starters")
       .then(setStarters)
-      .catch(() => {}); // Only an offer: the installed models still work.
-  }, [lacksPurpose, isGuest, installedPurposes.length]);
-  const chosenPurpose = purposes.find(
-    (purpose) => draft.checkpoint === bootstrap?.models_by_purpose?.[purpose.id],
-  );
+      .catch(() => {}); // Only an offer: the Models page has them all.
+  }, [lacksModel, isGuest]);
+  const purposes = lacksModel && starters ? startersFor(starters) : [];
   const counts = countSectionOverrides(draft, activeConfig);
 
   const resolutions = activeConfig?.resolutions || bootstrap?.resolutions || [];
@@ -535,7 +533,6 @@ export const ImageInspector = memo(function ImageInspector({
             isGuest={isGuest}
             models={models}
             purposes={purposes}
-            chosenPurpose={chosenPurpose}
             starters={starters}
             offer={offer}
             setOffer={setOffer}

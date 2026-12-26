@@ -2783,9 +2783,7 @@
   "Square": "desktop.square",
   "Wide, for banners": "desktop.wide_for_banners",
   "Tall, for phones": "desktop.tall_for_phones",
-  "Banner, poster": "desktop.banner_poster",
   "Best at writing the words you ask for.": "desktop.best_at_writing_the_words_you_ask_for",
-  "What should the picture be? One click picks the model.": "desktop.what_should_the_picture_be_one_click_picks_the_model",
   "Improve my prompt first": "desktop.improve_my_prompt_first",
   "A language model thinks your words through and adds detail before drawing. Takes up to a few minutes longer.": "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw",
   "Downloading: {percent}%. You can use it when it is done.": "desktop.downloading_percent_you_can_use_it_when_it_is_done",
@@ -3783,5 +3781,6 @@
   "Turn into a figurine": "desktop.turn_into_a_figurine",
   "Draws a character again as a collectible 3D figure, with the same face, clothes and pose.": "desktop.draws_a_character_again_as_a_collectible",
   "Optional: where it stands, for example: on a forest path in autumn, warm light": "desktop.optional_where_it_stands",
-  "Turbo mode often keeps the usual outfit. Turn it off to dress the character yourself.": "desktop.turbo_mode_often_keeps_the_usual_outfit"
+  "Turbo mode often keeps the usual outfit. Turn it off to dress the character yourself.": "desktop.turbo_mode_often_keeps_the_usual_outfit",
+  "No image model yet. Each of these is a good start for your PC:": "desktop.no_image_model_yet_good_start"
 }

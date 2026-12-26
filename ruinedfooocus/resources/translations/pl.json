@@ -2787,9 +2787,7 @@
   "desktop.square": "Kwadrat",
   "desktop.wide_for_banners": "Szeroki, na banery",
   "desktop.tall_for_phones": "Wysoki, na telefony",
-  "desktop.banner_poster": "Baner, plakat",
   "desktop.best_at_writing_the_words_you_ask_for": "Najlepiej pisze podane słowa.",
-  "desktop.what_should_the_picture_be_one_click_picks_the_model": "Czym ma być obraz? Jedno kliknięcie wybiera model.",
   "desktop.improve_my_prompt_first": "Najpierw popraw mój prompt",
   "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Model językowy analizuje twoje słowa i dodaje szczegóły przed rysowaniem. Trwa do kilku minut dłużej.",
   "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Pobieranie: {percent}%. Użyjesz go po zakończeniu.",
@@ -3770,5 +3768,6 @@
   "desktop.turn_into_a_figurine": "Zamień w figurkę",
   "desktop.draws_a_character_again_as_a_collectible": "Rysuje postać na nowo jako kolekcjonerską figurkę 3D, z tą samą twarzą, ubraniem i pozą.",
   "desktop.optional_where_it_stands": "Opcjonalnie: gdzie stoi, na przykład: na leśnej ścieżce jesienią, ciepłe światło",
-  "desktop.turbo_mode_often_keeps_the_usual_outfit": "Tryb turbo często zachowuje zwykły strój. Wyłącz go, aby samodzielnie ubrać postać."
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "Tryb turbo często zachowuje zwykły strój. Wyłącz go, aby samodzielnie ubrać postać.",
+  "desktop.no_image_model_yet_good_start": "Nie ma jeszcze modelu obrazów. Każdy z tych to dobry początek dla tego komputera:"
 }

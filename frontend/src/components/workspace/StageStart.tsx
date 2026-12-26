@@ -152,7 +152,9 @@ export function StageStart({
   const hint = fromPicture
     ? views
       ? t("Use one picture that shows the front, side and back next to each other.")
-      : t("A plain background works best. Show a character from the front, with the whole body and the arms a little away from it.")
+      : t(
+          "A plain background works best. Show a character from the front, with the whole body and the arms a little away from it.",
+        )
     : needsSource
       ? null
       : caps.supportsPrompt

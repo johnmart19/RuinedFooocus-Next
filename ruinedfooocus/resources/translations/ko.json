@@ -2787,9 +2787,7 @@
   "desktop.square": "정사각형",
   "desktop.wide_for_banners": "가로로 김, 배너용",
   "desktop.tall_for_phones": "세로로 김, 휴대폰용",
-  "desktop.banner_poster": "배너, 포스터",
   "desktop.best_at_writing_the_words_you_ask_for": "요청한 글자를 가장 잘 씁니다.",
-  "desktop.what_should_the_picture_be_one_click_picks_the_model": "어떤 이미지를 만들까요? 한 번 클릭하면 모델이 선택됩니다.",
   "desktop.improve_my_prompt_first": "먼저 프롬프트 다듬기",
   "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "그리기 전에 언어 모델이 글을 살펴보고 세부를 더합니다. 최대 몇 분 더 걸립니다.",
   "desktop.downloading_percent_you_can_use_it_when_it_is_done": "다운로드 중: {percent}%. 끝나면 사용할 수 있습니다.",
@@ -3770,5 +3768,6 @@
   "desktop.turn_into_a_figurine": "피규어로 만들기",
   "desktop.draws_a_character_again_as_a_collectible": "캐릭터를 얼굴, 옷, 자세는 그대로 두고 수집용 3D 피규어로 다시 그립니다.",
   "desktop.optional_where_it_stands": "선택 사항: 서 있는 곳. 예: 가을 숲길, 따뜻한 빛",
-  "desktop.turbo_mode_often_keeps_the_usual_outfit": "터보 모드에서는 원래 의상이 남는 경우가 많습니다. 직접 옷을 정하려면 끄세요."
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "터보 모드에서는 원래 의상이 남는 경우가 많습니다. 직접 옷을 정하려면 끄세요.",
+  "desktop.no_image_model_yet_good_start": "아직 이미지 모델이 없습니다. 아래 모델은 모두 이 PC에서 시작하기 좋습니다:"
 }

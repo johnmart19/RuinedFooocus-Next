@@ -1,14 +1,27 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { gigabytes, offeredPurposes, sizeShape, starterProgress } from "../purposes.ts";
+import { gigabytes, sizeShape, starterProgress, startersFor, type Starters } from "../purposes.ts";
 
 describe("the simple choices for a new picture", () => {
-  it("offers only purposes with an installed model", () => {
-    assert.deepEqual(
-      offeredPurposes({ text: "minimax", quick: "klein" }).map((purpose) => purpose.id),
-      ["text", "quick"],
-    );
-    assert.deepEqual(offeredPurposes(undefined), []);
+  it("offers a first model only when the card holds it, smallest first", () => {
+    const starters = (fits: Record<string, boolean | null>) =>
+      ({
+        items: {
+          text: { bytes: 46, fits: fits.text },
+          photo: { bytes: 18, fits: fits.photo },
+          anime: { bytes: 5, fits: fits.anime },
+          quick: { bytes: 15, fits: fits.quick },
+        },
+      }) as unknown as Starters;
+    const offered = (fits: Record<string, boolean | null>) =>
+      startersFor(starters(fits)).map((purpose) => purpose.id);
+    const all = { text: true, photo: true, anime: true, quick: true };
+    assert.deepEqual(offered(all), ["anime", "quick", "photo", "text"]);
+    assert.deepEqual(offered({ ...all, text: false, photo: false }), ["anime", "quick"]);
+    // A small card: the smallest alone, not a list of things that crawl.
+    assert.deepEqual(offered({ text: false, photo: false, anime: false, quick: false }), ["anime"]);
+    // Without a card nothing is known about it.
+    assert.equal(offered({ text: null, photo: null, anime: null, quick: null }).length, 4);
   });
 
   it("names a size by its shape", () => {

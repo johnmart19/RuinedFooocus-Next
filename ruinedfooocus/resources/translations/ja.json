@@ -2787,9 +2787,7 @@
   "desktop.square": "正方形",
   "desktop.wide_for_banners": "横長、バナー向け",
   "desktop.tall_for_phones": "縦長、スマホ向け",
-  "desktop.banner_poster": "バナー、ポスター",
   "desktop.best_at_writing_the_words_you_ask_for": "指定した文字を書くのが最も得意です。",
-  "desktop.what_should_the_picture_be_one_click_picks_the_model": "どんな画像にしますか？クリックひとつでモデルを選びます。",
   "desktop.improve_my_prompt_first": "先にプロンプトを改善する",
   "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "描く前に言語モデルが言葉を考え、細部を補います。最大で数分長くかかります。",
   "desktop.downloading_percent_you_can_use_it_when_it_is_done": "ダウンロード中: {percent}%。終わったら使えます。",
@@ -3770,5 +3768,6 @@
   "desktop.turn_into_a_figurine": "フィギュアにする",
   "desktop.draws_a_character_again_as_a_collectible": "キャラクターを、顔、服、ポーズはそのままに、立体のコレクションフィギュアとして描き直します。",
   "desktop.optional_where_it_stands": "任意：立っている場所。例：秋の森の小道、暖かい光",
-  "desktop.turbo_mode_often_keeps_the_usual_outfit": "ターボモードではいつもの服が残ることがよくあります。自分で服を決めるにはオフにしてください。"
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "ターボモードではいつもの服が残ることがよくあります。自分で服を決めるにはオフにしてください。",
+  "desktop.no_image_model_yet_good_start": "画像モデルがまだありません。次のどれも、このPCで始めるのに適しています："
 }

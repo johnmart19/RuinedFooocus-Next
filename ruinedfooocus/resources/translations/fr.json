@@ -2787,9 +2787,7 @@
   "desktop.square": "Carré",
   "desktop.wide_for_banners": "Large, pour bannières",
   "desktop.tall_for_phones": "Haut, pour téléphones",
-  "desktop.banner_poster": "Bannière, affiche",
   "desktop.best_at_writing_the_words_you_ask_for": "Le meilleur pour écrire les mots demandés.",
-  "desktop.what_should_the_picture_be_one_click_picks_the_model": "Que doit être l'image ? Un clic choisit le modèle.",
   "desktop.improve_my_prompt_first": "Améliorer d'abord mon prompt",
   "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Un modèle de langage réfléchit à vos mots et ajoute des détails avant de dessiner. Prend jusqu'à quelques minutes de plus.",
   "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Téléchargement : {percent} %. Utilisable une fois terminé.",
@@ -3770,5 +3768,6 @@
   "desktop.turn_into_a_figurine": "Transformer en figurine",
   "desktop.draws_a_character_again_as_a_collectible": "Redessine un personnage en figurine 3D de collection, avec le même visage, les mêmes vêtements et la même pose.",
   "desktop.optional_where_it_stands": "Facultatif : où elle se trouve, par exemple : sur un chemin forestier en automne, lumière chaude",
-  "desktop.turbo_mode_often_keeps_the_usual_outfit": "Le mode turbo garde souvent la tenue habituelle. Désactivez-le pour habiller vous-même le personnage."
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "Le mode turbo garde souvent la tenue habituelle. Désactivez-le pour habiller vous-même le personnage.",
+  "desktop.no_image_model_yet_good_start": "Aucun modèle d'image pour l'instant. Chacun de ceux-ci convient bien pour débuter sur votre PC :"
 }

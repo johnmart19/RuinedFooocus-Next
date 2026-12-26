@@ -311,7 +311,6 @@ def get_bootstrap(request: Request, include_prompt_models: bool = True):
         "default_image_url": media_file_url(init_img) if init_img.is_file() else None,
         "defaults": defaults if not _is_guest(request) else {},
         "checkpoints": ckpt_choices,
-        "models_by_purpose": _models_by_purpose(ckpt_choices, meta_lookup),
         "selected_checkpoint": selected_ckpt or "",
         "loras": loras,
         "embeddings": embeddings,
@@ -855,30 +854,6 @@ def _gpu_memory():
         }
     except Exception:  # Report what was freed even when the device cannot be asked.
         return None
-
-
-def _models_by_purpose(choices, metadata):
-    """The installed model for a picture with text, a photo, anime, or a quick try."""
-    from ruinedfooocus.features.image_editing.edit_tasks import models_by_purpose
-
-    # Create already knows which checkpoints draw from a prompt. Building the
-    # Models page here also looked up previews and read every template's files.
-    try:
-        drawing = []
-        for choice in choices:
-            if (
-                not choice.get("installed")
-                or choice.get("kind") != "image"
-                or choice.get("edit_only")
-            ):
-                continue
-            name = choice["value"]
-            family = str(metadata(name).get("baseModel") or "unknown")
-            if "DETR" not in family.upper():
-                drawing.append((name, family))
-        return models_by_purpose(drawing[:64])
-    except Exception:  # Only a suggestion: the list of models stays.
-        return {}
 
 
 def _default_checkpoint(shared, defaults, checkpoints=None):

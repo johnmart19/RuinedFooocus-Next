@@ -2787,9 +2787,7 @@
   "desktop.square": "Kare",
   "desktop.wide_for_banners": "Geniş, afişler için",
   "desktop.tall_for_phones": "Uzun, telefonlar için",
-  "desktop.banner_poster": "Afiş, poster",
   "desktop.best_at_writing_the_words_you_ask_for": "İstediğiniz sözcükleri en iyi yazan model.",
-  "desktop.what_should_the_picture_be_one_click_picks_the_model": "Resim ne olsun? Tek tıklama modeli seçer.",
   "desktop.improve_my_prompt_first": "Önce istemimi geliştir",
   "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Çizmeden önce bir dil modeli sözlerinizi düşünür ve ayrıntı ekler. Birkaç dakikaya kadar uzun sürer.",
   "desktop.downloading_percent_you_can_use_it_when_it_is_done": "İndiriliyor: %{percent}. Bitince kullanabilirsiniz.",
@@ -3770,5 +3768,6 @@
   "desktop.turn_into_a_figurine": "Figüre dönüştür",
   "desktop.draws_a_character_again_as_a_collectible": "Bir karakteri aynı yüz, giysi ve duruşla koleksiyonluk 3B figür olarak yeniden çizer.",
   "desktop.optional_where_it_stands": "İsteğe bağlı: nerede durduğu, örneğin: sonbaharda bir orman yolunda, sıcak ışık",
-  "desktop.turbo_mode_often_keeps_the_usual_outfit": "Turbo modu genellikle her zamanki kıyafeti korur. Karakteri kendiniz giydirmek için kapatın."
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "Turbo modu genellikle her zamanki kıyafeti korur. Karakteri kendiniz giydirmek için kapatın.",
+  "desktop.no_image_model_yet_good_start": "Henüz görsel modeli yok. Bunların her biri bilgisayarınız için iyi bir başlangıçtır:"
 }

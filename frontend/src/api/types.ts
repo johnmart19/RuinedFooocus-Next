@@ -62,8 +62,6 @@ export interface BootstrapPayload {
   defaults: Record<string, unknown>;
   checkpoints: ChoiceOption[];
   selected_checkpoint: string;
-  /** The installed model for a picture with text, a photo, anime, or a quick try. */
-  models_by_purpose?: Partial<Record<"text" | "photo" | "anime" | "quick", string>>;
   loras: string[];
   embeddings: string[];
   upscalers: string[];

@@ -259,8 +259,7 @@ export function InspectorConditioningTab({
             />
             <p className="rf-hint">
               {t(keptAt(draft.img2imgStrength))}{" "}
-              {!isGuest &&
-                t("To change one thing exactly and keep the rest, use Edit & Inpaint.")}
+              {!isGuest && t("To change one thing exactly and keep the rest, use Edit & Inpaint.")}
             </p>
             <label className="block">
               <span className="rf-label mb-1.5 block">{t("Size of the result")}</span>
@@ -311,9 +310,7 @@ export function InspectorConditioningTab({
               />
             </div>
             <p className="rf-hint">
-              {t(
-                "The part of the drawing the guide counts for: 0 is the first step, 1 the last.",
-              )}
+              {t("The part of the drawing the guide counts for: 0 is the first step, 1 the last.")}
             </p>
           </>
         )}

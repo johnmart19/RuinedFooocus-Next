@@ -2787,9 +2787,7 @@
   "desktop.square": "Vierkant",
   "desktop.wide_for_banners": "Breed, voor banners",
   "desktop.tall_for_phones": "Hoog, voor telefoons",
-  "desktop.banner_poster": "Banner, poster",
   "desktop.best_at_writing_the_words_you_ask_for": "Schrijft de gevraagde woorden het best.",
-  "desktop.what_should_the_picture_be_one_click_picks_the_model": "Wat moet de afbeelding worden? Eén klik kiest het model.",
   "desktop.improve_my_prompt_first": "Eerst mijn prompt verbeteren",
   "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Een taalmodel denkt je woorden door en voegt details toe voordat er getekend wordt. Duurt tot enkele minuten langer.",
   "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Downloaden: {percent}%. Daarna kun je het gebruiken.",
@@ -3770,5 +3768,6 @@
   "desktop.turn_into_a_figurine": "In een figuurtje veranderen",
   "desktop.draws_a_character_again_as_a_collectible": "Tekent een personage opnieuw als 3D-verzamelfiguur, met hetzelfde gezicht, dezelfde kleding en houding.",
   "desktop.optional_where_it_stands": "Optioneel: waar het staat, bijvoorbeeld: op een bospad in de herfst, warm licht",
-  "desktop.turbo_mode_often_keeps_the_usual_outfit": "De turbomodus behoudt vaak de gewone outfit. Zet hem uit om het personage zelf aan te kleden."
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "De turbomodus behoudt vaak de gewone outfit. Zet hem uit om het personage zelf aan te kleden.",
+  "desktop.no_image_model_yet_good_start": "Nog geen afbeeldingsmodel. Elk van deze is een goed begin voor je pc:"
 }

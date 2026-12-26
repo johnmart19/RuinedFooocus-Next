@@ -30,21 +30,6 @@ def _make_args(**overrides):
 
 
 class ServerAuthAndHealthTests(unittest.TestCase):
-    def test_workspace_suggestions_only_use_installed_prompt_models(self):
-        from ruinedfooocus.server.routes.system import _models_by_purpose
-
-        image = {"kind": "image", "installed": True}
-        choices = [
-            dict(image, value="anime missing", installed=False),
-            dict(image, value="anime editor", edit_only=True),
-            dict(image, value="anime video", kind="video"),
-            dict(image, value="anime detector"),
-            dict(image, value="model"),
-        ]
-        families = {"anime detector": "DETR", "model": "Anima"}
-        found = _models_by_purpose(choices, lambda name: {"baseModel": families[name]})
-        self.assertEqual(found["anime"], "model")
-
     def test_local_browser_uses_no_password_when_accounts_are_off(self):
         app = create_server_app(_make_args())
         with TestClient(

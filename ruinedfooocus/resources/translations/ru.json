@@ -2787,9 +2787,7 @@
   "desktop.square": "Квадрат",
   "desktop.wide_for_banners": "Широкий, для баннеров",
   "desktop.tall_for_phones": "Высокий, для телефонов",
-  "desktop.banner_poster": "Баннер, постер",
   "desktop.best_at_writing_the_words_you_ask_for": "Лучше всех пишет нужные слова.",
-  "desktop.what_should_the_picture_be_one_click_picks_the_model": "Что нарисовать? Один щелчок выберет модель.",
   "desktop.improve_my_prompt_first": "Сначала улучшить мой промпт",
   "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Языковая модель обдумает ваши слова и добавит деталей перед рисованием. Дольше на срок до нескольких минут.",
   "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Загрузка: {percent}%. Можно пользоваться, когда закончится.",
@@ -3770,5 +3768,6 @@
   "desktop.turn_into_a_figurine": "Превратить в фигурку",
   "desktop.draws_a_character_again_as_a_collectible": "Перерисовывает персонажа как коллекционную 3D-фигурку с тем же лицом, одеждой и позой.",
   "desktop.optional_where_it_stands": "Необязательно: где она стоит, например: на лесной тропе осенью, тёплый свет",
-  "desktop.turbo_mode_often_keeps_the_usual_outfit": "В турборежиме часто остаётся обычный наряд. Отключите его, чтобы одеть персонажа по-своему."
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "В турборежиме часто остаётся обычный наряд. Отключите его, чтобы одеть персонажа по-своему.",
+  "desktop.no_image_model_yet_good_start": "Модели для изображений пока нет. Любая из этих хорошо подойдёт для начала на вашем ПК:"
 }

@@ -28,7 +28,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { familyLabel } from "@/lib/familyLabel";
 import { formatSize } from "@/lib/formatSize";
 import { LATENT_DENOISE, UPSCALER_DENOISE, hiresStart, withHiresUpscaler } from "@/lib/hiresStart";
-import { BANNER_SIZE, type Purpose, type Starters } from "@/lib/purposes";
+import { gigabytes, type Purpose, type startersFor, type Starters } from "@/lib/purposes";
 import {
   draftValueOf,
   getTemplateOptionValue,
@@ -51,8 +51,7 @@ export interface InspectorMainTabProps {
   lastSeed: number | null;
   isGuest: boolean;
   models: Array<{ value: string; label: string }>;
-  purposes: readonly (typeof import("@/lib/purposes").PURPOSES)[number][];
-  chosenPurpose: (typeof import("@/lib/purposes").PURPOSES)[number] | undefined;
+  purposes: ReturnType<typeof startersFor>;
   starters: Starters | null;
   offer: Purpose | null;
   setOffer: (next: Purpose | null) => void;
@@ -103,7 +102,6 @@ export function InspectorMainTab({
   isGuest,
   models,
   purposes,
-  chosenPurpose,
   starters,
   offer,
   setOffer,
@@ -165,47 +163,30 @@ export function InspectorMainTab({
             </button>
           )}
         </div>
-        {purposes.length > 1 && (
-          <div className="space-y-1">
-            <div className="grid grid-cols-4 gap-1.5">
-              {purposes.map((purpose) => {
-                const chosen = draft.checkpoint === bootstrap?.models_by_purpose?.[purpose.id];
-                return (
-                  <button
-                    key={purpose.id}
-                    type="button"
-                    aria-pressed={chosen}
-                    title={t(purpose.hint)}
-                    onClick={() => {
-                      if (!bootstrap?.models_by_purpose?.[purpose.id]) {
-                        setOffer(offer === purpose.id ? null : purpose.id);
-                        return;
-                      }
-                      setOffer(null);
-                      const wide = purpose.id === "text";
-                      onUpdateDraft(
-                        wide ? { ...BANNER_SIZE, followSize: false } : { followSize: true },
-                      );
-                      onSelectCheckpoint(bootstrap!.models_by_purpose![purpose.id]!);
-                    }}
-                    className={`min-h-10 cursor-pointer rounded-lg border px-1.5 py-1 text-[0.8125rem] leading-tight ${
-                      chosen
-                        ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)] font-medium"
-                        : "border-[var(--rf-border-strong)] bg-[var(--rf-bg-input)] hover:border-[var(--rf-edge)]"
-                    }`}
-                  >
-                    {t(purpose.label)}
-                    {!bootstrap?.models_by_purpose?.[purpose.id] && (
-                      <Download className="inline w-3 h-3 ml-1 opacity-70" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+        {starters && purposes.length > 0 && (
+          <div className="space-y-1.5">
             <p className="rf-hint">
-              {t(chosenPurpose?.hint ?? "What should the picture be? One click picks the model.")}
+              {t("No image model yet. Each of these is a good start for your PC:")}
             </p>
-            {offer && starters && !bootstrap?.models_by_purpose?.[offer] && (
+            {purposes.map((purpose) => (
+              <button
+                key={purpose.id}
+                type="button"
+                aria-expanded={offer === purpose.id}
+                onClick={() => setOffer(offer === purpose.id ? null : purpose.id)}
+                className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--rf-border-strong)] bg-[var(--rf-bg-input)] px-2.5 py-1 text-left text-[0.8125rem] hover:border-[var(--rf-edge)]"
+              >
+                <span className="min-w-0">
+                  <span className="block font-medium">{starters.items[purpose.id].name}</span>
+                  <span className="block text-xs text-[var(--rf-text-dim)]">{t(purpose.hint)}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--rf-text-muted)]">
+                  <Download className="h-3 w-3" />
+                  {gigabytes(starters.items[purpose.id].bytes)}
+                </span>
+              </button>
+            ))}
+            {offer && (
               <StarterOffer purpose={offer} starters={starters} onClose={() => setOffer(null)} />
             )}
           </div>

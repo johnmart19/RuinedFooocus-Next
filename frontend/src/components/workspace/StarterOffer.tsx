@@ -14,7 +14,8 @@ export function StarterOffer({
 }: {
   purpose: Purpose;
   starters: Starters;
-  onClose: () => void;
+  /** Without it the offer stays: nothing else can be done here. */
+  onClose?: () => void;
 }) {
   const { t } = useI18n();
   const downloads = useAppStore((s) => s.downloads);
@@ -44,9 +45,16 @@ export function StarterOffer({
     <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
       <div className="flex items-start justify-between gap-2">
         <div className="font-semibold">{starter.name}</div>
-        <button type="button" aria-label={t("Close")} onClick={onClose} className="cursor-pointer">
-          <X className="w-3.5 h-3.5" />
-        </button>
+        {onClose && (
+          <button
+            type="button"
+            aria-label={t("Close")}
+            onClick={onClose}
+            className="cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
       {running !== null ? (
         <p className="text-[var(--rf-text-muted)]">

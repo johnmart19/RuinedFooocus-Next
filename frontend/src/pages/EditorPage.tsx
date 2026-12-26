@@ -19,6 +19,8 @@ import {
   Undo2,
   Upload,
 } from "lucide-react";
+import { StarterOffer } from "@/components/workspace/StarterOffer";
+import type { Starters } from "@/lib/purposes";
 import { maskFromImage } from "@/lib/maskFromImage";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { cancelJob } from "@/lib/stopJob";
@@ -1186,6 +1188,27 @@ export const EditorPage: React.FC = () => {
     action === "outpaint" ||
     action === "generate-background";
   const noEditModel = Boolean(task?.model && capabilities && !suggested?.quick);
+  // What would be downloaded then, with its size and licence.
+  const [starters, setStarters] = useState<Starters | null>(null);
+  const installedModels = bootstrap?.checkpoints?.length ?? 0;
+  useEffect(() => {
+    if (!noEditModel) return;
+    let current = true;
+    apiFetch<Starters>("/api/v1/models/starters")
+      .then((found) => current && setStarters(found))
+      .catch(() => undefined); // The Models page stays offered.
+    // A download may have brought the model.
+    apiFetch<EditorCapabilities>("/api/v1/editor/capabilities")
+      .then((caps) => {
+        if (!current || !caps.edit_models?.quick) return;
+        setCapabilities(caps);
+        setTaskModelSet(false);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [noEditModel, installedModels]);
   const noModel = Boolean(bootstrap) && !hasImageModel(bootstrap!.checkpoints);
   /** Whether nothing installed can run this tool; false while that is not known yet. */
   const toolNeedsDownload = (tool: EditorAction): boolean => {
@@ -1201,6 +1224,15 @@ export const EditorPage: React.FC = () => {
     return Boolean(capabilities) && models !== undefined && models.length === 0;
   };
   const lacksModel = usesModel && noModel;
+  /** Changing a whole picture by words: a model that only draws cannot do it at all. */
+  const lacksEditor = noEditModel && action === "edit";
+  const usableModels = editorModels(bootstrap?.checkpoints, action !== "generate-background");
+  // The model kept from before may only draw, and is then no choice here.
+  const fitting = task?.model && suggested?.[task.model];
+  if (fitting && fitting !== checkpoint) {
+    const listed = usableModels.map((item) => item.value);
+    if (listed.includes(fitting) && !listed.includes(checkpoint)) setCheckpoint(fitting);
+  }
   const strengthHint = t("Lower keeps more of the picture, higher changes more.");
   const effectLow = (effect: string) =>
     capabilities?.shader_effects.find((e) => e.value === effect)?.min ?? -1;
@@ -1511,7 +1543,10 @@ export const EditorPage: React.FC = () => {
           <EditTasks
             task={task}
             // Not known yet counts as there: the buttons must not jump about.
-            needsDownload={(item) => toolNeedsDownload(item.action)}
+            needsDownload={(item) =>
+              toolNeedsDownload(item.action) ||
+              (item.action === "edit" && Boolean(capabilities) && !suggested?.quick)
+            }
             onPick={pickTask}
           />
         ) : (
@@ -1625,7 +1660,10 @@ export const EditorPage: React.FC = () => {
             {t("This needs an image model. FLUX.2 Klein is a good one for changing pictures.")}
           </p>
         )}
-        {usesModel && !lacksModel && (
+        {noEditModel && starters?.items.quick && (
+          <StarterOffer purpose="quick" starters={starters} />
+        )}
+        {usesModel && !lacksModel && !lacksEditor && (
           <div className="space-y-1.5">
             <span className="rf-label block">{t("Image model")}</span>
             {task && suggested?.quick && suggested.best && suggested.quick !== suggested.best && (
@@ -1648,17 +1686,17 @@ export const EditorPage: React.FC = () => {
               onChange={(val) => setCheckpoint(val)}
               searchable
               placeholder={t("No image models installed")}
-              options={editorModels(bootstrap?.checkpoints, action !== "generate-background")}
+              options={usableModels}
               className="w-full"
             />
-            {noEditModel && (
+            {noEditModel && !starters?.items.quick && (
               <p className="rf-hint">
                 {t(
                   "No model that edits by words is installed. FLUX.2 Klein is a good one: get it on the Models page.",
                 )}
               </p>
             )}
-            {noEditModel && (
+            {noEditModel && !starters?.items.quick && (
               <button
                 type="button"
                 onClick={() => useAppStore.getState().openModels("images", true)}
@@ -2151,7 +2189,7 @@ export const EditorPage: React.FC = () => {
             <p className="rf-hint">
               {t("Draw on the picture, then press Apply painting above it.")}
             </p>
-          ) : lacksModel ? (
+          ) : lacksEditor && starters?.items.quick ? null : lacksModel || lacksEditor ? (
             <button
               type="button"
               onClick={() => useAppStore.getState().openModels("images", true)}

@@ -2787,9 +2787,7 @@
   "desktop.square": "Cuadrado",
   "desktop.wide_for_banners": "Ancho, para banners",
   "desktop.tall_for_phones": "Alto, para móviles",
-  "desktop.banner_poster": "Banner, cartel",
   "desktop.best_at_writing_the_words_you_ask_for": "El mejor para escribir las palabras que pides.",
-  "desktop.what_should_the_picture_be_one_click_picks_the_model": "¿Qué debe ser la imagen? Un clic elige el modelo.",
   "desktop.improve_my_prompt_first": "Mejorar antes mi prompt",
   "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Un modelo de lenguaje analiza tus palabras y añade detalles antes de dibujar. Tarda hasta unos minutos más.",
   "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Descargando: {percent} %. Podrás usarlo al terminar.",
@@ -3770,5 +3768,6 @@
   "desktop.turn_into_a_figurine": "Convertir en figura",
   "desktop.draws_a_character_again_as_a_collectible": "Vuelve a dibujar un personaje como figura 3D de colección, con la misma cara, ropa y pose.",
   "desktop.optional_where_it_stands": "Opcional: dónde está, por ejemplo: en un sendero del bosque en otoño, luz cálida",
-  "desktop.turbo_mode_often_keeps_the_usual_outfit": "El modo turbo suele conservar el atuendo habitual. Desactívalo para vestir tú al personaje."
+  "desktop.turbo_mode_often_keeps_the_usual_outfit": "El modo turbo suele conservar el atuendo habitual. Desactívalo para vestir tú al personaje.",
+  "desktop.no_image_model_yet_good_start": "Aún no hay modelo de imagen. Cualquiera de estos es un buen comienzo para tu PC:"
 }

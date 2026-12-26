@@ -88,9 +88,9 @@ A figure that comes out leaning forward, as drawings seen a little from above do
 
 One large figure on a plain background works best: the larger the face, the better it comes out.
 
-**Which model?** In **Images → Generate**, under **Image model**, the buttons **Banner, poster**, **Photo**, **Anime** and **Quick** pick a fitting
-installed model. Without one, the button shows what it would download, how large that is, the free space and the
-licence; nothing is downloaded before you click **Download**. The list below the buttons has every model.
+**Which model?** **Images → Generate → Image model** lists every installed one, and **More models** all that can be
+downloaded. Without any image model, RF offers a few to start with that your graphics card holds, smallest first, each with
+its size, the free space and the licence; nothing is downloaded before you click **Download**.
 
 **See what RF is doing:** the progress box at the bottom of the sidebar opens the **Queue**: every running and waiting job with its model, step, live preview and Stop, also jobs from the Editor, Chat or another program.
 
