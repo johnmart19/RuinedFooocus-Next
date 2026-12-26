@@ -42,6 +42,7 @@ SCHEDULERS = {
     "simple": "simple",
     "normal": "normal",
     "beta": "beta",
+    "beta57": "beta57",
     "ddim": "ddim_uniform",
     "linear quadratic": "linear_quadratic",
     "kl optimal": "kl_optimal",

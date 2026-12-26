@@ -201,9 +201,9 @@ def _sampling_choices(shared):
         return list(samplers), list(schedulers)
     except Exception:
         try:
-            from comfy.samplers import KSampler
+            from ruinedfooocus.backends.comfy.schedules import ksampler
 
-            return list(KSampler.SAMPLERS), list(KSampler.SCHEDULERS)
+            return list(ksampler().SAMPLERS), list(ksampler().SCHEDULERS)
         except Exception:
             return (
                 ["euler", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "uni_pc"],

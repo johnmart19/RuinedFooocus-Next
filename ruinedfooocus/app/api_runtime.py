@@ -406,7 +406,7 @@ def resolve_image_loras(requested, *, models=None):
 
 def capabilities():
     import ruinedfooocus.app.state as shared
-    from comfy.samplers import KSampler
+    from ruinedfooocus.backends.comfy.schedules import ksampler
     from ruinedfooocus.features.prompting.prompt_weights import user_lora
     from ruinedfooocus.features.prompting.sdxl_styles import load_styles
     from ruinedfooocus.features.image_editing.image_guidance import (
@@ -419,8 +419,8 @@ def capabilities():
     )
 
     return {
-        "samplers": list(KSampler.SAMPLERS),
-        "schedulers": list(KSampler.SCHEDULERS),
+        "samplers": list(ksampler().SAMPLERS),
+        "schedulers": list(ksampler().SCHEDULERS),
         "loras": [model_id(name) for name in shared.models.get_names("loras") if user_lora(name)],
         "styles": list(load_styles()),
         "image_guidance_fields": FIELD_SCHEMA,
@@ -2031,11 +2031,11 @@ def _image_operation(payload, selected, *, owner=None, runtime=None, prepared_pr
     values = normalize_policy(values, explicit_clip_skip=explicit_clip)
     if "model_recipe_sha256" in payload:
         values["model_recipe_sha256"] = payload["model_recipe_sha256"]
-    from comfy.samplers import KSampler
+    from ruinedfooocus.backends.comfy.schedules import ksampler
 
     if (
-        values["sampler_name"] not in KSampler.SAMPLERS
-        or values["scheduler"] not in KSampler.SCHEDULERS
+        values["sampler_name"] not in ksampler().SAMPLERS
+        or values["scheduler"] not in ksampler().SCHEDULERS
     ):
         raise ValueError("Unknown sampler or scheduler.")
     from ruinedfooocus.features.image_editing.image_guidance import FIELD_SCHEMA, resolve_guidance

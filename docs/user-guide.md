@@ -867,7 +867,8 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
 
 - **Sampling** lets you edit Steps, CFG, Sampler, Scheduler and Clip skip directly.
   Editing a value switches to **Own settings**. Use the reset button beside a
-  changed value to restore its model default.
+  changed value to restore its model default. The scheduler **beta57** spends more
+  steps on fine texture, for a painterly or realistic look.
 - **From image → Reference adapter** adds a separate reference image: Redux for Flux or PhotoMaker for SDXL. Choose
   what it should do (**Keep a person's face** or **Follow a picture's look**); files you do not have are offered as downloads. Redux also needs a vision encoder. PhotoMaker needs
   the word `photomaker` in the prompt, such as `portrait of person photomaker`. The reference does not turn on image to

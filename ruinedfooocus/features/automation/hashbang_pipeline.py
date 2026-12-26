@@ -5,7 +5,7 @@ import ruinedfooocus.app.state as shared
 import json
 
 
-from comfy.samplers import KSampler
+from ruinedfooocus.backends.comfy.schedules import ksampler
 
 
 class pipeline:
@@ -126,13 +126,13 @@ class pipeline:
                                 return []
                         elif k in ["sampler_name", "scheduler", "name"]:  # Handle strings
                             v = kv[1].strip()
-                            if k == "sampler_name" and v not in KSampler.SAMPLERS:
+                            if k == "sampler_name" and v not in ksampler().SAMPLERS:
                                 print(f"ERROR: Unknown sampler: {v}")
-                                print(f"Known Samplers: {KSampler.SAMPLERS}")
+                                print(f"Known Samplers: {ksampler().SAMPLERS}")
                                 return []
-                            if k == "scheduler" and v not in KSampler.SCHEDULERS:
+                            if k == "scheduler" and v not in ksampler().SCHEDULERS:
                                 print(f"ERROR: Unknown scheduler: {v}")
-                                print(f"Known Schedulers: {KSampler.SCHEDULERS}")
+                                print(f"Known Schedulers: {ksampler().SCHEDULERS}")
                                 return []
                         else:
                             print(f"ERROR: Unknown key: {k}")

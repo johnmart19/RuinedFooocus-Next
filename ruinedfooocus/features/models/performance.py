@@ -8,9 +8,9 @@ MODEL_DEFAULT_SELECTIONS = ("Model Defaults", "Model settings", "Model defaults"
 
 @remembered("samplers")
 def _sampling_names():
-    from comfy.samplers import KSampler
+    from ruinedfooocus.backends.comfy.schedules import ksampler
 
-    return [list(KSampler.SAMPLERS), list(KSampler.SCHEDULERS)]
+    return [list(ksampler().SAMPLERS), list(ksampler().SCHEDULERS)]
 
 
 class PerformanceSettings:
@@ -84,8 +84,12 @@ class PerformanceSettings:
 
     @staticmethod
     def sampling_choices(*, required=False):
-        """ComfyUI's own sampler and scheduler names."""
-        current = getattr(sys.modules.get("comfy.samplers"), "KSampler", None)
+        """ComfyUI's sampler and scheduler names, with the schedulers RF adds."""
+        from ruinedfooocus.backends.comfy.schedules import ksampler
+
+        # Importing ComfyUI only for its names is slow: the remembered ones do until then.
+        loaded = getattr(sys.modules.get("comfy.samplers"), "KSampler", None)
+        current = ksampler() if loaded is not None else None
         samplers, schedulers = _sampling_names()  # Kept for the next start.
         if current is not None:
             samplers, schedulers = current.SAMPLERS, current.SCHEDULERS
