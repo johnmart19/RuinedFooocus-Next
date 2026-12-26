@@ -242,8 +242,12 @@ class NameTests(unittest.TestCase):
 
     def test_trigger_words_lose_stray_spaces_and_commas(self):
         self.assertEqual(
-            clean_trigger_words([" hanfu,  long sleeves", "D-ART, ", "", "D-ART"]),
-            ["hanfu, long sleeves", "D-ART"],
+            clean_trigger_words([" hanfu,  long sleeves", "X-ART, ", "", "X-ART"]),
+            ["hanfu, long sleeves", "X-ART"],
+        )
+        self.assertEqual(
+            clean_trigger_words(["red hair", "\u0279\u1d09\u0250\u0265 p\u01dd\u0279"]),
+            ["red hair"],
         )
         self.assertEqual(clean_trigger_words(None), [])
 

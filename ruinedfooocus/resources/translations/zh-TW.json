@@ -3763,5 +3763,8 @@
   "create.saved_size_largest": "將以 {width} × {height} 儲存：這是 RF 可儲存的最大尺寸（64 MP），比例不變。",
   "create.saved_size": "將以 {width} × {height} 儲存（{megapixels} MP）",
   "media.animation": "動畫",
-  "media.standing_still": "靜止"
+  "media.standing_still": "靜止",
+  "desktop.common_in_its_training_pictures": "訓練圖片中的常見標籤",
+  "desktop.its_maker_names_no_trigger_words": "作者沒有提供觸發詞。設定強度，然後照常撰寫提示詞。",
+  "desktop.rf_found_no_page_for_this_lora": "RF 找不到此檔案的頁面，無法判斷它是否有觸發詞。請查看您的下載來源。加速和編輯類 LoRA 不需要觸發詞；如果是角色，請嘗試其名字。"
 }

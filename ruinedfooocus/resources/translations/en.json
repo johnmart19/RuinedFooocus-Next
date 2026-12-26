@@ -3763,5 +3763,8 @@
   "create.saved_size_largest": "Saved at {width} × {height}: the largest size RF saves (64 MP), in the same proportions.",
   "create.saved_size": "Saved at {width} × {height} ({megapixels} MP)",
   "media.animation": "Animation",
-  "media.standing_still": "Standing still"
+  "media.standing_still": "Standing still",
+  "desktop.common_in_its_training_pictures": "Common in its training pictures",
+  "desktop.its_maker_names_no_trigger_words": "Its maker names no trigger words. Set the strength and write your prompt as usual.",
+  "desktop.rf_found_no_page_for_this_lora": "RF found no page for this file and cannot tell whether it has trigger words. Look where you downloaded it. Speed and editing LoRAs need none; for a character, try its name."
 }

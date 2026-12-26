@@ -3763,5 +3763,8 @@
   "create.saved_size_largest": "Enregistrée en {width} × {height} : la plus grande taille que RF enregistre (64 MP), aux mêmes proportions.",
   "create.saved_size": "Enregistrée en {width} × {height} ({megapixels} MP)",
   "media.animation": "Animation",
-  "media.standing_still": "Immobile"
+  "media.standing_still": "Immobile",
+  "desktop.common_in_its_training_pictures": "Fréquent dans ses images d'entraînement",
+  "desktop.its_maker_names_no_trigger_words": "Son auteur n'indique aucun mot déclencheur. Réglez la force et écrivez votre prompt comme d'habitude.",
+  "desktop.rf_found_no_page_for_this_lora": "RF n'a trouvé aucune page pour ce fichier et ne sait pas s'il a des mots déclencheurs. Regardez là où vous l'avez téléchargé. Les LoRA de vitesse et de retouche n'en ont pas besoin ; pour un personnage, essayez son nom."
 }

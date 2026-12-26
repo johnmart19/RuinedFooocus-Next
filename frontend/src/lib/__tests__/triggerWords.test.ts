@@ -6,8 +6,8 @@ test("trigger words go in front, and only the ones the prompt lacks", () => {
   assert.equal(addTriggerWords("", "hanfu"), "hanfu");
   assert.equal(addTriggerWords("1girl, solo", "hanfu"), "hanfu, 1girl, solo");
   assert.equal(
-    addTriggerWords("f3mm3s0ul3, 1girl, solo", "f3mm3s0ul3, solo, horns"),
-    "horns, f3mm3s0ul3, 1girl, solo",
+    addTriggerWords("x4mpl3, 1girl, solo", "x4mpl3, solo, horns"),
+    "horns, x4mpl3, 1girl, solo",
   );
   assert.equal(
     addTriggerWords("a girl in Hanfu on a bridge", "hanfu"),
@@ -32,8 +32,8 @@ test("removing takes out the tags and leaves the rest of the prompt", () => {
 });
 
 test("a name with brackets is escaped, found and removed again", () => {
-  const prompt = addTriggerWords("1girl", "alf (silver palace), maid");
-  assert.equal(prompt, "alf \\(silver palace\\), maid, 1girl");
-  assert.equal(hasTriggerWords(prompt, "alf (silver palace)"), true);
-  assert.equal(removeTriggerWords(prompt, "alf (silver palace), maid"), "1girl");
+  const prompt = addTriggerWords("1girl", "lena (blue harbour), maid");
+  assert.equal(prompt, "lena \\(blue harbour\\), maid, 1girl");
+  assert.equal(hasTriggerWords(prompt, "lena (blue harbour)"), true);
+  assert.equal(removeTriggerWords(prompt, "lena (blue harbour), maid"), "1girl");
 });

@@ -1040,7 +1040,7 @@ def validate_public_download_url(url: str) -> None:
     except OSError:
         return  # The download says so itself, and tries again.
     for entry in entries:
-        address = entry[4][0].split("%", 1)[0]
+        address = str(entry[4][0]).split("%", 1)[0]
         if not _is_public_ip(address) and not _stand_in_address(address):
             raise ValueError("Downloads from local or private addresses are not allowed.")
 

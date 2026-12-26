@@ -3763,5 +3763,8 @@
   "create.saved_size_largest": "{width} × {height} で保存します。RF が保存できる最大サイズ（64 MP）で、縦横比は同じです。",
   "create.saved_size": "{width} × {height} で保存します（{megapixels} MP）",
   "media.animation": "アニメーション",
-  "media.standing_still": "静止"
+  "media.standing_still": "静止",
+  "desktop.common_in_its_training_pictures": "学習画像によくあるタグ",
+  "desktop.its_maker_names_no_trigger_words": "作者はトリガーワードを示していません。強度を設定し、いつもどおりプロンプトを書いてください。",
+  "desktop.rf_found_no_page_for_this_lora": "このファイルのページが見つからないため、トリガーワードがあるかどうか分かりません。ダウンロード元を確認してください。高速化用や編集用のLoRAには不要です。キャラクターなら名前を試してください。"
 }

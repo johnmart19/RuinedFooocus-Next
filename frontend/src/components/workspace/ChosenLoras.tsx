@@ -32,6 +32,10 @@ interface LoraNotes {
   presets: LoraPhrase[];
   extras: LoraPhrase[];
   strength: number | null;
+  /** Tags of its training pictures, when the maker names no words. */
+  trained?: string[];
+  /** No words and no page: they may exist all the same. */
+  unknown?: boolean;
   text: string;
 }
 
@@ -216,6 +220,9 @@ export const ChosenLoras: React.FC<{
             ? [{ label: t("Character looks"), words: own.looks.join(", ") }]
             : []),
           ...(own?.extras || []),
+          ...(own?.trained?.length
+            ? [{ label: t("Common in its training pictures"), words: own.trained.join(", ") }]
+            : []),
         ].filter(
           (phrase, index, all) =>
             all.findIndex((other) => other.words === phrase.words) === index &&
@@ -325,6 +332,17 @@ export const ChosenLoras: React.FC<{
             )}
             {words.length > 0 && (
               <Phrases title={t("Trigger words")} phrases={words} text={text} onText={onText} />
+            )}
+            {own && !presets.length && !words.length && (
+              <p className="rf-hint">
+                {own.unknown
+                  ? t(
+                      "RF found no page for this file and cannot tell whether it has trigger words. Look where you downloaded it. Speed and editing LoRAs need none; for a character, try its name.",
+                    )
+                  : t(
+                      "Its maker names no trigger words. Set the strength and write your prompt as usual.",
+                    )}
+              </p>
             )}
             {(presets.length > 0 || words.length > 0) && (
               <p className="rf-hint">

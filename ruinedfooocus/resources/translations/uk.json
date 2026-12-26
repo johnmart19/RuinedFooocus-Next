@@ -3763,5 +3763,8 @@
   "create.saved_size_largest": "Зберігається у {width} × {height}: це найбільший розмір, який зберігає RF (64 Мп), з тими самими пропорціями.",
   "create.saved_size": "Зберігається у {width} × {height} ({megapixels} Мп)",
   "media.animation": "Анімація",
-  "media.standing_still": "Без руху"
+  "media.standing_still": "Без руху",
+  "desktop.common_in_its_training_pictures": "Часто трапляється в навчальних зображеннях",
+  "desktop.its_maker_names_no_trigger_words": "Автор не вказав слів-тригерів. Задайте силу й напишіть промпт як зазвичай.",
+  "desktop.rf_found_no_page_for_this_lora": "RF не знайшов сторінки цього файлу й не знає, чи має він слова-тригери. Подивіться там, де ви його завантажили. LoRA для прискорення та редагування їх не потребують; для персонажа спробуйте його ім'я."
 }

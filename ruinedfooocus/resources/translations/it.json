@@ -3763,5 +3763,8 @@
   "create.saved_size_largest": "Salvata a {width} × {height}: la dimensione massima che RF salva (64 MP), con le stesse proporzioni.",
   "create.saved_size": "Salvata a {width} × {height} ({megapixels} MP)",
   "media.animation": "Animazione",
-  "media.standing_still": "Fermo"
+  "media.standing_still": "Fermo",
+  "desktop.common_in_its_training_pictures": "Frequente nelle sue immagini di addestramento",
+  "desktop.its_maker_names_no_trigger_words": "L'autore non indica parole di attivazione. Imposta l'intensità e scrivi il prompt come al solito.",
+  "desktop.rf_found_no_page_for_this_lora": "RF non ha trovato una pagina per questo file e non sa se abbia parole di attivazione. Guarda dove lo hai scaricato. Le LoRA di velocità e di modifica non ne hanno bisogno; per un personaggio, prova con il suo nome."
 }

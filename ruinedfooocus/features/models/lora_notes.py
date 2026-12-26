@@ -63,7 +63,7 @@ def _tags(text):
     text = re.sub(r"<[^<>]*>", "", str(text)).replace("\\(", "(").replace("\\)", ")")
     for tag in re.split(r"[,\n]", text):
         tag = tag.strip()
-        # "(red hair:1.2)" and halves of a weighted group; "alf (silver palace)" stays.
+        # "(red hair:1.2)" and halves of a weighted group; "lena (blue harbour)" stays.
         if tag.startswith(("(", "[")) or tag.count("(") < tag.count(")"):
             tag = re.sub(r"^[(\[]+", "", re.sub(r"(:\s*[\d.]+)?[)\]]+$", "", tag))
         if tag := " ".join(tag.split()).strip(" .").lower():
@@ -163,7 +163,7 @@ def automatic_words(prompt, groups, shared=(), outfit="", own_clothes=False):
     """What to put in front of a prompt so the LoRA's character looks right.
 
     ``groups`` are its trigger word lists as Civitai shows them, in one of two styles:
-    every list is a complete look with its own trigger ("ar1rz, brown hair, white beret"),
+    every list is a complete look with its own trigger ("ex1mp, brown hair, white beret"),
     or the first is the character and the others are outfits. The outfit whose trigger the
     prompt has is used, else the first one, unless the prompt dresses the character itself.
     ``shared`` are the looks() of the maker's pictures, for lists that name no looks.
@@ -328,7 +328,7 @@ def presets(groups, blocks, text=""):
 
 
 def _look_name(tags, heading, text):
-    """ "death watch nurse" of "momiji (death watch nurse)", else what the page says the
+    """ "night shift nurse" of "mirela (night shift nurse)", else what the page says the
     list is for, else its heading, else its trigger."""
     lead = tags[0].split("(")[0].strip()
     for tag in reversed(tags):
@@ -433,7 +433,43 @@ def _page(models, name, metadata, fetch=True):
     return page
 
 
+# In most pictures of every character: these say nothing about one LoRA.
+COMMON = set(
+    "1girl,1boy,solo,looking at viewer,simple background,white background,smile,blush,"
+    "open mouth,closed mouth,upper body,full body,cowboy shot,portrait,close-up,standing,"
+    "sitting,anime coloring,anime screenshot,fake screenshot,parody,highres,absurdres,"
+    "masterpiece,best quality,safe,sensitive,breasts,small breasts,medium breasts,"
+    "large breasts,cleavage,navel,thighs".split(",")
+)
+
+
+def trained_tags(path):
+    """The tags most of a LoRA's training pictures share, from its own file: for one whose
+    maker names no words."""
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    try:
+        header = cached_safetensors_header(path).get("__metadata__") or {}
+        folders = json.loads(header.get("ss_tag_frequency") or "{}").values()
+        counts = Counter()
+        for folder in folders:
+            for tag, count in folder.items():
+                counts[" ".join(tag.split()).lower()] += int(count)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return []
+    if not counts:
+        return []
+    most = max(counts.values())
+    return [
+        tag
+        for tag, count in counts.most_common(60)
+        if count >= 0.4 * most and tag not in COMMON and 0 < len(tag) <= 40
+    ][:8]
+
+
 def notes(models, name, fetch=True):
+    from ruinedfooocus.features.models.selection import clean_trigger_words
+
     path = models.get_file("loras", name)
     metadata = (models.get_models_by_path("loras", path, fetch=False) if path else None) or {}
     page = _page(models, name, metadata, fetch)
@@ -449,12 +485,18 @@ def notes(models, name, fetch=True):
         if not any(name in block["section"].lower() for name in others)
         or version.lower() in block["section"].lower()
     ]
-    groups = metadata.get("trainedWords") or ()
+    groups = clean_trigger_words(metadata.get("trainedWords"))
     seen = looks(metadata) or described_looks(f"{own}\n{about}")
     found = presets(groups, blocks, f"{own}\n{about}")
+    more = extras(blocks, found)
+    named = bool(groups or seen or found or more)
     return {
         "name": name,
         "looks": seen,
+        # Without words from the maker: what the file tells, and whether
+        # there is a page that could name any.
+        "trained": [] if named or path is None else trained_tags(path),
+        "unknown": not named and not metadata.get("modelId"),
         # What tells two LoRAs of one character: its body, not its clothes.
         "identity": [
             tag
@@ -462,7 +504,7 @@ def notes(models, name, fetch=True):
             if _noun(tag) in BODY
         ],
         "presets": found,
-        "extras": extras(blocks, found),
+        "extras": more,
         "strength": strength(about) or strength(own),
         "text": "\n".join(part for part in (text, about) if part),
     }

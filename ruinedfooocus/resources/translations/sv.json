@@ -3763,5 +3763,8 @@
   "create.saved_size_largest": "Sparas i {width} × {height}: den största storlek som RF sparar (64 MP), med samma proportioner.",
   "create.saved_size": "Sparas i {width} × {height} ({megapixels} MP)",
   "media.animation": "Animering",
-  "media.standing_still": "Stillastående"
+  "media.standing_still": "Stillastående",
+  "desktop.common_in_its_training_pictures": "Vanligt i träningsbilderna",
+  "desktop.its_maker_names_no_trigger_words": "Skaparen anger inga triggerord. Ställ in styrkan och skriv din prompt som vanligt.",
+  "desktop.rf_found_no_page_for_this_lora": "RF hittade ingen sida för filen och vet inte om den har triggerord. Titta där du laddade ner den. LoRA för snabbhet och redigering behöver inga; prova namnet om det är en figur."
 }

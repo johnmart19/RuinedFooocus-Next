@@ -165,6 +165,8 @@ def primary_checkpoint_selection(selected, metadata=None, *, names=(), require_i
 
 def clean_trigger_words(words):
     """A LoRA's trigger words as Civitai lists them, without the stray spaces and
-    commas authors leave around them (" hanfu, long sleeves", "D-ART Style, ")."""
-    cleaned = (" ".join(str(word).split()).strip(" ,") for word in words or ())
+    commas authors leave around them (" hanfu, long sleeves", "X-ART Style, ")."""
+    cleaned = [" ".join(str(word).split()).strip(" ,") for word in words or ()]
+    # A joke of some makers: the same words again in upside-down letters.
+    cleaned = [word for word in cleaned if not re.search(r"[\u0250-\u02af]", word)]
     return list(dict.fromkeys(word for word in cleaned if word))

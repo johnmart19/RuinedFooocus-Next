@@ -51,12 +51,12 @@ class LookTests(unittest.TestCase):
 
 class AutomaticWordTests(unittest.TestCase):
     COMPLETE = [
-        "ar1rz, brown hair, white beret, yellow jacket, brown glove, navel",
-        "ar2rz, brown hair, side braid, white beret, key necklace, white shirt",
+        "ex1mp, brown hair, white beret, yellow jacket, brown glove, navel",
+        "ex2mp, brown hair, side braid, white beret, key necklace, white shirt",
     ]
     SEPARATE = [
-        "alf (silver palace), pink hair, ahoge, blue eyes, mature female, small breasts",
-        "alf (default), maid, white apron, black skirt, black sleeves",
+        "lena (blue harbour), pink hair, ahoge, blue eyes, mature female, small breasts",
+        "lena (default), maid, white apron, black skirt, black sleeves",
         "alf (detective), black cape, white shirt, black shorts, panties peek",
     ]
 
@@ -64,40 +64,40 @@ class AutomaticWordTests(unittest.TestCase):
         return lora_notes.automatic_words(prompt, groups, shared)
 
     def test_the_first_look_unless_another_one_is_named(self):
-        self.assertEqual(self.add("1girl, forest", self.COMPLETE)[0], "ar1rz")
-        second = self.add("ar2rz, 1girl", self.COMPLETE)
+        self.assertEqual(self.add("1girl, forest", self.COMPLETE)[0], "ex1mp")
+        second = self.add("ex2mp, 1girl", self.COMPLETE)
         self.assertIn("key necklace", second)
-        self.assertNotIn("ar1rz", second)
+        self.assertNotIn("ex1mp", second)
         self.assertNotIn("yellow jacket", second)
 
     def test_a_bare_trigger_gets_the_makers_outfit(self):
-        outfit = "navia, black hat, strapless dress, black gloves, thigh boots"
-        words = lora_notes.automatic_words("1girl, harbour", ["navia"], (), outfit)
+        outfit = "odetta, black hat, strapless dress, black gloves, thigh boots"
+        words = lora_notes.automatic_words("1girl, harbour", ["odetta"], (), outfit)
         self.assertEqual(
-            words, ["navia", "black hat", "strapless dress", "black gloves", "thigh boots"]
+            words, ["odetta", "black hat", "strapless dress", "black gloves", "thigh boots"]
         )
-        for prompt in ("1girl in a red bikini", "navia, black hat, black gloves, harbour"):
-            words = lora_notes.automatic_words(prompt, ["navia"], (), outfit)
+        for prompt in ("1girl in a red bikini", "odetta, black hat, black gloves, harbour"):
+            words = lora_notes.automatic_words(prompt, ["odetta"], (), outfit)
             self.assertNotIn("strapless dress", words)
 
     def test_other_clothes_replace_the_usual_outfit(self):
-        outfit = "navia, black hat, strapless dress, black gloves, thigh boots"
-        look = ["navia, blonde hair, blue eyes, black hat, strapless dress, black gloves"]
+        outfit = "odetta, black hat, strapless dress, black gloves, thigh boots"
+        look = ["odetta, blonde hair, blue eyes, black hat, strapless dress, black gloves"]
         for prompt in ("1girl in a hoodie", "1girl, white underwear, bed", "1girl wearing a cape"):
-            for groups in (["navia"], look):
+            for groups in (["odetta"], look):
                 words = lora_notes.automatic_words(prompt, groups, (), outfit)
-                self.assertEqual(words[0], "navia")
+                self.assertEqual(words[0], "odetta")
                 self.assertFalse({"black hat", "strapless dress", "black gloves"} & set(words))
         words = lora_notes.automatic_words("1girl, beach", look, (), outfit, own_clothes=True)
-        self.assertEqual(words, ["navia", "blonde hair", "blue eyes"])
+        self.assertEqual(words, ["odetta", "blonde hair", "blue eyes"])
 
     def test_hair_pieces_stay_when_the_clothes_change(self):
         look = (
-            "ar1rz, brown hair, black hairband, gold hairclip, hair ribbon, white beret, red shorts"
+            "ex1mp, brown hair, black hairband, gold hairclip, hair ribbon, white beret, red shorts"
         )
         words = lora_notes.automatic_words("1girl in a raincoat", [look])
         self.assertEqual(
-            words, ["ar1rz", "brown hair", "black hairband", "gold hairclip", "hair ribbon"]
+            words, ["ex1mp", "brown hair", "black hairband", "gold hairclip", "hair ribbon"]
         )
         self.assertEqual(
             lora_notes.replaced_clothes("1girl in a raincoat", [look]),
@@ -106,7 +106,7 @@ class AutomaticWordTests(unittest.TestCase):
 
     def test_looks_described_in_a_sentence(self):
         text = (
-            "The trigger perlicaendfield carries her \u2014 the long pale blonde hair with blunt "
+            "The trigger lenaharbour carries her \u2014 the long pale blonde hair with blunt "
             "bangs, the feathered bird ears and the blue eyes \u2014 and the kit line puts on her "
             "look: the white dress. Replace the kit line and hair, ears and eyes stay."
         )
@@ -114,8 +114,8 @@ class AutomaticWordTests(unittest.TestCase):
         self.assertEqual(
             looks, ["long pale blonde hair", "blunt bangs", "feathered bird ears", "blue eyes"]
         )
-        words = lora_notes.automatic_words("1girl in jeans", ["perlicaendfield"], looks)
-        self.assertEqual(words, ["perlicaendfield", *looks])
+        words = lora_notes.automatic_words("1girl in jeans", ["lenaharbour"], looks)
+        self.assertEqual(words, ["lenaharbour", *looks])
         self.assertEqual(lora_notes.described_looks("A nice style with blue eyes."), [])
 
     def test_the_repeated_strength_wins(self):
@@ -124,27 +124,27 @@ class AutomaticWordTests(unittest.TestCase):
         self.assertIsNone(lora_notes.strength("weight 1.0, or strength 0.6"))
 
     def test_replaced_clothes_go_into_the_negative_prompt(self):
-        outfit = "navia, blue eyes, black hat, strapless dress, black gloves"
+        outfit = "odetta, blue eyes, black hat, strapless dress, black gloves"
         for prompt, own in (("swimsuit, beach", False), ("beach", True)):
-            words = lora_notes.replaced_clothes(prompt, ["navia"], outfit, own)
+            words = lora_notes.replaced_clothes(prompt, ["odetta"], outfit, own)
             self.assertEqual(words, ["black hat", "strapless dress", "black gloves"])
-        words = lora_notes.replaced_clothes("red dress, gloves", ["navia"], outfit)
+        words = lora_notes.replaced_clothes("red dress, gloves", ["odetta"], outfit)
         self.assertEqual(words, ["black hat"])
-        self.assertEqual(lora_notes.replaced_clothes("harbour", ["navia"], outfit), [])
+        self.assertEqual(lora_notes.replaced_clothes("harbour", ["odetta"], outfit), [])
 
     def test_character_and_outfits_in_separate_lists(self):
         words = self.add("1girl, cafe", self.SEPARATE)
-        self.assertEqual(words[:2], ["alf \\(silver palace\\)", "pink hair"])
+        self.assertEqual(words[:2], ["lena \\(blue harbour\\)", "pink hair"])
         self.assertIn("white apron", words)
         self.assertNotIn("small breasts", words)
         chosen = self.add("alf \\(detective\\), 1girl", self.SEPARATE)
-        self.assertIn("alf \\(silver palace\\)", chosen)
+        self.assertIn("lena \\(blue harbour\\)", chosen)
         self.assertIn("black cape", chosen)
         self.assertNotIn("white apron", chosen)
         self.assertNotIn("panties peek", chosen)
 
     def test_clothes_in_the_prompt_leave_only_the_character(self):
-        self.assertEqual(self.add("1girl, red dress", self.COMPLETE), ["ar1rz", "brown hair"])
+        self.assertEqual(self.add("1girl, red dress", self.COMPLETE), ["ex1mp", "brown hair"])
         words = self.add("1girl in a black swimsuit", self.SEPARATE)
         self.assertEqual(words[-1], "mature female")
         self.assertNotIn("maid", words)
@@ -162,20 +162,20 @@ class AutomaticWordTests(unittest.TestCase):
 
 
 class PresetTests(unittest.TestCase):
-    BASE = "momiji, 1girl, white hair, wolf ears, wolf tail"
-    HTML = f"""<h2>Momiji :</h2><pre><code>{BASE},</code></pre>
+    BASE = "mirela, 1girl, white hair, wolf ears, wolf tail"
+    HTML = f"""<h2>Mirela :</h2><pre><code>{BASE},</code></pre>
 <pre><code>red hat, white shirt, black skirt, geta,</code></pre>
 <h3>Optional :</h3><pre><code>holding shield, holding sword,</code></pre>
 <h3>Alternative :</h3>
-<pre><code>{BASE}, momiji \\(death watch nurse\\), nurse cap, orange dress, white apron</code></pre>
-<pre><code>{BASE}, momiji \\(sheriff\\), white shirt, black pants, black boots</code></pre>
+<pre><code>{BASE}, mirela \\(night shift nurse\\), nurse cap, orange dress, white apron</code></pre>
+<pre><code>{BASE}, mirela \\(sheriff\\), white shirt, black pants, black boots</code></pre>
 <pre><code>steps: 10 / cfg: 1.5</code></pre>"""
 
     def test_the_lists_of_a_page_become_named_looks(self):
         blocks = lora_notes.tag_blocks(self.HTML)
         found = lora_notes.presets([], blocks)
         self.assertEqual(
-            [item["label"] for item in found], ["Momiji", "death watch nurse", "sheriff"]
+            [item["label"] for item in found], ["Mirela", "night shift nurse", "sheriff"]
         )
         self.assertIn("wolf ears", found[0]["words"])
         self.assertIn("red hat", found[0]["words"])
@@ -196,8 +196,8 @@ class PresetTests(unittest.TestCase):
             [item["label"] for item in lora_notes.presets(groups, [], text)],
             ["Okita (1st Ascension)", "winter look"],
         )
-        separate = ["f3m, pink hair, horns", "grey shirt, black jacket, white gloves"]
-        self.assertTrue(lora_notes.presets(separate, [])[0]["words"].startswith("f3m, pink hair"))
+        separate = ["x4m, pink hair, horns", "grey shirt, black jacket, white gloves"]
+        self.assertTrue(lora_notes.presets(separate, [])[0]["words"].startswith("x4m, pink hair"))
 
     def test_an_edited_preset_stays_as_edited(self):
         group = "1ab, white hair, red eyes, red scarf, black dress, black gloves"
@@ -251,6 +251,28 @@ class PageTests(unittest.TestCase):
                     self.assertEqual(lora_notes.notes(models, "x")["strength"], 1.0)
                 read.assert_called_once()
             self.assertEqual(json.loads((Path(folder) / "x.page.json").read_text("utf-8"))["id"], 7)
+
+    def test_a_lora_without_words_says_what_its_file_tells(self):
+        tags = {"10_x": {"sampla": 40, "1girl": 40, "pink hair": 30, "hat": 3, "a" * 60: 40}}
+        found, header = {}, {"__metadata__": {"ss_tag_frequency": json.dumps(tags)}}
+        models = SimpleNamespace(
+            offline=True,
+            get_file=lambda kind, name: Path(name),
+            get_models_by_path=lambda kind, path, fetch: found,
+        )
+        with patch(
+            "ruinedfooocus.features.models.model_identity.cached_safetensors_header",
+            side_effect=lambda path: header,
+        ):
+            read = lora_notes.notes(models, "sampla.safetensors")
+            self.assertEqual((read["trained"], read["unknown"]), (["sampla", "pink hair"], True))
+            header = {}
+            self.assertEqual(lora_notes.notes(models, "sampla.safetensors")["trained"], [])
+            found = {"modelId": "x", "trainedWords": []}
+            self.assertFalse(lora_notes.notes(models, "style.safetensors")["unknown"])
+            found = {"trainedWords": ["sampla"]}
+            read = lora_notes.notes(models, "sampla.safetensors")
+            self.assertEqual((read["trained"], read["unknown"]), ([], False))
 
 
 if __name__ == "__main__":
