@@ -130,16 +130,11 @@ def run(check=False, staged=False):
         check = True
         # Prettier's own ignore file is applied to listed paths only with this flag.
         files = [path for path in files if (ROOT / path).is_file()]
-    python = [
-        str(path)
-        for path in files
-        if path.suffix == ".py" and not path.as_posix().startswith("ruinedfooocus/backends/vendor/")
-    ]
+    python = [str(path) for path in files if path.suffix == ".py"]
     web = [
         str(path)
         for path in files
         if path.suffix in (".js", ".css", ".json", ".md", ".yaml", ".yml")
-        and not path.as_posix().startswith("ruinedfooocus/backends/vendor/")
     ]
     before = {} if check else {path: python_ast(path) for path in python}
     json_before = (

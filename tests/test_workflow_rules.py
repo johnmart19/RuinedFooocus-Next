@@ -160,6 +160,7 @@ class OptionTests(unittest.TestCase):
             ("ModelSamplingSD3", "Noise schedule"),
             ("CFGNorm", "Even out guidance"),
             ("MeshSmoothNormals", "Smooth shading"),
+            ("RenderSplat", "Preview video"),
         ):
             self.assertEqual(ct._node_name(graph, "1", kind), name)
         graph.titles = {"1": "Film Grain"}  # The author's own title stays.

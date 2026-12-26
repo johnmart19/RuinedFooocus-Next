@@ -68,15 +68,6 @@ def get_lora_hashes(model):
     return _get_model_hashes(cache_file(path_manager.model_paths["cache_path"] / "loras", model))
 
 
-def url_to_filename(url):
-    import string
-
-    keep = f"-_.() {string.ascii_letters}{string.digits}"
-    url = url.replace(" ", "_")
-    url = "".join(c for c in url if c in keep)
-    return url
-
-
 class TimeIt:
     def __init__(self, text=""):
         self.text = text

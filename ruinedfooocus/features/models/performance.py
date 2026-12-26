@@ -83,7 +83,7 @@ class PerformanceSettings:
         return self.default_settings | options
 
     @staticmethod
-    def sampling_choices(*, required=False):
+    def sampling_choices():
         """ComfyUI's sampler and scheduler names, with the schedulers RF adds."""
         from ruinedfooocus.backends.comfy.schedules import ksampler
 

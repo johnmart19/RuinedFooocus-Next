@@ -114,7 +114,7 @@ def _row_source(key, is_custom, details, model_options, family_default, safe_url
     )
 
 
-def without_cfg(performance_settings, checkpoint):
+def without_cfg(checkpoint):
     """True when the checkpoint's ComfyUI workflow samples without CFG (BasicGuider)."""
     try:
         from ruinedfooocus.features.generation.comfy_templates import _run_facts, template_for
@@ -216,7 +216,7 @@ def build_sampling_table_payload(
         role = {"custom_steps": "steps", "cfg": "cfg"}
         role.update(sampler_name="sampler_name", scheduler="scheduler")
         specs = tuple(spec for spec in specs if role.get(spec["key"]) in taken)
-    elif without_cfg(performance_settings, checkpoint):
+    elif without_cfg(checkpoint):
         # BasicGuider recipes (Ideogram 4.6) sample at CFG 1 with an encoder that picks
         # its own layers: CFG and Clip skip would be settings that change nothing.
         specs = tuple(spec for spec in specs if spec["key"] not in ("cfg", "clip_skip"))

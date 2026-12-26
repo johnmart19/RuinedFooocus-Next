@@ -4,7 +4,6 @@ from concurrent.futures import TimeoutError
 from contextlib import contextmanager, ExitStack
 from dataclasses import dataclass, replace
 from copy import deepcopy
-import math
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -57,11 +56,7 @@ class ImageArtifact:
 class ImageAssets:
     artifacts: tuple[ImageArtifact, ...]
     offline: bool
-    automatic_upscale_name: str | None = None
-    automatic_upscale_scale: int = 1
     depth_name: str | None = None
-    reserve_gib: float = 0
-    allow_unknown_size: bool = True
     cache_root: Path | None = None
     source_warnings: tuple[str, ...] = ()
 
@@ -137,14 +132,7 @@ def _pending_source_identity(row):
     )
 
 
-def capture_pending_image_selection(
-    data,
-    manager,
-    *,
-    offline=False,
-    reserve_gib=0,
-    allow_unknown_size=True,
-):
+def capture_pending_image_selection(data, manager, *, offline=False):
     """Freeze a missing, explicitly selected trusted primary; never acquire it here."""
     from ruinedfooocus.features.image_processing.utility_kinds import skips_generation
 
@@ -172,7 +160,6 @@ def capture_pending_image_selection(
         or kind in image_composition.KINDS
     ):
         return None
-    _validate_policy(reserve_gib, allow_unknown_size)
     name = data.get("base_model_name")
     if not isinstance(name, str) or not name or len(name) > 1024:
         return None
@@ -277,8 +264,6 @@ def capture_pending_image_selection(
     result[KEY] = ImageAssets(
         (primary,),
         bool(offline) or _offline_environment(),
-        reserve_gib=reserve_gib,
-        allow_unknown_size=allow_unknown_size,
         cache_root=Path(manager.model_paths["cache_path"]).resolve()
         if getattr(manager, "model_paths", {}).get("cache_path")
         else None,
@@ -374,7 +359,6 @@ def _prepare_template_primary(data, pending, *, check_cancelled, progress, servi
         base_model_name=str(destination),
         _prepared_primary_asset=primary,
         _image_source_warnings=captured.source_warnings,
-        _image_preparation_policy=(captured.reserve_gib, captured.allow_unknown_size),
     )
     return result
 
@@ -482,7 +466,6 @@ def prepare_pending_image_selection(
         prepared, base_model_name=str(item.request.destination), _prepared_primary_asset=item
     )
     result["_image_source_warnings"] = captured.source_warnings
-    result["_image_preparation_policy"] = (captured.reserve_gib, captured.allow_unknown_size)
     result.pop(PENDING_KEY, None)
     result.pop(KEY, None)
     return result
@@ -609,8 +592,6 @@ def image_readiness(data):
                     url.scheme == "http" and url.hostname in ("127.0.0.1", "localhost", "::1")
                 ):
                     reason = f"Image {item.role} has an invalid acquisition source. Refresh its source details."
-                elif request.expected_size is None and not captured.allow_unknown_size:
-                    reason = f"Image {item.role} has an unknown download size. Allow unknown sizes or install it locally."
         if reason:
             reasons.append(reason)
         rows.append(
@@ -662,15 +643,16 @@ def _check_disk_capacity(captured):
             for other in requests.values()
             if other.destination.anchor == request.destination.anchor
         )
-        if needed + captured.reserve_gib * 1024**3 > _space(request.destination.parent):
+        if needed > _space(request.destination.parent):
             raise ValueError(
-                "The selected image files would exceed the free-space reserve. Free disk space or change the captured reserve."
+                "The selected image files need more disk space than is free. Free disk space and try again."
             )
     if requests and captured.cache_root is not None:
         needed = sum(request.expected_size or 0 for request in requests.values())
-        if needed + captured.reserve_gib * 1024**3 > _space(captured.cache_root):
+        if needed > _space(captured.cache_root):
             raise ValueError(
-                "The selected image files would exceed the preparation cache free-space reserve."
+                "The selected image files need more disk space than the cache folder's drive has free. "
+                "Free disk space and try again."
             )
 
 
@@ -901,18 +883,6 @@ def _control_checkpoint_family(models, name):
     )
 
 
-def _validate_policy(reserve_gib, allow_unknown_size):
-    if (
-        type(reserve_gib) not in (int, float)
-        or not math.isfinite(reserve_gib)
-        or not 0 <= reserve_gib <= 10000
-        or type(allow_unknown_size) is not bool
-    ):
-        raise ValueError(
-            "Choose a finite disk reserve from 0 through 10000 GiB and an explicit unknown-size policy."
-        )
-
-
 def _effective_plan(data):
     if "_effective_image_plan" not in data:
         return None
@@ -1003,27 +973,20 @@ def capture_image_assets(
     offline=False,
     models=None,
     values=None,
-    reserve_gib=0,
-    allow_unknown_size=True,
 ):
     from ruinedfooocus.features.image_processing.utility_kinds import (
         is_native_utility,
         skips_generation,
     )
 
-    if "_image_preparation_policy" in data:
-        reserve_gib, allow_unknown_size = data["_image_preparation_policy"]
-    _validate_policy(reserve_gib, allow_unknown_size)
     offline = bool(offline) or _offline_environment()
     cache_root = getattr(manager, "model_paths", {}).get("cache_path")
 
-    def captured(artifacts, *options):
+    def captured(artifacts, depth_name=None):
         return ImageAssets(
             tuple(artifacts),
             offline,
-            *options,
-            reserve_gib=reserve_gib,
-            allow_unknown_size=allow_unknown_size,
+            depth_name=depth_name,
             cache_root=Path(cache_root).resolve() if cache_root else None,
             source_warnings=tuple(data.get("_image_source_warnings", ())),
         )
@@ -1257,11 +1220,10 @@ def capture_image_assets(
         if not name or name == "None":
             raise ValueError("Choose an upscale model first.")
         artifacts.append(_artifact(manager, "upscaler", "upscalers", name))
-    auto_name, auto_scale = None, 1
     if kind not in ("upscale", "rembg"):
         from ruinedfooocus.features.generation.automatic_upscale import resolve
 
-        auto_name, auto_scale = resolve(result.get("automatic_upscale"))
+        auto_name, _ = resolve(result.get("automatic_upscale"))
         if auto_name:
             artifacts.append(_artifact(manager, "upscaler", "upscalers", auto_name))
         if result.get("hires_enabled"):
@@ -1361,7 +1323,7 @@ def capture_image_assets(
 
     result, style_assets = capture_krea_style(result, manager, models, controls)
     artifacts.extend(style_assets)
-    result[KEY] = captured(artifacts, auto_name, auto_scale, depth_name)
+    result[KEY] = captured(artifacts, depth_name)
     from ruinedfooocus.features.models import gguf_projectors
 
     result.pop(gguf_projectors.KEY, None)

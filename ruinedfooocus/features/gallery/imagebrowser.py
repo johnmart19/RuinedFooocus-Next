@@ -278,19 +278,10 @@ class ImageBrowser:
             if commit:
                 connection.commit()
 
-    def update_images(
-        self,
-        locale=None,
-        *,
-        cancelled=None,
-        progress=None,
-        publish=None,
-        only_if_uninitialized=False,
-    ):
+    def update_images(self, locale=None, *, only_if_uninitialized=False):
         """Refresh changed files without replacing the previous committed snapshot early."""
         import errno
         import html
-        from concurrent.futures import CancelledError
         from ruinedfooocus.features.gallery.index_store import (
             MediaMetadataError,
             index_connection,
@@ -330,9 +321,6 @@ class ImageBrowser:
                     connection,
                     scan_folders.values(),
                     metadata,
-                    cancelled=cancelled,
-                    progress=progress,
-                    publish=publish,
                     only_if_uninitialized=only_if_uninitialized,
                 )
             if result is None:
@@ -362,8 +350,6 @@ class ImageBrowser:
                     error=f"Library folder is unavailable: {', '.join(result.unavailable)}",
                 )
             return status
-        except CancelledError:
-            raise
         except Exception as error:
             from ruinedfooocus.core.translation_manager import localize
 

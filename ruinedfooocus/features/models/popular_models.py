@@ -13,7 +13,7 @@ the template data installed with ComfyUI (`comfy_template_catalogue`) and needs 
 request or cache.
 """
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
 import io
@@ -538,11 +538,10 @@ def _resolve_popular_artwork_urls(entry):
     )[:3]
 
 
-def fetch_artwork_batches(entries, cache_dir, fetch_image=None, *, batch_size=6, max_wait=0.2):
-    """Stream newly cached `(entry, target)` batches over pooled keep-alive sockets."""
+def fetch_artwork(entries, cache_dir):
+    """Download the thumbnails that are not cached yet. Returns how many arrived."""
     from ruinedfooocus.features.models.model_previews import write_preview
 
-    fetch = fetch_image or _read_image
     missing = [
         (entry, target)
         for entry in entries
@@ -552,7 +551,7 @@ def fetch_artwork_batches(entries, cache_dir, fetch_image=None, *, batch_size=6,
         # Template thumbnails are installed files; publisher artwork needs a connection.
         missing = [item for item in missing if item[0].get("source") == "ComfyUI"]
     if not missing:
-        return
+        return 0
 
     def one(item):
         entry, target = item
@@ -562,62 +561,27 @@ def fetch_artwork_batches(entries, cache_dir, fetch_image=None, *, batch_size=6,
 
                 local = comfy_template_catalogue.thumbnail(entry["template"])
                 if local is None:
-                    return None
+                    return False
                 target.parent.mkdir(parents=True, exist_ok=True)
                 write_preview(local.read_bytes(), target)
-                return entry, target
+                return True
             urls = _resolve_popular_artwork_urls(entry)
             for url in urls:
                 try:
-                    body = fetch(url)
+                    body = _read_image(url)
                     if not body or len(body) > MAX_THUMBNAIL_BYTES:
                         continue
                     target.parent.mkdir(parents=True, exist_ok=True)
                     write_preview(body, target)
-                    return entry, target
+                    return True
                 except Exception:
                     continue
-            return None
+            return False
         except Exception:  # One missing picture leaves that card on its placeholder.
-            return None
+            return False
 
-    step = max(1, int(batch_size or 1))
-    pending_batch = []
-    last_flush = time.monotonic()
     with ThreadPoolExecutor(max_workers=24, thread_name_prefix="popular-artwork") as pool:
-        futures = [pool.submit(one, item) for item in missing]
-        for future in as_completed(futures):
-            try:
-                saved = future.result()
-                if saved is not None:
-                    pending_batch.append(saved)
-                    now = time.monotonic()
-                    if len(pending_batch) >= step or (max_wait and now - last_flush >= max_wait):
-                        yield pending_batch
-                        pending_batch = []
-                        last_flush = now
-            except Exception:
-                continue
-    if pending_batch:
-        yield pending_batch
-
-
-def fetch_artwork_iter(entries, cache_dir, fetch_image=None, *, batch_size=4):
-    """Stream cumulative arrival counts in small batches."""
-    arrived = 0
-    for batch in fetch_artwork_batches(
-        entries, cache_dir, fetch_image=fetch_image, batch_size=batch_size, max_wait=0
-    ):
-        arrived += len(batch)
-        yield arrived
-
-
-def fetch_artwork(entries, cache_dir, fetch_image=None):
-    """Download the thumbnails that are not cached yet. Returns how many arrived."""
-    arrived = 0
-    for count in fetch_artwork_iter(entries, cache_dir, fetch_image=fetch_image):
-        arrived = count
-    return arrived
+        return sum(bool(arrived) for arrived in pool.map(one, missing))
 
 
 def _read_image(url):
@@ -807,12 +771,6 @@ def verification_size(entry):
     return listed_size(entry)
 
 
-def different_file(entry, path):
-    """Same name is not the same model: a clearly different size is another file."""
-    listed = listed_size(entry)
-    return listed is not None and abs(Path(path).stat().st_size - listed) > 1024
-
-
 def installed_path(entry, manager):
     """Where an entry's file is, or would be, in the model folders: an installed copy
     in any of them, else the folder of its media (by its base model or family)."""
@@ -838,16 +796,15 @@ def installed_path(entry, manager):
     return Path(manager.download_destination(folders[0], name, media=media))
 
 
-def resolve_file(entry, *, manifest=None):
+def resolve_file(entry):
     """Fill in the file of a Hugging Face entry from its repository manifest."""
     if entry.get("file") and entry.get("sha256") and entry.get("url"):
         return entry
     if entry.get("source") != "Hugging Face":
         raise ValueError("This entry has no downloadable file.")
-    if manifest is None:
-        from ruinedfooocus.features.models.model_sources import huggingface_manifest
+    from ruinedfooocus.features.models.model_sources import huggingface_manifest
 
-        manifest = huggingface_manifest(entry["repository"], offline=offline())
+    manifest = huggingface_manifest(entry["repository"], offline=offline())
     chosen = choose_chat_file(manifest, chat_memory())
     if chosen is None:
         raise ValueError(
@@ -858,42 +815,6 @@ def resolve_file(entry, *, manifest=None):
         entry,
         **chosen,
         url=f"https://huggingface.co/{entry['repository']}/resolve/{revision}/{chosen['file']}",
-    )
-
-
-def start_download(entry, manager, *, progress=None, service=None):
-    """Queue one entry for its model folder; the publisher's SHA256 is verified.
-
-    Returns the destination and a subscription, which is None when the file exists.
-    """
-    from ruinedfooocus.core.preparation import PreparationRequest, preparation_service
-
-    if offline():
-        raise ValueError("Offline mode: downloads need a connection.")
-    entry = resolve_file(entry)
-    destination = installed_path(entry, manager)
-    if destination is None:
-        raise ValueError("This entry has no usable file name.")
-    if destination.exists():
-        if different_file(entry, destination):
-            raise ValueError(
-                f"A different file named {destination.name} is already in the model folder. "
-                "Rename or remove it to download this model."
-            )
-        return destination, None
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    service = preparation_service if service is None else service
-    # Civitai lists sizes rounded to kilobytes; its SHA256 checks the file instead.
-    expected_size = verification_size(entry)
-    return destination, service.submit(
-        PreparationRequest(
-            entry["url"],
-            destination,
-            expected_size=expected_size,
-            sha256=entry["sha256"],
-            model_root=destination.parent,
-        ),
-        progress=progress,
     )
 
 

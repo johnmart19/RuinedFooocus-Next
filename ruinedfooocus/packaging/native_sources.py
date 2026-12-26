@@ -62,12 +62,6 @@ def active_revision(name, repos):
     return next(repo["hash"] for repo in repos if repo["name"] == name)
 
 
-def _publish(repos):
-    comfy = active_revision("ComfyUI", repos)
-    gguf = active_revision("molbal/ComfyUI-GGUF", repos)
-    os.environ["RF_NATIVE_PINS"] = f"{comfy}:{gguf}"
-
-
 def update_sources(repos, *, offline=False, cli_channel=None, git_clone=None, fetch=None):
     """Check out each repository's target revision; returns {name: revision}."""
     from ruinedfooocus.packaging.launch_util import git_clone as default_clone
@@ -79,7 +73,6 @@ def update_sources(repos, *, offline=False, cli_channel=None, git_clone=None, fe
     if offline:
         for repo in repos:
             _active[repo["name"]] = _head(_repo_dir(repo)) or repo["hash"]
-        _publish(repos)
         return dict(_active)
 
     if channel == "pinned" or not channels.due(state, channel, repos=repos):
@@ -98,7 +91,6 @@ def update_sources(repos, *, offline=False, cli_channel=None, git_clone=None, fe
         if channel == "pinned":
             targets = {repo["name"]: channels.Target(repo["hash"], "tested pin") for repo in repos}
             channels.write_state(channels.record(state, channel, targets, ok=True, repos=repos))
-        _publish(repos)
         return dict(_active)
 
     if fetch is None:
@@ -142,7 +134,6 @@ def update_sources(repos, *, offline=False, cli_channel=None, git_clone=None, fe
         _pending.update(channel=channel, targets=targets, state=state)
     else:
         channels.write_state(channels.record(state, channel, targets, ok=True, repos=repos))
-    _publish(repos)
     return dict(_active)
 
 
@@ -196,7 +187,7 @@ def import_check(repos):
     return True, None
 
 
-def verify_sources(repos, root, *, git_clone=None, checks=None):
+def verify_sources(repos, *, git_clone=None, checks=None):
     """Verify newly applied revisions; on failure restore the last working ones.
 
     Returns ``None`` when nothing was pending, ``True`` when the new revisions are
@@ -230,7 +221,6 @@ def verify_sources(repos, root, *, git_clone=None, checks=None):
             restored[name] = repo["hash"]
         git_clone(repo["url"], str(_repo_dir(repo)), name, hash=restored[name])
         _active[name] = restored[name]
-    _publish(repos)
     return False
 
 

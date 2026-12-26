@@ -177,8 +177,8 @@ def style_label(name):
     return label[:1].upper() + label[1:]
 
 
-def resolve_inline_styles(prompt, selected, templates, *, deferred=()):
-    """Consume known directives once; unknown text and deferred tools stay literal."""
+def resolve_inline_styles(prompt, selected, templates):
+    """Consume known directives once; unknown text stays literal."""
     selected = normalize_selection(selected)
 
     def inline(match):
@@ -188,7 +188,7 @@ def resolve_inline_styles(prompt, selected, templates, *, deferred=()):
         key = f"Style: {name}"
         if key not in templates:
             key = name
-        if key in templates and key not in deferred:
+        if key in templates:
             selected.append(key)
             return ""
         return match.group(0)

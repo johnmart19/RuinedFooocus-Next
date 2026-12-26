@@ -12,6 +12,20 @@ from ruinedfooocus.core import graphics_priority
 GB = 1024**3
 
 
+def card_rank():
+    """This process's rank on the card, as Windows tells it."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    call = ctypes.WinDLL("gdi32").D3DKMTGetProcessSchedulingPriorityClass
+    call.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_int)]
+    value = ctypes.c_int(-1)
+    assert call(kernel.GetCurrentProcess(), ctypes.byref(value)) == 0
+    return value.value
+
+
 class GameTests(unittest.TestCase):
     def tearDown(self):
         game_watch._game.update(pid=None, name=None)
@@ -105,11 +119,11 @@ class GameTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "win32", "Windows ranks programs on the card")
     def test_the_rank_on_the_card_is_lowered(self):
-        before = graphics_priority.get_class()
+        before = card_rank()
         graphics_priority._lowered.clear()
         try:
             self.assertTrue(graphics_priority.yield_to_others())
-            self.assertEqual(graphics_priority.get_class(), graphics_priority.BELOW_NORMAL)
+            self.assertEqual(card_rank(), graphics_priority.BELOW_NORMAL)
         finally:
             graphics_priority.set_class(before)
             graphics_priority._lowered.clear()

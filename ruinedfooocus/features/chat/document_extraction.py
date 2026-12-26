@@ -32,9 +32,9 @@ _ERRORS = {
     "archive-limit": "This DOCX exceeds the safe XML or archive limits.",
     "text-limit": "This document has too much text: at most 4 MB.",
     "input-limit": "This document is too large: at most 64 MB.",
-    "empty-docx": "This DOCX has no extractable document text.",
-    "invalid-pdf": "The PDF could not be read as a supported text document.",
-    "invalid-docx": "The DOCX could not be read as a supported text document.",
+    "empty-docx": "This Word document has no text, only pictures or nothing. Attach the pictures instead.",
+    "invalid-pdf": "This PDF is damaged or is not a real PDF. Save it again, then attach the new copy.",
+    "invalid-docx": "This Word document is damaged or is not a real .docx file. Save it again as .docx, then attach the new copy.",
 }
 
 
@@ -57,7 +57,7 @@ def _run_worker(kind, raw, *, max_output, deadline, check_cancelled=None):
         raise
     except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
         raise ValueError(
-            "Document extraction stopped or exceeded its time or resource limit."
+            "Reading the document failed or took too long. Try again, or attach a shorter one."
         ) from error
     if isinstance(result, dict) and "error" in result:
         raise ValueError(_ERRORS.get(result["error"], "The document could not be read safely."))

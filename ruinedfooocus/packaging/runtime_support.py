@@ -594,7 +594,7 @@ def _platform_for(torchruntime, gpus):
     return "cpu"
 
 
-def select_torch_platform(torchruntime, os_platform, installed_rocm=None, installed_cuda=None):
+def select_torch_platform(torchruntime, installed_rocm=None, installed_cuda=None):
     """The PyTorch platform for this start: TORCH_PLATFORM, the installed one, or one that
     fits this PC's GPUs."""
     override = os.environ.get("TORCH_PLATFORM")

@@ -34,7 +34,7 @@ class MeshAboutTests(unittest.TestCase):
 
     def test_every_language_has_these_sentences(self):
         words = [ct.GIVES_FACE, ct.GIVES_PAINTED, ct.GIVES_SHAPE, ct.GIVES_DOTS, ct.NEEDS_VIEWS]
-        words += [ct.MESH_QUALITY_OPTION["info"]]
+        words += ct.MESH_QUALITY_OPTION["choice_labels"].values()
         for path in LANGUAGES.glob("*.json"):
             if path.stem in ("en", "manifest", "legacy-keys"):
                 continue

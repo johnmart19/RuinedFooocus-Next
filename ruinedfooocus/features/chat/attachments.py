@@ -46,7 +46,9 @@ def decode_upload_bytes(payload, maximum, limit_error):
     try:
         raw = b64decode(payload, validate=True)
     except (Base64Error, ValueError) as error:
-        raise ValueError("The attachment could not be read as UTF-8 text.") from error
+        raise ValueError(
+            "This file cannot be read as text. Save it as UTF-8 text, then attach it again."
+        ) from error
     if len(raw) > maximum:
         raise ValueError(limit_error)
     return raw
@@ -57,7 +59,9 @@ def decode_upload(payload, maximum, limit_error):
     try:
         return raw.decode("utf-8-sig"), len(raw)
     except UnicodeDecodeError as error:
-        raise ValueError("The attachment could not be read as UTF-8 text.") from error
+        raise ValueError(
+            "This file cannot be read as text. Save it as UTF-8 text, then attach it again."
+        ) from error
 
 
 def text_source(name, text, size, pages=()):
@@ -68,7 +72,7 @@ def text_source(name, text, size, pages=()):
         raise ValueError("Each attachment must be 256 KiB or smaller.")
     # Form feeds are page breaks in plain-text documents, not binary data.
     if not text.strip() or any(category(char) == "Cc" and char not in "\n\r\t\f" for char in text):
-        raise ValueError("Attach a nonempty UTF-8 text file without binary control characters.")
+        raise ValueError("This file is empty or is not plain text. Attach another one.")
     return name, text.replace("\r\n", "\n").replace("\r", "\n"), size, pages
 
 

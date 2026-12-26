@@ -738,7 +738,7 @@ def download_package(
     ):
         raise RuntimeError(f"No verified official llama.cpp package available: {package}")
     candidate = llama_update.PrebuiltUpdate(
-        backend, version, package, url, asset["digest"][7:], asset["size"], True
+        backend, version, package, url, asset["digest"][7:], asset["size"]
     )
     print(f"Downloading llama.cpp {version} ({package})")
     archive = temporary / package

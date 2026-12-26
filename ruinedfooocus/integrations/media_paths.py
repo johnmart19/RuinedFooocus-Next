@@ -42,14 +42,13 @@ def unlocked_folder(manager=None, max_age=86400):
     return folder
 
 
-def media_file_url(path, *, base_url="", thumb=False):
+def media_file_url(path, *, thumb=False):
     """Build an authenticated backend media URL for any allowed file path."""
     resolved = Path(path).resolve()
     query = "path=" + quote(resolved.as_posix(), safe="/:")
     if thumb:
         query += "&thumb=1"
-    prefix = base_url.rstrip("/") if base_url else ""
-    return f"{prefix}/api/v1/media/file?{query}"
+    return f"/api/v1/media/file?{query}"
 
 
 def owner_media_paths(manager, models, settings):

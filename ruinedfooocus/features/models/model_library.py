@@ -137,7 +137,7 @@ def outdated(manager, result):
     return False
 
 
-def start_scan(manager, *, hash_files=True, refresh=None):
+def start_scan(manager, *, refresh=None):
     """Scan in a background thread; status() follows it, cancel() stops it."""
     with _LOCK:
         if _STATE["running"]:
@@ -156,7 +156,7 @@ def start_scan(manager, *, hash_files=True, refresh=None):
 
     def run():
         try:
-            result = scan(manager, hash_files=hash_files, refresh=refresh)
+            result = scan(manager, refresh=refresh)
             if result is None:
                 with _LOCK:
                     _STATE["stopped"] = True
@@ -251,7 +251,7 @@ def _template_parts(path):
     return names, missing
 
 
-def scan(manager, *, hash_files=True, refresh=None):
+def scan(manager, *, refresh=None):
     """{"items": [...], "summary": {...}, "roots": [...]} for every model file."""
     from ruinedfooocus.features.models.model_identity import cached_file_sha256
     from ruinedfooocus.features.models import library_files
@@ -300,7 +300,7 @@ def scan(manager, *, hash_files=True, refresh=None):
                 "reconstructed": bool(record.get("reconstructed")),
             }
         item["source"] = (record or {}).get("referrer") or referrer_domain(path)
-        if hash_files and entry["kind"] != "chat":
+        if entry["kind"] != "chat":
             try:
                 item["sha256"] = cached_file_sha256(path, hash_cache).lower()
             except Exception as error:
@@ -336,7 +336,7 @@ def scan(manager, *, hash_files=True, refresh=None):
     for row in others:
         if not _progress(total, total, row["name"]):
             return None
-        if hash_files and row.get("shadowed"):
+        if row.get("shadowed"):
             try:
                 row["sha256"] = cached_file_sha256(Path(row["path"]), hash_cache).lower()
             except Exception as error:
@@ -557,7 +557,7 @@ def _roots(manager):
 # --- Cleanup: files are deleted, or set aside in a folder they can come back from ----
 
 
-def _quarantine_root(manager):
+def _quarantine_root():
     from ruinedfooocus.core.paths import data_path
 
     return Path(data_path(QUARANTINE_DIR))
@@ -713,7 +713,7 @@ def _new_batch(manager):
     moment = time.time()
     while True:
         batch = time.strftime("%Y%m%d-%H%M%S", time.localtime(moment))
-        folder = _quarantine_root(manager) / batch
+        folder = _quarantine_root() / batch
         try:
             folder.mkdir(parents=True)
             return folder
@@ -786,7 +786,7 @@ def _batch_files(folder):
 
 def quarantined(manager):
     """Batches in the quarantine, newest first, with their files."""
-    root = _quarantine_root(manager)
+    root = _quarantine_root()
     batches = []
     for folder in sorted(root.glob("*"), reverse=True) if root.is_dir() else []:
         try:
@@ -804,7 +804,7 @@ def _batch_folder(manager, batch):
     """A batch's folder, by the name RF gave it (a date and time) and nothing else."""
     if not re.fullmatch(r"\d{8}-\d{6}", str(batch)):
         raise ValueError("unknown name")
-    return _quarantine_root(manager) / batch
+    return _quarantine_root() / batch
 
 
 def _drop_empty(folder):

@@ -3,7 +3,6 @@ required-version = ">=0.17.6"
 target-version = "py310"
 line-length = 100
 force-exclude = true
-extend-exclude = ["ruinedfooocus/backends/vendor/**"]
 
 [tool.ruff.lint]
 # Pyflakes and bugbear: unused or undefined names, closures over loop variables,
@@ -35,7 +34,6 @@ docstring-code-format = false
 
 [tool.coverage.run]
 source = ["ruinedfooocus"]
-omit = ["ruinedfooocus/backends/vendor/*"]
 data_file = "tmp/coverage/.coverage"
 parallel = true
 concurrency = ["thread"]
@@ -50,7 +48,6 @@ directory = "tmp/coverage/html"
 [tool.pyright]
 include = ["ruinedfooocus", "tools", "launch.py"]
 exclude = [
-  "ruinedfooocus/backends/vendor",
   "**/__pycache__",
   "tools/format",
 ]

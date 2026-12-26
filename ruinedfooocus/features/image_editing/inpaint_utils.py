@@ -78,14 +78,12 @@ def load_source(value, *, preserve_alpha=False):
         raise ValueError("Select a readable source image for inpainting.") from error
 
 
-def source_and_mask(value, editor, *, preserve_alpha=False, allow_empty=False):
+def source_and_mask(value, editor, *, preserve_alpha=False):
     import numpy as np
 
     source = load_source(value, preserve_alpha=preserve_alpha)
     layers = editor.get("layers") if isinstance(editor, dict) else None
     if not isinstance(layers, (list, tuple)) or not layers:
-        if allow_empty:
-            return source, None
         raise ValueError("Paint a mask before running inpainting.")
     layer = layers[0]
     if isinstance(layer, Image.Image):
@@ -98,8 +96,6 @@ def source_and_mask(value, editor, *, preserve_alpha=False, allow_empty=False):
         layer = Image.fromarray(pixels)
     mask = layer.getchannel("A")
     if mask.getbbox() is None:
-        if allow_empty:
-            return source, None
         raise ValueError("Paint a mask before running inpainting.")
     resample = Image.Resampling.BILINEAR if preserve_alpha else Image.Resampling.LANCZOS
     return source, mask.resize(source.size, resample)

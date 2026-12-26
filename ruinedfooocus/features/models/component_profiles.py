@@ -260,14 +260,9 @@ def snapshot_request(data, models, values, paths):
     return result
 
 
-def session_choices(checkpoint, values, choices=None, scope=None):
-    """A replay tagged for this exact file survives the subsequent change event."""
-    identity = checkpoint_identity(checkpoint)
-    return (
-        normalize_component_overrides(choices)
-        if scope == identity
-        else saved_choices(values, checkpoint)
-    ), identity
+def session_choices(checkpoint, values):
+    """The parts saved for this exact file, and its identity."""
+    return saved_choices(values, checkpoint), checkpoint_identity(checkpoint)
 
 
 def replay_choices(checkpoint, values, choices=None):

@@ -50,7 +50,7 @@ def ensure_pip():
         )
 
 
-def install_bootstrap(root, *, force=False, wheelhouse=None):
+def install_bootstrap(root, *, force=False):
     root = Path(root).resolve()
     if not force and already_installed(root):
         return
@@ -81,10 +81,6 @@ def install_bootstrap(root, *, force=False, wheelhouse=None):
             )
         except subprocess.CalledProcessError:
             raise SystemExit(_INSTALL_FAILED + sys.prefix) from None
-
-    if wheelhouse is not None:
-        install(Path(wheelhouse).resolve())
-        return
 
     with TemporaryDirectory(prefix="ruinedfooocus-bootstrap-") as staging:
         try:

@@ -27,7 +27,7 @@ def _plain_directory(path):
     return path.stat()
 
 
-def publish_runtime_directory(source, destination, *, check_cancelled=None, validate=None):
+def publish_runtime_directory(source, destination, *, check_cancelled=None):
     """Publish a staged directory without replacing an existing installation.
 
     The caller holds its installation lock and validates payloads before calling.
@@ -49,8 +49,6 @@ def publish_runtime_directory(source, destination, *, check_cancelled=None, vali
             raise FileExistsError(
                 f"Runtime destination appeared; nothing was replaced: {destination}"
             )
-        if validate:
-            validate()
         try:
             # Windows rename is atomic and fails if the destination exists.
             os.rename(source, destination)

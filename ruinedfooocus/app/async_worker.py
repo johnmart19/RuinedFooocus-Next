@@ -474,15 +474,6 @@ def chat_stage(gen_data=None):
             registry.finish(item)
 
 
-def chat_operation(function):
-    @wraps(function)
-    def run(*args, **kwargs):
-        with chat_stage():
-            return function(*args, **kwargs)
-
-    return run
-
-
 @contextmanager
 def image_handoff(gen_data, chat, original_model, original_vision, *, keep_loaded=False):
     """Inline compact handoff; retain conversation/settings, never double-queue.
@@ -522,9 +513,6 @@ def image_handoff(gen_data, chat, original_model, original_vision, *, keep_loade
                 chat.load_base_model(original_model, vision=vision, **options)
 
 
-# PNG is lossless at every level. Level 4 writes a 4096 px result in about half the
-# time of Pillow's default 6 for a file 1-3% larger (measured 2026-11-19).
-PNG_COMPRESS_LEVEL = 4
 # Longest side of an in-progress preview file; the viewer scales it to fit.
 STEP_PREVIEW_SIZE = 1024
 # Seconds between step preview images (about four a second).
@@ -823,14 +811,14 @@ def _process(gen_data):
             return "3d"
         return gen_data.get("comfy_media") or "image"
 
-    def making(kind=None):
+    def making():
         from ruinedfooocus.core.translation_manager import localize
 
         noun = {
             "video": "Generating the video",
             "audio": "Generating the audio",
             "3d": "Generating the 3D model",
-        }.get(kind or output_kind(), "Generating the image")
+        }.get(output_kind(), "Generating the image")
         text = localize(noun, None)
         if image_number > 1:
             text += f" {i + 1}/{image_number}"
@@ -1564,8 +1552,8 @@ def _process(gen_data):
                 if existing is not None:
                     local_temp_filename, reused = existing, True
                 else:
-                    # Level 4 (see PNG_COMPRESS_LEVEL): the literal keeps this function
-                    # self-contained for callers that run it outside this module.
+                    # PNG is lossless at every level. Level 4 writes a 4096 px result in about
+                    # half the time of Pillow's default 6 for a file 1-3% larger.
                     local_temp_filename = rescue.save(
                         lambda path, picture=x, info=metadata: picture.save(
                             path, pnginfo=info, compress_level=4
@@ -2039,7 +2027,6 @@ def capture_image_data(data):
             paths,
             family=family,
             controls=control_tools.get_settings(result),
-            performance=performance,
             resolutions=resolutions,
         )
         if not bind:
@@ -2080,11 +2067,10 @@ def capture_image_data(data):
     from ruinedfooocus.features.image_editing import guide_handoffs
 
     if guide_handoffs.KEY in result:
-        from ruinedfooocus.features.gallery.editor_session import default_store
         from ruinedfooocus.app.resource_lifecycle import current_owner
 
         result = guide_handoffs.capture_request(
-            result, store=default_store(), owner=current_owner(), manager=paths, family=family
+            result, owner=current_owner(), manager=paths, family=family
         )
         controls = control_tools.get_settings(result)
     if sampling:
@@ -2144,14 +2130,12 @@ def prepare_image_data(data, *, check_cancelled, progress=None):
     from ruinedfooocus.features.image_editing import guide_handoffs
 
     if guide_handoffs.KEY in data:
-        from ruinedfooocus.features.gallery.editor_session import default_store
         from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
         from ruinedfooocus.app.resource_lifecycle import current_owner
 
         plan = get_effective_image_plan(data)
         guide_handoffs.validate_request(
             data,
-            store=default_store(),
             owner=current_owner(),
             manager=data["_image_capture_paths"],
             family=plan.family,

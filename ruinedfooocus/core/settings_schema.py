@@ -111,7 +111,6 @@ BOOLEAN_FIELDS = {
     "auto_negative_prompt",
     "local_model_metadata",
     "preload_image_model",
-    "gguf_patch_on_device",
     "cpu_everywhere",
     "llm_use_model_defaults",
     "vae_tiled",
@@ -200,10 +199,6 @@ def validate_known(values):
             and (not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value))
         ):
             raise ValueError("model_recipe_sha256: invalid saved recipe identity.")
-        if key == "sdcpp_vulkan_device" and (
-            not isinstance(value, str) or not re.fullmatch(r"Vulkan[0-9]+", value)
-        ):
-            raise ValueError("sdcpp_vulkan_device: choose an exact backend name such as Vulkan0.")
         if key in COMPUTE_CHOICES and value not in COMPUTE_CHOICES[key]:
             raise ValueError(f"{key}: choose a listed option.")
         if key in COMPUTE_MEMORY_FIELDS:

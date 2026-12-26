@@ -99,5 +99,5 @@ class IntelRuntimeTests(unittest.TestCase):
                         )
                     ),
                 )
-                self.assertEqual(select_torch_platform(runtime, "Windows"), expected)
+                self.assertEqual(select_torch_platform(runtime), expected)
         select_cuda.assert_called_once_with()

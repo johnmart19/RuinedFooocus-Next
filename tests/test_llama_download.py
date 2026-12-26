@@ -45,7 +45,6 @@ class ArchiveTests(unittest.TestCase):
             f"{llama_update._DOWNLOAD}/b1/llama.zip",
             hashlib.sha256(BODY).hexdigest(),
             len(BODY),
-            True,
         )
         root = patch.object(
             llama_update,

@@ -50,7 +50,7 @@ def caption_model(kind):
     return processor, model
 
 
-def brainblip_look(image, prompt, notify=None):
+def brainblip_look(image):
     processor, model = caption_model("brainblip")
 
     def infer(device):
@@ -63,7 +63,7 @@ def brainblip_look(image, prompt, notify=None):
     return run_caption(model, infer)
 
 
-def clip_look(image, prompt, notify=None):
+def clip_look(image):
     from clip_interrogator import Config, Interrogator
     from ruinedfooocus.app.state import path_manager
     from comfy import model_management
@@ -116,18 +116,16 @@ def _florence_infer(image, *, kind="florence", style=None):
     return run_caption(model, infer)
 
 
-def florence_look(image, prompt, notify=None, *, style=None, **_kwargs):
+def florence_look(image, *, style=None, **_kwargs):
     return _florence_infer(image, kind="florence", style=style)
 
 
-def florence_large_look(image, prompt, notify=None, *, style=None, **_kwargs):
+def florence_large_look(image, *, style=None, **_kwargs):
     return _florence_infer(image, kind="florence-large", style=style)
 
 
 def vlm_look(
     image,
-    prompt,
-    notify=None,
     *,
     style="tags",
     extra_instructions="",
@@ -237,7 +235,7 @@ def vlm_look(
             llama.unload()
 
 
-def anime_look(image, prompt, notify=None, **_kwargs):
+def anime_look(image):
     """Danbooru tags with recognized characters and series (PixAI tagger)."""
     from ruinedfooocus.features.image_processing.anime_tagger import format_tags, tag_image
 
@@ -272,8 +270,6 @@ def _identity(image, anime_tagger):
 
 def auto_look(
     image,
-    prompt,
-    notify=None,
     *,
     style="tags",
     extra_instructions="",
@@ -316,8 +312,6 @@ def auto_look(
         extra_instructions = _identity_instruction(extra_instructions, tags)
         text = vlm_look(
             image,
-            prompt,
-            notify,
             style=style,
             extra_instructions=extra_instructions,
             vision_model=chosen,
@@ -327,7 +321,7 @@ def auto_look(
         if text:
             return text
         logging.warning("%s gave no description; Florence-2 describes it.", Path(chosen).name)
-    description = florence_look(image, prompt, notify, style=style)
+    description = florence_look(image, style=style)
     return f"{identity}, {description}" if identity and description else description
 
 
@@ -345,7 +339,6 @@ looks = {
 def queued_caption(
     image,
     kind,
-    notify=None,
     *,
     style=None,
     extra_instructions="",
@@ -364,11 +357,7 @@ def queued_caption(
         "brainblip": "BrainBLIP",
         "clip": "CLIP",
     }.get(kind, kind.title())
-    message = f"{label} is creating your prompt. Waiting for the image worker."
-    if callable(notify):
-        notify(message)
-    else:
-        print(message, flush=True)
+    print(f"{label} is creating your prompt. Waiting for the image worker.", flush=True)
     uses_vlm = kind == "vlm"
     if kind == "auto":
         try:
@@ -423,14 +412,14 @@ def queued_caption(
                 )
             if kind == "auto":
                 kwargs["anime_tagger"] = anime_tagger
-            result = fn(image, kind, notify, **kwargs)
+            result = fn(image, **kwargs)
             from ruinedfooocus.features.image_processing.anime_tagger import identity_hint
 
             identity = identity_hint(tags) if tags is not None else ""
             if identity and kind.startswith("florence") and result:
                 return f"{identity}, {result}"
             return result
-        result = fn(image, kind, notify)
+        result = fn(image)
         # Tagger output is already prompt-ready; generic cleaning would strip
         # emoticon tags such as ":p" and escaped character names.
         if style is not None and kind != "anime":

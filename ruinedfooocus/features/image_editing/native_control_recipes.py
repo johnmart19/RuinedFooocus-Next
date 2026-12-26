@@ -70,8 +70,8 @@ def replay_values(metadata, *, clear_images=True):
     return values
 
 
-def api_values(payload, decode_image, defaults=None):
-    values = {key: (defaults or {}).get(key, default) for key, default in DEFAULTS.items()}
+def api_values(payload, decode_image):
+    values = dict(DEFAULTS)
     values.update((key, payload[key]) for key in FIELDS if key in payload)
     values["control_recipe"] = payload.get("control_recipe", "ordinary")
     values = replay_values(values, clear_images=False)

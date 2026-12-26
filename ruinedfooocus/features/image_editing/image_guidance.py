@@ -268,7 +268,7 @@ def validate_guidance(values):
     return result
 
 
-def resolve_guidance(request, defaults, family, checkpoint=None):
+def resolve_guidance(request, defaults, family):
     """Missing fields inherit defaults; explicit None/blank means Auto or Off."""
     family = ALIASES.get(family, family)
     values = {

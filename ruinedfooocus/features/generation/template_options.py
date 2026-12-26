@@ -6,9 +6,6 @@ from urllib.parse import quote
 from ruinedfooocus.core.translation_manager import localize
 from ruinedfooocus.features.generation import comfy_templates
 
-KEY = comfy_templates.OPTIONS_KEY
-WORKFLOW_KEY = comfy_templates.WORKFLOW_KEY
-
 
 def mode_label(mode, locale="en"):
     """A ComfyUI mode tag in the requested language."""

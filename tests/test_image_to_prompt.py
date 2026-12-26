@@ -132,7 +132,7 @@ class FallbackTests(unittest.TestCase):
             patch.object(interrogate, "florence_look", return_value="A red square."),
         ):
             text = interrogate.auto_look(
-                Image.new("RGB", (8, 8)), "", None, style="detailed", anime_tagger=False
+                Image.new("RGB", (8, 8)), style="detailed", anime_tagger=False
             )
         self.assertEqual(text, "A red square.")
 
@@ -163,7 +163,7 @@ class ResidentModelTests(unittest.TestCase):
             ),
             patch.dict(shared.state, {}),
         ):
-            return interrogate.vlm_look(Image.new("RGB", (8, 8)), "", None, prepared=prepared)
+            return interrogate.vlm_look(Image.new("RGB", (8, 8)), prepared=prepared)
 
     def pipe(self):
         class Pipe:

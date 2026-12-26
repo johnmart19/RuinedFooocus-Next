@@ -1,6 +1,5 @@
 """Incremental SQLite publication: readers keep the last complete Library snapshot."""
 
-from concurrent.futures import CancelledError
 from contextlib import contextmanager
 from dataclasses import dataclass
 import json
@@ -158,11 +157,6 @@ class MediaMetadataError(ValueError):
 def _writer_lock(key):
     with _LOCKS_GUARD:
         return _LOCKS.setdefault(str(key), threading.RLock())
-
-
-def check_cancelled(cancelled):
-    if cancelled is not None and cancelled.is_set():
-        raise CancelledError("Gallery refresh was cancelled")
 
 
 # Every column a refresh compares and an unfiltered page reads. The metadata
@@ -380,7 +374,7 @@ def _signature(path):
     return stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
-def _library_files(folder, cancelled):
+def _library_files(folder):
     """Yield (path, relative, identity, signature) for each media file under folder.
 
     Like os.walk (top-down, links to folders not followed), but each folder is
@@ -391,7 +385,6 @@ def _library_files(folder, cancelled):
     pending = [(folder, "")]
     while pending:
         directory, relative_directory = pending.pop()
-        check_cancelled(cancelled)
         directory_key = canonical_path_key(directory)
         with os.scandir(directory) as listing:
             entries = list(listing)
@@ -452,9 +445,6 @@ def incremental_scan(
     folders,
     metadata_reader,
     *,
-    cancelled=None,
-    progress=None,
-    publish=None,
     only_if_uninitialized=False,
 ):
     """Publish one transaction only after every root and changed source is stable.
@@ -462,7 +452,7 @@ def incremental_scan(
     Files are read before the transaction, which only writes: other connections can
     read the previous snapshot and add a finished picture throughout this scan.
     Metadata is parsed only for new/replaced files. Explicit decoder rejections
-    skip one stable file and report it. Other failures/cancel roll back all
+    skip one stable file and report it. Other failures roll back all
     upserts/removals. A root that is not there is left out and its rows stay; with
     no root there at all, or one that cannot be read, nothing changes.
     Initial-only callers return None once a snapshot exists, under the same lock.
@@ -483,7 +473,6 @@ def incremental_scan(
     warnings, rejected = [], []
     with _writer_lock(key):
         ensure_schema(connection)
-        check_cancelled(cancelled)
         if (
             only_if_uninitialized
             and connection.execute("SELECT revision FROM library_snapshot WHERE id=1").fetchone()[0]
@@ -504,14 +493,12 @@ def incremental_scan(
                 "size integer, mtime_ns integer, ctime_ns integer)"
             )
             for folder in roots.values():
-                check_cancelled(cancelled)
                 if not folder.is_dir():
                     raise OSError(f"Library folder is unavailable: {folder}")
                 files = _with_prefetched_metadata(
-                    _library_files(folder, cancelled), connection, metadata_reader
+                    _library_files(folder), connection, metadata_reader
                 )
                 for (path, relative, identity, signature), parsed_metadata in files:
-                    check_cancelled(cancelled)
                     seen = connection.execute(
                         "INSERT OR IGNORE INTO rf_seen VALUES(?)", (identity,)
                     )
@@ -526,8 +513,6 @@ def incremental_scan(
                             # Unchanged file at the same place: nothing to rewrite.
                             reused += 1
                             count += 1
-                            if progress is not None and count % 32 == 0:
-                                progress(count, parsed, reused)
                             continue
                         metadata = connection.execute(
                             "SELECT json FROM images WHERE identity=?", (identity,)
@@ -551,7 +536,6 @@ def incremental_scan(
                                 else metadata_reader(path)
                             )
                         except MediaMetadataError as error:
-                            check_cancelled(cancelled)
                             if _signature(path) != signature:
                                 raise OSError(
                                     f"Library source changed while scanning: {path}"
@@ -563,7 +547,6 @@ def incremental_scan(
                             continue
                         if not isinstance(value, dict):
                             raise ValueError(f"Invalid Library metadata: {path}")
-                        check_cancelled(cancelled)
                         if _signature(path) != signature:
                             raise OSError(f"Library source changed while scanning: {path}")
                         metadata = json.dumps(value | {"file_path": relative})
@@ -575,9 +558,6 @@ def incremental_scan(
                         (str(path), relative, metadata, identity, *signature),
                     )
                     count += 1
-                    if progress is not None and (count == 1 or count % 32 == 0):
-                        progress(count, parsed, reused)
-            check_cancelled(cancelled)
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
                 "INSERT INTO images(fullpath,path,json,identity,size,mtime_ns,ctime_ns) "
@@ -608,12 +588,7 @@ def incremental_scan(
                 "SELECT revision FROM library_snapshot WHERE id=1"
             ).fetchone()[0]
             _refresh_text(connection)
-            # The caller's cancellation event and transaction commit are the final boundary.
-            check_cancelled(cancelled)
-            if publish is None:
-                connection.commit()
-            else:
-                publish(connection.commit)
+            connection.commit()
         except BaseException:
             connection.rollback()
             raise

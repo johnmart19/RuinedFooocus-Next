@@ -39,24 +39,6 @@ def set_class(value, handle=None):
         return False
 
 
-def get_class():
-    """This process's rank on the card, or None when Windows doesn't say."""
-    if sys.platform != "win32":
-        return None
-    import ctypes
-    from ctypes import wintypes
-
-    try:
-        kernel = ctypes.WinDLL("kernel32")
-        kernel.GetCurrentProcess.restype = wintypes.HANDLE
-        call = ctypes.WinDLL("gdi32").D3DKMTGetProcessSchedulingPriorityClass
-        call.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_int)]
-        value = ctypes.c_int(-1)
-        return value.value if call(kernel.GetCurrentProcess(), ctypes.byref(value)) == 0 else None
-    except (OSError, AttributeError):
-        return None
-
-
 _lowered: set[int] = set()
 
 

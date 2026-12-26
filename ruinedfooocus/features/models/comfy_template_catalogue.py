@@ -39,7 +39,6 @@ CATEGORY_MEDIA = {
 }
 # Categories whose workflows may be built only from ComfyUI's own nodes (no download).
 TOOL_CATEGORIES = frozenset(("Image tool templates", "Video tool templates"))
-SORTS = ("Most used", "Newest", "Name")
 
 # ComfyUI model folder -> RF folder setting (without the `path_` prefix).
 FOLDERS = {
@@ -98,12 +97,10 @@ def templates_root() -> Path | None:
     return root if (root / "index.json").is_file() else None
 
 
-def own_root(name: str = "") -> Path | None:
-    """RF's own template folder, for an `rf_` template id (or any when no name)."""
-    from ruinedfooocus.backends.comfy.workflow_templates import RF_PREFIX, rf_templates_root
+def own_root() -> Path | None:
+    """RF's own template folder."""
+    from ruinedfooocus.backends.comfy.workflow_templates import rf_templates_root
 
-    if name and not name.startswith(RF_PREFIX):
-        return None
     return rf_templates_root()
 
 

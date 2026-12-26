@@ -771,7 +771,7 @@ def _recipe(data, replay):
 
 
 def capture_effective_image_plan(
-    data, models, values, paths, *, family=None, controls=None, performance=None, resolutions=None
+    data, models, values, paths, *, family=None, controls=None, resolutions=None
 ):
     """Join completed submission captures; never change settings or acquire files.
 

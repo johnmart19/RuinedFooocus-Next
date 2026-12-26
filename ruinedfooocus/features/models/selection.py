@@ -100,7 +100,7 @@ def model_label(name, metadata=None):
     return short
 
 
-def checkpoint_records(names, metadata=None, query=""):
+def checkpoint_records(names, metadata=None):
     records = []
     for name in names:
         info = metadata(name) if metadata else {}
@@ -123,8 +123,7 @@ def checkpoint_records(names, metadata=None, query=""):
         if counts[record["label"]] > 1:
             record["label"] += f" · {seen[label]}"
         record["caption"] = resource_caption(record["label"], record["name"])
-    search = (query or "").casefold().strip()
-    return [r for r in records if search in (r["label"] + " " + r["name"]).casefold()]
+    return records
 
 
 def resource_caption(label, identity):
@@ -155,9 +154,7 @@ def checkpoint_choices(names, selected=None, metadata=None, *, locale=None):
     return choices
 
 
-def primary_checkpoint_selection(selected, metadata=None, *, names=(), require_installed=False):
-    if require_installed and selected not in names:
-        return next((record["name"] for record in checkpoint_records(names, metadata)), None)
+def primary_checkpoint_selection(selected, metadata=None, *, names=()):
     info = metadata(selected) if selected and metadata else {}
     if retired_family(info.get("baseModel")) or is_image_utility(info):
         return next((record["name"] for record in checkpoint_records(names, metadata)), None)

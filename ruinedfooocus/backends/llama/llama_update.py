@@ -52,7 +52,6 @@ class PrebuiltUpdate:
     url: str
     sha256: str
     size: int
-    prerelease: bool
 
     def archive(self):
         return {"name": self.name, "url": self.url, "sha256": self.sha256}
@@ -163,9 +162,7 @@ def _candidate(release, backend):
             and type(size) is int
             and 0 < size <= _MAX_ARCHIVE
         ):
-            return PrebuiltUpdate(
-                backend, tag, name, url, digest[7:], size, release.get("prerelease") is True
-            )
+            return PrebuiltUpdate(backend, tag, name, url, digest[7:], size)
     return None
 
 

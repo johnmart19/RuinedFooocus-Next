@@ -193,9 +193,7 @@ def prepare_environment(skip_install=False):
         installed_cuda = inspect_installed_cuda(os_platform)
         installed_cpu = inspect_installed_cpu() if args.cpu else None
         keep_cpu = bool(installed_cpu and not (REINSTALL_ALL or REINSTALL_TORCH))
-        torch_platform = select_torch_platform(
-            torchruntime, os_platform, installed_rocm, installed_cuda
-        )
+        torch_platform = select_torch_platform(torchruntime, installed_rocm, installed_cuda)
         keep_cuda = preserve_installed_cuda(
             installed_cuda,
             torch_platform,
@@ -594,7 +592,7 @@ threading.Thread(target=_load_web_server, name="rf-load-server", daemon=True).st
 if not skip_install:
     from ruinedfooocus.packaging import native_sources
 
-    if native_sources.verify_sources(git_repos, script_path) is False:
+    if native_sources.verify_sources(git_repos) is False:
         # The rejected revision's packages may differ; match the restored one.
         prepare_environment(skip_install)
 if args.openvino_image == "auto":

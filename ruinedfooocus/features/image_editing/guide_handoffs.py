@@ -176,11 +176,11 @@ def automatic_source_size(data):
     return plan["target"] if plan is not None else None
 
 
-def capture_request(data, *, store, owner, manager, family):
+def capture_request(data, *, owner, manager, family):
     """Shared capture hook; ordinary generation has no guide-specific changes."""
     if KEY not in data:
         return data
-    request = validate_request(data, store=store, owner=owner, manager=manager, family=family)
+    request = validate_request(data, owner=owner, manager=manager, family=family)
     return dict(
         data,
         input_image=request_image(request.source),
@@ -282,7 +282,7 @@ def capture_uploaded_guide_inputs(
     )
 
 
-def validate_request(data, *, store, owner, manager, family):
+def validate_request(data, *, owner, manager, family):
     request = captured(data)
     if request is None:
         raise ValueError("Capture the original source and its guide before controlled editing.")

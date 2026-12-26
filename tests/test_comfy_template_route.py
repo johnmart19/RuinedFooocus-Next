@@ -82,11 +82,6 @@ def flow():
     return wt.Workflow(prompt, controls, ["save"])
 
 
-class Component:
-    def __init__(self, category, embedded, path, active=True):
-        self.category, self.embedded, self.path, self.active = category, embedded, path, active
-
-
 class RouteTests(unittest.TestCase):
     def setUp(self):
         files = {

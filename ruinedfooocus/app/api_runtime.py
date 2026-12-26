@@ -1278,11 +1278,7 @@ def _pending_image_operation(payload, selected, pending, runtime, *, owner=None)
             runtime=runtime,
             prepared_primary={
                 key: installed[key]
-                for key in (
-                    "_prepared_primary_asset",
-                    "_image_source_warnings",
-                    "_image_preparation_policy",
-                )
+                for key in ("_prepared_primary_asset", "_image_source_warnings")
                 if key in installed
             },
         )
@@ -2080,7 +2076,7 @@ def _image_operation(payload, selected, *, owner=None, runtime=None, prepared_pr
     if "qwen_layer_count" in payload:
         values["qwen_layer_count"] = payload["qwen_layer_count"]
     guidance = {key: payload[key] for key in FIELD_SCHEMA if key in payload}
-    values.update(resolve_guidance(guidance, settings, family, selected["name"]))
+    values.update(resolve_guidance(guidance, settings, family))
     if default_control and not layered:
         from ruinedfooocus.features.models.image_components import edit_control
 
@@ -2252,7 +2248,6 @@ def _image_operation(payload, selected, *, owner=None, runtime=None, prepared_pr
             paths,
             family=family,
             controls=control,
-            performance=performance_settings,
             resolutions=resolution_settings,
         )
     data = _capture_editor_operation(
@@ -2284,7 +2279,6 @@ def _image_operation(payload, selected, *, owner=None, runtime=None, prepared_pr
         paths,
         family=family if not utility else None,
         controls=data.get("controlnet"),
-        performance=performance_settings,
         resolutions=resolution_settings,
     )
     if data.get("_editor_operation") is not None:

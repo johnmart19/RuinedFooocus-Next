@@ -190,9 +190,6 @@ def automatic_words(prompt, groups, shared=(), outfit="", own_clothes=False):
     # Some makers add a joke in upside-down letters.
     lists = [tags for tags in lists if tags and not re.search(r"[\u0250-\u02af]", "".join(tags))]
 
-    def clothes(tags):
-        return sum(_noun(tag) in CLOTHES for tag in tags)
-
     def chosen(index):
         own = [
             t for t in lists[index] if all(t not in x for i, x in enumerate(lists) if i != index)
@@ -203,7 +200,7 @@ def automatic_words(prompt, groups, shared=(), outfit="", own_clothes=False):
     words = set(_WORDS.findall(prompt))
     dressed = own_clothes or any(word in words for word in OUTFITS)
     picked = next((i for i in range(1, len(lists)) if chosen(i)), None)
-    complete = bool(lists) and clothes(lists[0]) >= 3
+    complete = bool(lists) and _clothes(lists[0]) >= 3
     # A whole look is in the prompt already, maybe edited: what was taken out stays out.
     written = {
         index
@@ -219,9 +216,9 @@ def automatic_words(prompt, groups, shared=(), outfit="", own_clothes=False):
         used += lists[0]
     if picked and picked not in written:
         used += lists[picked]
-    elif lists and not picked and not complete and not dressed and not clothes(shared) >= 3:
-        used += next((tags for tags in lists[1:] if clothes(tags) >= 3), [])
-        if len(words & set(CLOTHES)) < 2 and clothes(used) < 2:
+    elif lists and not picked and not complete and not dressed and not _clothes(shared) >= 3:
+        used += next((tags for tags in lists[1:] if _clothes(tags) >= 3), [])
+        if len(words & set(CLOTHES)) < 2 and _clothes(used) < 2:
             used += [tag for tag in _tags(outfit) if tag not in used]
     few = sum(_noun(tag) is not None for tag in used) < CHARACTER_TAGS
     if few or not any(_noun(tag) in BODY for tag in used):
@@ -301,15 +298,17 @@ def _alike(one, two):
     return len(one & two) >= 0.8 * max(len(one | two), 1)
 
 
+def _clothes(tags):
+    """How many of the tags name clothes."""
+    return sum(_noun(tag) in CLOTHES for tag in tags)
+
+
 def presets(groups, blocks, text=""):
     """Whole looks to choose from: [{label, words}], from the maker's trigger words and the
     tag lists on the page. An outfit without the character gets the character's words."""
     lists = [list(dict.fromkeys(_tags(group))) for group in groups]
     lists = [tags for tags in lists if tags]
     first = lists[0] if lists else []
-
-    def clothes(tags):
-        return sum(_noun(tag) in CLOTHES for tag in tags)
 
     joined = []
     for block in blocks:
@@ -319,7 +318,7 @@ def presets(groups, blocks, text=""):
         if (
             last
             and last["heading"] == block["heading"]
-            and clothes(last["tags"]) < 3 <= clothes(tags)
+            and _clothes(last["tags"]) < 3 <= _clothes(tags)
             and last["tags"][0] not in tags
         ):
             last["tags"] += [tag for tag in tags if tag not in last["tags"]]
@@ -327,9 +326,9 @@ def presets(groups, blocks, text=""):
             joined.append({"heading": block["heading"], "tags": tags})
     found = []
     for heading, tags in [*((b["heading"], b["tags"]) for b in joined), *(("", t) for t in lists)]:
-        if clothes(tags) < 3:
+        if _clothes(tags) < 3:
             continue
-        if first and first is not tags and clothes(first) < 3 and first[0] not in tags:
+        if first and first is not tags and _clothes(first) < 3 and first[0] not in tags:
             tags = [*first, *(tag for tag in tags if tag not in first)]
         if not any(_alike(tags, known["tags"]) for known in found):
             found.append({"label": _look_name(tags, heading, text), "tags": tags})
