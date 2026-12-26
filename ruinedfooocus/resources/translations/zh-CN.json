@@ -2993,7 +2993,7 @@
   "desktop.turn_a_picture_into_a_3d_model": "把图片变成 3D 模型",
   "desktop.this_model_works_from_a_picture": "此模型需要以图片为基础",
   "desktop.use_one_picture_that_shows_the_front_side_and_back_next_to_e": "请使用一张并排显示正面、侧面和背面的图片。",
-  "desktop.a_plain_background_works_best_show_a_character_from_the_fron": "纯色背景效果最好。角色请使用正面全身图。",
+  "desktop.a_plain_background_works_best_show_a_character_from_the_fron": "纯色背景效果最好。请从正面展示角色全身，手臂稍微离开身体。",
   "desktop.try_an_example": "试试示例",
   "desktop.no_picture_yet_make_one_in_images_first": "还没有图片？先在“图像”中生成一张：",
   "desktop.this_picture_could_not_be_shown": "无法显示此图片。",

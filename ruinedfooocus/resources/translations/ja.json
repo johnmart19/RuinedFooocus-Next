@@ -2993,7 +2993,7 @@
   "desktop.turn_a_picture_into_a_3d_model": "画像を 3D モデルにする",
   "desktop.this_model_works_from_a_picture": "このモデルは画像をもとに作業します",
   "desktop.use_one_picture_that_shows_the_front_side_and_back_next_to_e": "正面、横、背面が並んだ 1 枚の画像を使ってください。",
-  "desktop.a_plain_background_works_best_show_a_character_from_the_fron": "無地の背景が最適です。キャラクターは正面から全身を写してください。",
+  "desktop.a_plain_background_works_best_show_a_character_from_the_fron": "無地の背景が最適です。キャラクターは正面から全身を写し、腕を体から少し離してください。",
   "desktop.try_an_example": "例を試す",
   "desktop.no_picture_yet_make_one_in_images_first": "画像がまだない場合は、先に「画像」で作成:",
   "desktop.this_picture_could_not_be_shown": "この画像を表示できませんでした。",

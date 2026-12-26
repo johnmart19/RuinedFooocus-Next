@@ -2990,7 +2990,7 @@
   "Turn a picture into a 3D model": "desktop.turn_a_picture_into_a_3d_model",
   "This model works from a picture": "desktop.this_model_works_from_a_picture",
   "Use one picture that shows the front, side and back next to each other.": "desktop.use_one_picture_that_shows_the_front_side_and_back_next_to_e",
-  "A plain background works best. Show a character from the front, with the whole body.": "desktop.a_plain_background_works_best_show_a_character_from_the_fron",
+  "A plain background works best. Show a character from the front, with the whole body and the arms a little away from it.": "desktop.a_plain_background_works_best_show_a_character_from_the_fron",
   "Try an example": "desktop.try_an_example",
   "No picture yet? Make one in Images first:": "desktop.no_picture_yet_make_one_in_images_first",
   "This picture could not be shown.": "desktop.this_picture_could_not_be_shown",

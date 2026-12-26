@@ -64,6 +64,7 @@ const SOUND: Start = {
 
 /** Pictures 3D models build from well, drawn in Images first (docs/user-guide.md). */
 export const PICTURES_FOR_3D = [
+  "Adventurer in a plain jacket, trousers and boots, full body, front view, standing straight, arms held slightly away from the body, empty hands, plain white background, soft even light",
   "Toy robot with a round head, full body, front view, plain white background, soft even light",
   "Small wooden treasure chest with iron bands, front view, plain white background, soft even light",
 ];
