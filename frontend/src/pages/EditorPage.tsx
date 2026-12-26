@@ -573,7 +573,9 @@ export const EditorPage: React.FC = () => {
     if (target) {
       clearPendingEditorPath();
       void openSession("gallery", target, false, true);
-    } else if (!snapshot && ready) {
+    } else if (!snapshot && ready && !openingRef.current) {
+      // Taking the request over clears it, which leads here again while the picture asked for
+      // is still opening: the last one then came back in its place.
       if (!kept.sessionId) return openLatest();
       const turn = ++openingRef.current;
       apiFetch<EditorSnapshot>(`/api/v1/editor/sessions/${kept.sessionId}`)
