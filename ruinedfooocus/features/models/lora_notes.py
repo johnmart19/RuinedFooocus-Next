@@ -34,8 +34,12 @@ GARMENTS = set(
 # Small things people know a character by. They stay when the clothes change.
 KEPT = set(
     "hairband headband hairclip hairclips hairpin earring earrings glasses eyepatch blindfold "
-    "headset headphones monocle".split()
+    "headset headphones monocle "
+    # Of the body as well, in words that are no part of it by themselves.
+    "mark marks sidelock sidelocks fingernails claws whiskers beard mustache stubble eyeliner "
+    "eyeshadow makeup".split()
 )
+_HAIRSTYLE = re.compile(r"\b(side up|(hime|bob|pixie|bowl|undercut) ?cut|undercut|mohawk)\b")
 # A prompt with one of these dresses the character itself: the usual outfit stays out.
 OUTFITS = (
     "dress swimsuit bikini kimono yukata hanfu uniform armor armour pajamas pyjamas suit gown "
@@ -95,7 +99,11 @@ def _noun(tag):
 
 def _keeps(tag):
     """Whether a tag belongs to the character in any outfit: its body or its hair pieces."""
-    return _noun(tag) in BODY or bool(({"hair"} | KEPT) & set(_WORDS.findall(tag)))
+    return (
+        _noun(tag) in BODY
+        or bool(({"hair"} | KEPT) & set(_WORDS.findall(tag)))
+        or bool(_HAIRSTYLE.search(tag))
+    )
 
 
 def looks(metadata):
@@ -221,6 +229,10 @@ def automatic_words(prompt, groups, shared=(), outfit="", own_clothes=False):
     if dressed and used:
         # The trigger and the body stay; "navel" or "hood down" belong to the old outfit.
         used = [used[0], *(t for t in used if _keeps(t) or re.search(r"male$", t))]
+        # What the maker's pictures always show and the word list leaves out, such as a hair
+        # bow; a second kind of hair or eyes would contradict the first.
+        known = {_noun(tag) for tag in used}
+        used += [t for t in shared if _keeps(t) and (_noun(t) is None or _noun(t) not in known)]
     used = [tag for tag in dict.fromkeys(used) if not _ADULT.search(tag)]
     looks_left = set(missing_looks(prompt, [tag for tag in used if _noun(tag)]))
     return [
