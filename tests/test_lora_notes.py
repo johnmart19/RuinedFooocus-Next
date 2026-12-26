@@ -283,6 +283,18 @@ class PageTests(unittest.TestCase):
                 read.assert_called_once()
             self.assertEqual(json.loads((Path(folder) / "x.page.json").read_text("utf-8"))["id"], 7)
 
+    def test_the_file_tells_what_the_character_usually_wears(self):
+        tags = {"10_x": {"1girl": 60, "red cape": 30, "hair bow": 30, "white dress": 12, "hat": 3}}
+        header = {"__metadata__": {"ss_tag_frequency": json.dumps(tags)}}
+        with patch(
+            "ruinedfooocus.features.models.model_identity.cached_safetensors_header",
+            return_value=header,
+        ):
+            worn = lora_notes.trained_clothes("x.safetensors")
+            self.assertEqual(worn, ["red cape", "white dress"])
+            left_out = lora_notes.replaced_clothes("raincoat", ["x", ", ".join(worn)], "", True)
+            self.assertEqual(left_out, ["red cape", "white dress"])
+
     def test_a_lora_without_words_says_what_its_file_tells(self):
         tags = {"10_x": {"sampla": 40, "1girl": 40, "pink hair": 30, "hat": 3, "a" * 60: 40}}
         found, header = {}, {"__metadata__": {"ss_tag_frequency": json.dumps(tags)}}

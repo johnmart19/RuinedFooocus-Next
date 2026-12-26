@@ -470,9 +470,8 @@ COMMON = set(
 )
 
 
-def trained_tags(path):
-    """The tags most of a LoRA's training pictures share, from its own file: for one whose
-    maker names no words."""
+def _tag_counts(path):
+    """How often each tag stands beside a LoRA's training pictures, from its own file."""
     from ruinedfooocus.features.models.model_identity import cached_safetensors_header
 
     try:
@@ -483,7 +482,26 @@ def trained_tags(path):
             for tag, count in folder.items():
                 counts[" ".join(tag.split()).lower()] += int(count)
     except (OSError, ValueError, TypeError, AttributeError):
-        return []
+        return Counter()
+    return counts
+
+
+def trained_clothes(path):
+    """What a LoRA's character wears in at least a sixth of its training pictures. The maker's
+    word list often is the name alone, and then nobody knows what to leave out."""
+    counts = _tag_counts(path)
+    most = max(counts.values(), default=0)
+    return [
+        tag
+        for tag, count in counts.most_common(200)
+        if count * 6 >= most and _noun(tag) in CLOTHES and not _keeps(tag) and len(tag) <= 40
+    ][:20]
+
+
+def trained_tags(path):
+    """The tags most of a LoRA's training pictures share: for one whose maker names no
+    words."""
+    counts = _tag_counts(path)
     if not counts:
         return []
     most = max(counts.values())

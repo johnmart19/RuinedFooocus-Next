@@ -149,6 +149,7 @@ def lora_trigger_words(gen_data, prompt):
         automatic_words,
         maker_words,
         replaced_clothes,
+        trained_clothes,
     )
     from ruinedfooocus.features.models.selection import clean_trigger_words
 
@@ -168,7 +169,8 @@ def lora_trigger_words(gen_data, prompt):
             place["words"] = ", ".join(automatic_words(own, groups, looks, outfit, free))
             continue
         missing += automatic_words(prompt, groups, looks, outfit, free)
-        replaced += replaced_clothes(prompt, groups, outfit, free)
+        worn = [*groups, ", ".join(trained_clothes(path))] if free and path else groups
+        replaced += replaced_clothes(prompt, worn, outfit, free)
     return ", ".join(dict.fromkeys(missing)), ", ".join(dict.fromkeys(replaced))
 
 
