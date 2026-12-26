@@ -24,6 +24,10 @@ _KINDS = (
     ("LoadVideo", "Reading the input"),
     ("Load3D", "Reading the input"),
     ("TextGenerate", "Writing the prompt"),
+    # These write the whole song, token by token, before it gets its sound: minutes, not a moment.
+    ("MiniMaxMusic3TextEncode", "Writing the song"),
+    ("GenerateMusic", "Writing the song"),
+    ("GenerateABC", "Writing the song"),
     ("TextEncode", "Encoding the prompt"),
     ("CLIPVisionEncode", "Reading the input picture"),
     ("VAEEncode", "Encoding the input"),

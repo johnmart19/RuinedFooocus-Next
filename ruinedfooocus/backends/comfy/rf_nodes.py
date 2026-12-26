@@ -1005,8 +1005,65 @@ class RFSaveImage:
         return {"ui": {"images": saved}}
 
 
+# The loudest a saved song gets: a little under full scale.
+PEAK = 0.98
+
+
+def write_flac(path, waveform, rate):
+    """One sound ([channels, samples], -1 to 1) as lossless FLAC with 24 bits. A model's song
+    can pass full scale; cut off there it crackles, so then all of it gets quieter."""
+    import av
+    import numpy as np
+
+    sound = np.nan_to_num(waveform.detach().cpu().float().numpy()[:2]).astype(np.float64)
+    if (loudest := np.abs(sound).max(initial=0)) > 1:
+        sound *= PEAK / loudest
+    whole = np.round(sound * (2**23 - 1)).astype(np.int32) << 8
+    layout = "mono" if len(whole) == 1 else "stereo"
+    with av.open(str(path), "w", format="flac") as container:
+        stream = container.add_stream("flac", rate=int(rate), layout=layout)
+        stream.codec_context.format = "s32"  # FLAC keeps the upper 24 bits.
+        frame = av.AudioFrame.from_ndarray(whole.T.reshape(1, -1), format="s32", layout=layout)
+        frame.sample_rate, frame.pts = int(rate), 0
+        container.mux(stream.encode(frame))
+        container.mux(stream.encode(None))
+
+
+class RFSaveAudio:
+    """Saves sound without loss, whatever its workflow would write: most music workflows save
+    MP3, and ComfyUI's FLAC has 16 bits."""
+
+    CATEGORY = "RuinedFooocus/audio"
+    RETURN_TYPES = ()
+    OUTPUT_NODE = True
+    FUNCTION = "save"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "audio": ("AUDIO",),
+                "filename_prefix": ("STRING", {"default": "audio/ComfyUI"}),
+            }
+        }
+
+    def save(self, audio, filename_prefix):
+        import folder_paths
+
+        folder, name, counter, subfolder, _ = folder_paths.get_save_image_path(
+            filename_prefix, folder_paths.get_output_directory()
+        )
+        saved = []
+        for number, waveform in enumerate(audio["waveform"], counter):
+            file = f"{name}_{number:05}.flac"
+            write_flac(Path(folder) / file, waveform, audio["sample_rate"])
+            saved.append({"filename": file, "subfolder": subfolder, "type": "output"})
+        return {"ui": {"audio": saved}}
+
+
 NODE_CLASS_MAPPINGS = {
     "RFSaveImage": RFSaveImage,
+    "RFSaveAudio": RFSaveAudio,
     "RFPlacedLoras": placed_loras.RFPlacedLoras,
     "RFVOIDTiledVAE": RFVOIDTiledVAE,
     "RFBlockMappedLora": RFBlockMappedLora,
@@ -1025,6 +1082,7 @@ NODE_CLASS_MAPPINGS = {
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RFSaveImage": "Finished pictures for RuinedFooocus",
+    "RFSaveAudio": "Lossless sound for RuinedFooocus",
     "RFPlacedLoras": "LoRAs in their own part of the picture (RuinedFooocus)",
     "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",
     "RFVideoDecode": "Video decode for the free GPU memory (RuinedFooocus)",

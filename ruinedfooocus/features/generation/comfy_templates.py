@@ -4337,6 +4337,7 @@ PLAIN_NODES = {
     "CFGOverride": "Guidance for part of the steps",
     "CLIPVisionEncode": "Picture reading",
     "ControlNetInpaintingAliMamaApply": "Inpainting control",
+    "CreateCameraInfo": "Camera of the preview",
     "DecimateMesh": "Fewer triangles",
     "ImageCompositeMasked": "Put back into the picture",
     "Ideogram4Scheduler": "Noise schedule",
@@ -4349,13 +4350,16 @@ PLAIN_NODES = {
     "MOSSImageControl": "Color and depth control",
     "Pixal3DMultiViewConditioning": "Camera angle",
     "RemeshMesh": "Rebuild the surface",
+    "RenderSplat": "Preview video",
     "RescaleCFG": "Soften guidance",
     "SkipLayerGuidanceDiTSimple": "Cleaner structure",
+    "SplatToMesh": "Surface from the points",
     "TemporalScoreRescaling": "Detail balance",
     "GrowMask": "Mask edge",
     "ImageBlur": "Mask edge",
     "TextGenerate": "Prompt writer",
     "TextGenerateV2": "Prompt writer",
+    "Trellis2TextureGuide": "Colours from the picture",
     "Trellis2UpsampleStage": "Fine shape",
     "UnwrapMesh": "Texture layout",
     "VaeDecodeStructureTrellis2": "Rough shape",
@@ -4565,10 +4569,13 @@ MESH_QUALITY_OPTION = {
     "kind": "COMBO",
     "default": "High",
     "choices": list(MESH_QUALITIES),
-    "info": (
-        "Standard: small file, fewer details; High: for games and viewing, about 40 MB; "
-        "Best: for printing and sculpting, about 200 MB, and slower."
-    ),
+    # Each choice says itself what it is for: no text below to match with the names.
+    "choice_labels": {
+        "Standard": "Standard · small file, fewer details",
+        "High": "High · games and viewing, 40 MB",
+        "Best": "Best · printing, 200 MB, slower",
+    },
+    "info": "",
     "advanced": False,
 }
 
@@ -7806,8 +7813,12 @@ def sampling_used(prompt):
     return found
 
 
+SAVES_AUDIO = ("SaveAudio", "SaveAudioMP3", "SaveAudioOpus", "SaveAudioAdvanced", "PreviewAudio")
+
+
 def _finished_pixels(prompt, outputs, data):
-    """The graph with its picture outputs handed to RF as they are (RFSaveImage)."""
+    """The graph with its picture outputs handed to RF as they are (RFSaveImage), and its
+    sound saved without loss (RFSaveAudio)."""
     from ruinedfooocus.features.image_processing.native_image_formats import advanced_output
 
     changed = {
@@ -7822,6 +7833,13 @@ def _finished_pixels(prompt, outputs, data):
         for key in outputs
         if prompt.get(key, {}).get("class_type") in ("SaveImage", "PreviewImage")
     }
+    for key in outputs:
+        node = prompt.get(key, {})
+        if node.get("class_type") in SAVES_AUDIO and "audio" in node["inputs"]:
+            changed[key] = {
+                "class_type": "RFSaveAudio",
+                "inputs": {"audio": node["inputs"]["audio"], "filename_prefix": "audio/ComfyUI"},
+            }
     return {**prompt, **changed}
 
 

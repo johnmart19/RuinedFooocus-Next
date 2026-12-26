@@ -74,7 +74,6 @@ def initialize_backend(launch_args):
 
         torch_platform = select_torch_platform(
             torchruntime,
-            os_platform,
             inspect_installed_rocm(os_platform),
             inspect_installed_cuda(os_platform),
         )
@@ -686,6 +685,58 @@ def configure_rocm_linear():
     return True
 
 
+# rocBLAS refuses a matrix with this many rows ("internal error"), hipBLASLt does not.
+ROCBLAS_ROWS = 2**24
+
+
+def weighted_sum_axis(equation, tensor, weights):
+    """The axis an einsum sums with one weight per layer ("blht,l->bht"), or None."""
+    if not isinstance(equation, str) or weights.ndim != 1:
+        return None
+    given, arrow, result = equation.replace(" ", "").partition("->")
+    left, comma, right = given.partition(",")
+    if not (arrow and comma and len(right) == 1 and left.isalpha() and left.count(right) == 1):
+        return None
+    return left.index(right) if result == left.replace(right, "") else None
+
+
+def weighted_sum(tensor, weights, axis):
+    """That einsum layer by layer: no matrix, so no limit to its size."""
+    layers = tensor.unbind(axis)
+    result = layers[0] * weights[0]
+    for layer, weight in zip(layers[1:], weights[1:], strict=True):
+        result += layer * weight
+    return result
+
+
+def configure_rocm_einsum():
+    """Long songs: MiniMax Music sums its layers over the whole song in one matrix, which
+    passed rocBLAS's limit after 82 seconds and ended every longer song with an error."""
+    import torch
+
+    if not torch.version.hip or getattr(torch.einsum, "_rf_rocm", False):
+        return False
+    original = torch.einsum
+
+    def einsum(equation, *operands):
+        if len(operands) == 2 and all(isinstance(one, torch.Tensor) for one in operands):
+            tensor, weights = operands
+            if (
+                tensor.is_cuda
+                and weights.ndim == 1
+                and tensor.numel() >= ROCBLAS_ROWS * len(weights)
+                and not torch.is_grad_enabled()
+            ):
+                axis = weighted_sum_axis(equation, tensor, weights)
+                if axis is not None:
+                    return weighted_sum(tensor, weights, axis)
+        return original(equation, *operands)
+
+    einsum._rf_rocm = True
+    torch.einsum = einsum
+    return True
+
+
 def through_file_cache(read, into_ram=False):
     """Weights that are not on the card come from the system's file cache.
 
@@ -831,6 +882,72 @@ def configure_rocm_conv3d():
     return True
 
 
+# A 2D filter that lays out more than this at once goes over the picture in strips.
+STRIP_BYTES = 1536 * 1024**2
+
+
+def conv2d_strips(input, weight, stride, padding, dilation, groups):
+    """Into how many strips a filter is cut; 1 for one that fits, or a kind left alone."""
+    if input.ndim != 4 or groups != 1 or stride != (1, 1) or dilation != (1, 1):
+        return 1
+    high, wide = weight.shape[2:]
+    if high == wide == 1:
+        return 1
+    places = input.shape[0] * input.shape[2] * input.shape[3]
+    laid_out = places * input.shape[1] * high * wide * input.element_size()
+    return min(max(1, -(-laid_out // STRIP_BYTES)), max(1, input.shape[2] // high))
+
+
+def conv2d_in_strips(conv2d, strips, input, weight, bias, padding):
+    """The same filter strip by strip, each with the rows its edges need: same result."""
+    import torch
+    from torch.nn.functional import pad
+
+    kernel, rows, above = weight.shape[2], input.shape[2], padding[0]
+    total = rows + 2 * above - kernel + 1
+    size = -(-total // strips)
+    done = []
+    for start in range(0, total, size):
+        stop = min(start + size, total)
+        top, bottom = start - above, stop + kernel - 1 - above
+        part = input[:, :, max(0, top) : min(rows, bottom)]
+        if top < 0 or bottom > rows:
+            part = pad(part, (0, 0, max(0, -top), max(0, bottom - rows)))
+        done.append(conv2d(part, weight, bias, 1, (0, padding[1])))
+    return torch.cat(done, 2)
+
+
+def configure_rocm_conv2d():
+    """Without MIOpen PyTorch lays out a whole filter in memory: the last one of ACE Music's
+    decoder asked for 12 GB for any song and failed on every AMD card with less free."""
+    import torch
+    import torch.nn.functional as functional
+
+    if not torch.version.hip or getattr(functional.conv2d, "_rf_rocm", False):
+        return False
+    original = functional.conv2d
+
+    def pair(value):
+        return tuple(value) if isinstance(value, tuple | list) else (value, value)
+
+    def conv2d(input, weight, bias=None, stride=1, padding=0, dilation=1, groups=1):
+        if (
+            input.is_cuda
+            and not isinstance(padding, str)
+            and not torch.backends.cudnn.enabled
+            and not torch.is_grad_enabled()
+        ):
+            shape = pair(stride), pair(padding), pair(dilation), groups
+            strips = conv2d_strips(input, weight, *shape)
+            if strips > 1:
+                return conv2d_in_strips(original, strips, input, weight, bias, shape[1])
+        return original(input, weight, bias, stride, padding, dilation, groups)
+
+    conv2d._rf_rocm = True
+    functional.conv2d = conv2d
+    return True
+
+
 def configure_rocm_attention():
     """ROCm fixes around Torch's SDPA, for every caller (ComfyUI models, encoders).
 
@@ -914,7 +1031,9 @@ def configure_torch_compatibility():
 
     configure_rocm_attention()
     configure_rocm_conv3d()
+    configure_rocm_conv2d()
     configure_rocm_linear()
+    configure_rocm_einsum()
     from ruinedfooocus.backends.comfy import cpu_math
 
     cpu_math.install()

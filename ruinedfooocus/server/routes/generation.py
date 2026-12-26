@@ -338,7 +338,7 @@ def _model_config_payload(
         family, None, True, checkpoint, shared.performance_settings, workflow=workflow or ""
     )
     recommended_size = shared.resolution_settings.aspect_ratios.get(recommended_resolution)
-    uses_cfg = not without_cfg(shared.performance_settings, checkpoint)
+    uses_cfg = not without_cfg(checkpoint)
     try:
         guidance_caps = image_guidance.capabilities(family)
     except Exception:
@@ -1499,6 +1499,18 @@ def _refuse_guest_job(payload: GenerationJobRequest) -> None:
         raise HTTPException(403, "Guests can make images only.")
 
 
+def _shown_size(models, checkpoint, width, height):
+    """The size the queue shows; none for sound and 3D models, which have no picture size."""
+    from ruinedfooocus.features.generation import comfy_templates
+
+    if ":" in checkpoint:  # audio.cpp and 3D tools name themselves "engine:model".
+        return 0, 0
+    path = models.get_file("checkpoints", checkpoint)
+    if path is not None and comfy_templates.model_kind(path) in ("audio", "3d"):
+        return 0, 0
+    return width, height
+
+
 def submit_job(payload: GenerationJobRequest, owner) -> dict:
     """Queue one generation job for owner: the route, and Chat's media tools."""
     import ruinedfooocus.app.state as shared
@@ -1545,6 +1557,7 @@ def submit_job(payload: GenerationJobRequest, owner) -> dict:
 
     from ruinedfooocus.app.resource_lifecycle import _REQUEST_OWNER
 
+    width, height = _shown_size(shared.models, checkpoint, width, height)
     record = _new_record(
         None,
         owner,
