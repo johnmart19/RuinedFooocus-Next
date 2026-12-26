@@ -356,8 +356,12 @@ export async function mountViewer(
   } catch {
     return null;
   }
-  // Finer than a plain screen: thin hair and straps flicker otherwise. Splats are heavy.
-  renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, splat ? 1 : 1.5), 2));
+  // Fine when it stands still (thin hair and straps flicker otherwise), coarse while it is
+  // turned: beside a generation the graphics card has little time for the view.
+  const fine = Math.min(Math.max(window.devicePixelRatio, splat ? 1 : 1.5), 2);
+  const coarse = Math.min(window.devicePixelRatio, 1);
+  let ratio = fine;
+  renderer.setPixelRatio(ratio);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = splat ? renderer.toneMapping : ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -412,10 +416,21 @@ export async function mountViewer(
   camera.position.set(1.8, 1.2, 2.4);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
+  controls.dampingFactor = 0.12;
+  // One click of the wheel is a seventh closer, not a twentieth, and towards the mouse.
+  controls.zoomSpeed = 3;
+  controls.zoomToCursor = true;
 
   // Drawn again only when something changed: a large model drawn 60 times a second takes
   // the graphics card from a running generation.
   let changed = true;
+  let lastMove = -Infinity;
+  // The wheel moves the camera at once, outside the drawing loop: its own check of the
+  // controls then finds nothing new, and the zoom was seen only with the next turn.
+  controls.addEventListener("change", () => {
+    changed = true;
+    lastMove = performance.now();
+  });
   const resize = () => {
     changed = true;
     const width = canvas.clientWidth || 1;
@@ -676,8 +691,17 @@ export async function mountViewer(
       renderer.shadowMap.needsUpdate = current !== "painted";
       changed = true;
     }
+    const moving = controls.update();
+    const now = performance.now();
+    if (playing) lastMove = now;
+    const wanted = now - lastMove < 150 ? coarse : fine;
+    if (wanted !== ratio) {
+      ratio = wanted;
+      renderer.setPixelRatio(ratio);
+      changed = true;
+    }
     // Splats are sorted by distance over several frames.
-    if (!controls.update() && !changed && !splat) return;
+    if (!moving && !changed && !splat) return;
     changed = false;
     renderer.render(scene, camera);
   });
