@@ -3777,5 +3777,12 @@
   "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Превращает рисунок в фигурку и рисует остальные стороны. «Автоматически» выбирает модель, которая лучше всего сохраняет персонажа. Меньшей модели нужно меньше видеопамяти.",
   "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Без модели, редактирующей изображения, рисунок используется как есть, вместе с линиями.",
   "Small": "Малая",
-  "Full": "Полная"
+  "Full": "Полная",
+  "Model the head separately": "Моделировать голову отдельно",
+  "A character's head is made as a model of its own and joined to the body: in a full figure the face is too small to get eyes and a mouth. Takes about twice as long.": "Голова персонажа создаётся отдельной моделью и соединяется с телом: на фигуре в полный рост лицо слишком мало, чтобы получились глаза и рот. Занимает примерно вдвое больше времени.",
+  "Making the 3D model": "Создание 3D-модели",
+  "Making the head": "Создание головы",
+  "Joining head and body": "Соединение головы и тела",
+  "Laying the picture onto the model": "Наложение изображения на модель",
+  "Finding the camera of the picture": "Определение камеры изображения"
 }

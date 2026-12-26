@@ -3777,5 +3777,12 @@
   "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Trasforma un disegno in una statuina e disegna gli altri lati. \"Automatico\" sceglie quello che conserva meglio il personaggio. Uno più piccolo richiede meno memoria grafica.",
   "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Senza un modello che modifica le immagini, un disegno viene usato così com’è, con le sue linee.",
   "Small": "Piccolo",
-  "Full": "Completo"
+  "Full": "Completo",
+  "Model the head separately": "Modella la testa separatamente",
+  "A character's head is made as a model of its own and joined to the body: in a full figure the face is too small to get eyes and a mouth. Takes about twice as long.": "La testa di un personaggio viene creata come modello a sé e unita al corpo: in una figura intera il viso è troppo piccolo per avere occhi e bocca. Richiede circa il doppio del tempo.",
+  "Making the 3D model": "Creazione del modello 3D",
+  "Making the head": "Creazione della testa",
+  "Joining head and body": "Unione di testa e corpo",
+  "Laying the picture onto the model": "Applicazione dell’immagine sul modello",
+  "Finding the camera of the picture": "Ricerca della fotocamera dell’immagine"
 }

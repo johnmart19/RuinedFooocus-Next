@@ -7,9 +7,12 @@ picture is laid onto the finished model (``mesh_paint``).
 """
 
 from contextvars import ContextVar
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+
+from ruinedfooocus.features.generation import mesh_head
 
 PREPARE = "rf.mesh_prepare"
 DRAWS = "rf.mesh_edit_model"
@@ -17,6 +20,18 @@ AUTOMATIC = "Automatic"
 SIDES = "rf.mesh_sides"
 COLOURS = "rf.mesh_colours"
 OPTIONS = (
+    {
+        "name": mesh_head.HEAD,
+        "label": "Model the head separately",
+        "kind": "BOOLEAN",
+        "default": True,
+        "choices": [],
+        "info": (
+            "A character's head is made as a model of its own and joined to the body: in a full "
+            "figure the face is too small to get eyes and a mouth. Takes about twice as long."
+        ),
+        "advanced": False,
+    },
     {
         "name": PREPARE,
         "label": "Prepare drawings",
@@ -117,6 +132,9 @@ PIXELS, LONGEST = 1_600_000, 2048
 # Share of the light edge with a dark contour: ink drawings from 0.93, renders to 0.73,
 # painted pictures to 0.8 (measured on 11 pictures and 37 renders).
 INK = 0.85
+# For a model that takes the picture for paint: a drawing with 0.72 gave black edges and a flat
+# head, renders have 0.18 to 0.39.
+INK_AS_PAINT = 0.55
 LINE_SIZES = (1024, 640, 400)  # Longest side: a close-up has thicker lines.
 
 
@@ -374,10 +392,15 @@ def editors():
 def editor():
     """(model name, path, template) of the model that prepares a drawing: the chosen one, else
     the best installed one that keeps the character. None without either."""
+    from ruinedfooocus.features.generation.comfy_templates import companion_files
+
     installed, chosen = editors(), _CHOSEN.get()
-    row = next((row for row in installed if row[0] == chosen), None) or next(
-        (row for row in installed if row[3] in EDITORS), None
-    )
+    row = next((row for row in installed if row[0] == chosen), None)
+    if row is None:
+        fitting = [row for row in installed if row[3] in EDITORS]
+        # One that lacks its text encoder cannot run: a complete one goes first.
+        row = next((row for row in fitting if not companion_files(row[1])), None)
+        row = row or next(iter(fitting), None)
     return row and row[:3]
 
 
@@ -486,15 +509,23 @@ def _edited(pictures, words, run_graph):
             file.unlink(missing_ok=True)
 
 
-def as_figurine(drawing, figure, run_graph, view="front"):
+def as_figurine(drawing, figure, run_graph, view="front", outline=None):
     """The drawing as a picture of a figurine in the drawing's colours, or None when no
-    model that can do it is installed."""
+    model that can do it is installed. With ``outline`` (picture -> its figure) it keeps its
+    own even light: firelight or shadows of a drawing would be painted onto the model."""
     drawing, figure = cropped(drawing, figure)
     render = _edited([drawing], PROMPT + SEEN_FROM[view], run_graph)
     if render is None:
         return None
     if render.size != drawing.size:
         render = render.resize(drawing.size)
+    if outline is not None:
+        from ruinedfooocus.features.generation.mesh_paint import beyond_edge
+
+        own = outline(render)  # Its edge is a few pixels off the drawing's.
+        if np.sum(own & figure) < 0.8 * np.sum(own | figure):
+            raise RuntimeError("the figurine has another outline than the drawing")
+        return _on_ground(beyond_edge(np.asarray(render), own, inset=2) / 255, own)
     return in_colours_of(drawing, render, figure)
 
 
@@ -773,18 +804,70 @@ def with_installed(found):
     return found
 
 
-def options(many):
-    """The switches of a 3D template; ``many``: one that is made for several sides."""
+def options(many, own_paint=False):
+    """The switches of a 3D template; ``many``: one that is made for several sides;
+    ``own_paint``: one that takes the picture for paint itself, and can do the head alone."""
+    left_out = (SIDES, COLOURS) if own_paint else (mesh_head.HEAD,)
     return tuple(
         {**option, "default": True} if many and option["kind"] == "BOOLEAN" else option
         for option in OPTIONS
+        if option["name"] not in left_out
     )
 
 
 def wanted(chosen, name, many=False):
     """The switch ``name`` as set, else its default."""
-    default = next(option["default"] for option in options(many) if option["name"] == name)
+    shown = (*options(many), *options(many, True))
+    default = next(option["default"] for option in shown if option["name"] == name)
     return bool(chosen.get(name, default))
+
+
+def _with_head(picture, figure, gen_data, make, stage, separately):
+    """The results of a model that takes the picture for paint; a character's head is made
+    once more on its own and joined. Without that step the whole model stays."""
+    import uuid
+
+    from ruinedfooocus.app import async_worker as worker
+    from ruinedfooocus.backends.comfy import mesh_nodes
+    from ruinedfooocus.features.image_processing.face_finder import find_faces
+
+    def run(shape, frame, camera):
+        gen_data[mesh_head.CAMERA] = camera
+        try:
+            return make(mesh_head.cut(picture, shape, frame))
+        finally:
+            gen_data.pop(mesh_head.CAMERA, None)
+
+    body, name = mesh_head.frame_of(figure), uuid.uuid4().hex
+    results = run(figure, body, {"keep": name})
+    fov = mesh_nodes.KEPT_NUMBERS.pop(name, None)
+    models = [one for one in results if str(getattr(one, "path", "")).lower().endswith(".glb")]
+    if not separately or fov is None or len(models) != 1:
+        return results
+    made = []
+    try:
+        found = mesh_head.find_head(figure, find_faces(picture.convert("RGB")))
+        if found is None:
+            return results
+        area, cut_at = found
+        body = replace(body, fov=fov)
+        head = mesh_head.head_frame(area, body)
+        print("[3D] The head is made on its own", flush=True)
+        stage("Making the head")
+        made = [Path(one.path) for one in run(area, head, {"fov": head.fov})]
+        stage("Joining head and body")
+        whole = Path(models[0].path)
+        joined = whole.with_name(f"{whole.stem}-whole.glb")
+        rest = mesh_head.join(whole, made[0], body, head, area, cut_at, joined)
+        print(f"[3D] Head joined, {rest * 100:.1f} % of the figure left over", flush=True)
+        joined.replace(whole)
+    except Exception as error:
+        worker.check_interrupt(gen_data)  # Stop ends the job, not only this step.
+        print(f"[3D] The head stays the body's own: {error}", flush=True)
+    finally:
+        for path in made:
+            path.unlink(missing_ok=True)
+    return results
 
 
 def around(template, gen_data, callback, make):
@@ -805,12 +888,14 @@ def around(template, gen_data, callback, make):
     source = comfy_templates.media_image(gen_data)
     chosen = (gen_data.get(comfy_templates.OPTIONS_KEY) or {}).get(template) or {}
     prepare, colours = wanted(chosen, PREPARE), wanted(chosen, COLOURS)
+    own_paint = mesh_head.applies(template)
+    colours = colours and not own_paint
     many = comfy_templates.takes_views(template)
     # A back that the picture itself shows is used either way, unless switched off by hand.
     several = many or _may_switch(template, chosen)
     draw = several and wanted(chosen, SIDES, many)
     own_back = several and wanted(chosen, SIDES, True)
-    if source is None or not applies(template) or not (prepare or colours or draw):
+    if source is None or not applies(template) or not (prepare or colours or draw or own_paint):
         return make(None)
     _CHOSEN.set(str(chosen.get(DRAWS) or AUTOMATIC))
     name_stage = getattr(callback, "stage", None)
@@ -850,11 +935,16 @@ def around(template, gen_data, callback, make):
         nonlocal drawn
         figure = figure_in(picture, template, run_graph)
         lines = ink_share(picture, figure)
-        print(f"[3D] Ink contour: {lines:.2f} (a drawing: from {INK})", flush=True)
-        if not prepare or lines < INK:
+        limit = INK_AS_PAINT if own_paint else INK
+        print(f"[3D] Ink contour: {lines:.2f} (a drawing: from {limit})", flush=True)
+        if not prepare or lines < limit:
             return picture, figure, False
         stage("Turning the drawing into a figurine")
-        figurine = as_figurine(picture, figure, run_graph, view)
+        # Without the figurine the figure in the picture still counts, for the head as well.
+        outline = (lambda image: figure_in(image, template, run_graph)) if own_paint else None
+        figurine = attempt(
+            "The figurine", lambda: as_figurine(picture, figure, run_graph, view, outline)
+        )
         if figurine is None:
             print(
                 "[3D] The picture has ink lines; a model that edits by words would prepare it.",
@@ -910,7 +1000,11 @@ def around(template, gen_data, callback, make):
     if many and back and not views:
         replaced = None  # The workflow says itself which sides it misses.
 
-    results = make(replaced or (picture if other else None), views, other)
+    if own_paint and figure is not None and np.any(figure):
+        stage("Making the 3D model")
+        results = _with_head(picture, figure, gen_data, make, stage, wanted(chosen, mesh_head.HEAD))
+    else:
+        results = make(replaced or (picture if other else None), views, other)
     if figure is None:
         return results
 

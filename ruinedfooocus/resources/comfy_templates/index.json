@@ -202,6 +202,32 @@
     "category": "Foundation",
     "templates": [
       {
+        "name": "rf_3d_sdforcer_image_to_model",
+        "title": "SDForcer: Image to Model",
+        "description": "A detailed, painted 3D model from one picture: finer shape than Pixal3D, with the picture's own colours on the side it shows. RF makes a character's head as a model of its own and joins both.",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": ["Image to 3D", "3D"],
+        "models": ["SDForcer", "Pixal3D"],
+        "date": "2026-12-24",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://huggingface.co/Voxoul/SDForcer",
+        "io": {
+          "inputs": [
+            {
+              "nodeId": 2,
+              "nodeType": "LoadImage",
+              "file": "3d_hunyuan3d_image_to_model_input_image.png",
+              "mediaType": "image"
+            }
+          ]
+        },
+        "size": 10900000000
+      },
+      {
         "name": "rf_3d_hunyuan3d_v2_mini",
         "title": "Hunyuan3D 2 mini: Image to Model",
         "description": "Tencent's 0.6B Hunyuan3D 2 mini shape model: a mesh from one image. ComfyUI's official Hunyuan3D 2.0 template with the mini checkpoint.",

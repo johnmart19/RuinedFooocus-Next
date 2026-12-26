@@ -3777,5 +3777,12 @@
   "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Maakt van een tekening een beeldje en tekent de andere kanten. \"Automatisch\" neemt het model dat het personage het best behoudt. Een kleiner model heeft minder grafisch geheugen nodig.",
   "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Zonder een model dat afbeeldingen bewerkt, wordt een tekening ongewijzigd gebruikt, met de lijnen.",
   "Small": "Klein",
-  "Full": "Volledig"
+  "Full": "Volledig",
+  "Model the head separately": "Hoofd apart modelleren",
+  "A character's head is made as a model of its own and joined to the body: in a full figure the face is too small to get eyes and a mouth. Takes about twice as long.": "Het hoofd van een personage wordt als eigen model gemaakt en aan het lichaam gezet: in een hele figuur is het gezicht te klein voor ogen en een mond. Duurt ongeveer twee keer zo lang.",
+  "Making the 3D model": "3D-model wordt gemaakt",
+  "Making the head": "Hoofd wordt gemaakt",
+  "Joining head and body": "Hoofd en lichaam worden samengevoegd",
+  "Laying the picture onto the model": "Afbeelding op het model leggen",
+  "Finding the camera of the picture": "Camera van de afbeelding bepalen"
 }

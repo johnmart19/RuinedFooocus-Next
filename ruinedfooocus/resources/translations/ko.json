@@ -3777,5 +3777,12 @@
   "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "그림을 피규어로 바꾸고 다른 면을 그립니다. \"자동\"은 캐릭터를 가장 잘 유지하는 모델을 사용합니다. 작은 모델은 그래픽 메모리가 덜 필요합니다.",
   "Without a model that edits pictures, a drawing is used as it is, with its lines.": "이미지를 편집하는 모델이 없으면 그림을 선이 있는 그대로 사용합니다.",
   "Small": "작은 버전",
-  "Full": "전체 버전"
+  "Full": "전체 버전",
+  "Model the head separately": "머리를 따로 만들기",
+  "A character's head is made as a model of its own and joined to the body: in a full figure the face is too small to get eyes and a mouth. Takes about twice as long.": "캐릭터의 머리를 별도 모델로 만들어 몸에 연결합니다. 전신에서는 얼굴이 너무 작아 눈과 입이 만들어지지 않기 때문입니다. 시간이 약 두 배 걸립니다.",
+  "Making the 3D model": "3D 모델 만드는 중",
+  "Making the head": "머리 만드는 중",
+  "Joining head and body": "머리와 몸 연결 중",
+  "Laying the picture onto the model": "이미지를 모델에 입히는 중",
+  "Finding the camera of the picture": "이미지의 카메라 찾는 중"
 }

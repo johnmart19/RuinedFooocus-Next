@@ -27,6 +27,7 @@ EXPECTED = {
     "rf_video_mochi_t2v": "GenmoMochi",
     "rf_video_svd_i2v": "SVD_img2vid",
     "rf_3d_hunyuan3d_v2_mini": "Hunyuan3Dv2mini",
+    "rf_3d_sdforcer_image_to_model": "Trellis2",
 }
 
 
@@ -62,13 +63,26 @@ class RFTemplateDataTests(unittest.TestCase):
                 # The main model loader carries the file the class map reads.
                 self.assertIsNotNone(tc.model_file(document))
 
-    def test_bundled_class_map_maps_each_rf_template_to_a_class_without_official_ones(self):
+    def test_bundled_class_map_maps_each_rf_template_to_what_no_official_one_runs(self):
         rows = bundled_rows()
-        official = {row["class"] for name, row in rows.items() if not name.startswith("rf_")}
+        official = [row for name, row in rows.items() if not name.startswith("rf_")]
+        classes, files = ({row.get(key) for row in official} for key in ("class", "file"))
         for name, native_class in EXPECTED.items():
             with self.subTest(name):
                 self.assertEqual(rows[name]["class"], native_class)
-                self.assertNotIn(native_class, official)
+                # A class of its own, or a model file of its own (SDForcer is a Trellis2).
+                self.assertTrue(native_class not in classes or rows[name]["file"] not in files)
+
+    def test_an_own_template_joins_the_official_ones_only_with_another_file(self):
+        rows = {
+            "official": {"class": "Mesh", "file": "a.safetensors"},
+            "rf_same": {"class": "Mesh", "file": "a.safetensors"},
+            "rf_other": {"class": "Mesh", "file": "b.safetensors"},
+            "rf_alone": {"class": "Else", "file": "c.safetensors"},
+        }
+        with patch.object(tc, "load", return_value=rows), patch.object(tc, "ensure_current"):
+            self.assertEqual(tc.templates_for("Mesh"), ["official", "rf_other"])
+            self.assertEqual(tc.templates_for("Else"), ["rf_alone"])
 
     def test_rf_templates_are_found_beside_the_official_ones(self):
         self.assertEqual(wt.template_file("rf_video_mochi_t2v"), ROOT / "rf_video_mochi_t2v.json")

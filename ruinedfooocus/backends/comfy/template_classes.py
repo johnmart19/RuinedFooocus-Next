@@ -344,14 +344,18 @@ def ensure_current(*, offline=None, start=threading.Thread):
 
 
 def templates_for(native_class: str) -> list[str]:
-    """The class's templates. RF's own templates count only while ComfyUI ships no
-    template for the class: an official template always replaces them."""
+    """The class's templates. RF's own templates count only while ComfyUI ships none for the
+    class, or for a model file that no official template loads (SDForcer's is a Trellis2)."""
     from ruinedfooocus.backends.comfy.workflow_templates import RF_PREFIX
 
     ensure_current()
-    found = sorted(name for name, row in load().items() if row.get("class") == native_class)
+    rows = load()
+    found = sorted(name for name, row in rows.items() if row.get("class") == native_class)
     official = [name for name in found if not name.startswith(RF_PREFIX)]
-    return official or found
+    if not official:
+        return found
+    served = {rows[name].get("file") for name in official}
+    return [name for name in found if name in official or rows[name].get("file") not in served]
 
 
 def class_for_file(name: str) -> str | None:

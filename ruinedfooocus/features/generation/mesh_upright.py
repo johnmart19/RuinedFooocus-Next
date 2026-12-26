@@ -62,7 +62,8 @@ def stand(path):
     from ruinedfooocus.features.generation.mesh_tools_pipeline import _read_glb, _write_glb
 
     path = Path(path)
-    angle = lean(points_of(path))
+    points = np.asarray(points_of(path), np.float64)
+    angle = lean(points)
     read = _read_glb(path.read_bytes()) if angle else None
     if read is None:
         return 0.0
@@ -72,6 +73,11 @@ def stand(path):
         return 0.0  # The models' own files place nothing.
     binary = bytearray(binary)
     done = set()
+    # One size and place for all of its meshes: a head on its own must stay on its neck.
+    after = turned(points, angle)
+    size = np.ptp(points[:, 1]) / max(np.ptp(after[:, 1]), 1e-9)
+    after = after * size
+    shift = (points.min(0) + points.max(0)) / 2 - (after.min(0) + after.max(0)) / 2
     for mesh in document.get("meshes") or []:
         for part in mesh.get("primitives") or []:
             for name in ("POSITION", "NORMAL", "TANGENT"):
@@ -92,10 +98,7 @@ def stand(path):
                 moved[:, :3] = turned(values[:, :3].astype(np.float64), angle)
                 if name == "POSITION":
                     # As high as it was, in the middle where it was.
-                    old, new = values, moved
-                    size = np.ptp(old[:, 1]) / max(np.ptp(new[:, 1]), 1e-9)
-                    moved *= size
-                    moved += (old.min(0) + old.max(0)) / 2 - (moved.min(0) + moved.max(0)) / 2
+                    moved = (moved * size + shift).astype(np.float32)
                     accessor["min"], accessor["max"] = (
                         moved.min(0).tolist(),
                         moved.max(0).tolist(),

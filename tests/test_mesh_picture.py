@@ -122,6 +122,32 @@ class PictureTests(unittest.TestCase):
         self.assertNotIn("hand", mp.words_for("left", ("white", "white")))
 
 
+class OwnLightTests(unittest.TestCase):
+    """A model that takes the picture for paint gets the figurine in its own even light."""
+
+    def test_the_figurine_keeps_its_colours_and_outline(self):
+        picture, figure = drawing()
+        render = Image.new("RGB", (400, 400), (90, 160, 220))
+        seen = []
+
+        def outline(image):
+            seen.append(image.size)
+            return mp.cropped(picture, figure)[1]
+
+        with patch.object(mp, "_edited", return_value=render):
+            made = mp.as_figurine(picture, figure, None, outline=outline)
+            np.testing.assert_allclose(
+                np.asarray(made)[np.asarray(made)[..., 3] > 0][:, :3].mean(0),
+                (90, 160, 220),
+                atol=8,
+            )
+            self.assertEqual(len(seen), 1)
+            with self.assertRaises(RuntimeError):  # Another pose cannot stand in for it.
+                mp.as_figurine(
+                    picture, figure, None, outline=lambda i: np.zeros((i.height, i.width), bool)
+                )
+
+
 class AroundTests(unittest.TestCase):
     """The steps around a 3D job; none of them may cost the user the model."""
 
@@ -182,10 +208,12 @@ class AroundTests(unittest.TestCase):
         self.assertIs(paint.call_args.args[1], self.data["input_image"])
 
     def test_a_failed_step_leaves_the_model(self):
-        for prepared, painted in ((RuntimeError("x"), None), (None, ValueError("x"))):
-            results, _edit, _paint = self.run_job(prepared, painted)
-            self.assertEqual(results[0].path, self.model)
-            self.assertTrue(self.model.exists())
+        results, _edit, _paint = self.run_job(None, ValueError("x"))
+        self.assertEqual(results[0].path, self.model)
+        self.assertTrue(self.model.exists())
+        # Without the figurine the drawing itself is still painted on.
+        results, _edit, _paint = self.run_job(RuntimeError("x"), self.painted)
+        self.assertEqual(results[0].path, self.painted)
 
     def test_every_side_of_a_turnaround_is_prepared(self):
         from ruinedfooocus.features.image_processing import turnaround
@@ -343,7 +371,7 @@ class EditorChoiceTests(unittest.TestCase):
 
     KINDS = {"mage": "MageFlow", "qwen": "QwenImage", "small": "Flux2", "small-base": "Flux2"}
 
-    def chosen(self, installed, choice=mp.AUTOMATIC):
+    def chosen(self, installed, choice=mp.AUTOMATIC, incomplete=()):
         import ruinedfooocus.app.state as shared
 
         models = SimpleNamespace(
@@ -354,6 +382,11 @@ class EditorChoiceTests(unittest.TestCase):
             with (
                 patch.object(shared, "models", models),
                 patch.object(ct, "native_class", side_effect=lambda path: self.KINDS[path.name]),
+                patch.object(
+                    ct,
+                    "companion_files",
+                    side_effect=lambda path: ["encoder"] if path.name in incomplete else [],
+                ),
                 patch.object(
                     ct,
                     "instruction_edit_template_for",
@@ -373,6 +406,12 @@ class EditorChoiceTests(unittest.TestCase):
         self.assertEqual(set(self.labels), set(choices[1:]))
         self.assertEqual(self.chosen(["mage", "qwen"])[0][0], "qwen")
         self.assertEqual(self.chosen(["mage", "plain"]), (None, [mp.AUTOMATIC, "mage"]))
+
+    def test_automatic_takes_a_model_whose_parts_are_there(self):
+        both = ["qwen", "small"]
+        self.assertEqual(self.chosen(both, incomplete=["small"])[0][0], "qwen")
+        self.assertEqual(self.chosen(both, incomplete=both)[0][0], "small")
+        self.assertEqual(self.chosen(both, "small", incomplete=["small"])[0][0], "small")
 
     def test_the_users_choice_counts_while_it_is_installed(self):
         self.assertEqual(self.chosen(["mage", "small"], "mage")[0][0], "mage")

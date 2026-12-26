@@ -3777,5 +3777,12 @@
   "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "把插画变成手办，并绘制其他各面。“自动”会选用最能保持角色原貌的模型。较小的模型需要的显存更少。",
   "Without a model that edits pictures, a drawing is used as it is, with its lines.": "没有可编辑图片的模型时，插画会带着线条按原样使用。",
   "Small": "小",
-  "Full": "完整"
+  "Full": "完整",
+  "Model the head separately": "单独制作头部",
+  "A character's head is made as a model of its own and joined to the body: in a full figure the face is too small to get eyes and a mouth. Takes about twice as long.": "角色的头部会作为独立模型制作，再与身体拼接：全身像中的脸太小，做不出眼睛和嘴。耗时约为两倍。",
+  "Making the 3D model": "正在制作 3D 模型",
+  "Making the head": "正在制作头部",
+  "Joining head and body": "正在拼接头部和身体",
+  "Laying the picture onto the model": "正在将图片贴到模型上",
+  "Finding the camera of the picture": "正在推算图片的相机位置"
 }

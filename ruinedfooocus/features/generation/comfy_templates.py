@@ -4486,10 +4486,12 @@ def _options(template_id):
             option["advanced"] = True
     if not _makes_detailed_mesh(flow):
         return result
-    from ruinedfooocus.features.generation import mesh_picture
+    from ruinedfooocus.features.generation import mesh_head, mesh_picture
 
     around = (
-        mesh_picture.options(takes_views(template_id)) if mesh_picture.applies(template_id) else ()
+        mesh_picture.options(takes_views(template_id), mesh_head.applies(template_id))
+        if mesh_picture.applies(template_id)
+        else ()
     )
     for option in result:
         if _option_key(option["label"]) == "texture resolution":
@@ -6307,6 +6309,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
     _unwrap_mesh_without_uvs(prompt, data)
     # A model picked from the list runs this builder too: cut its subject out.
     _cut_out_3d_subject(prompt)
+    from ruinedfooocus.features.generation import mesh_head
+
+    mesh_head.use_camera(prompt, data)
     _use_installed_encoder(prompt)
     # RF's chosen external text encoder / VAE replace the template defaults.
     unplaced = {}
@@ -7526,7 +7531,7 @@ def staged_sources(data, *, check=False):
     if str(data.get(MEDIA_KEY) or "image") != "image" or any(
         data.get(key) for key in MEDIA_PATH_KEYS
     ):
-        from ruinedfooocus.features.generation import mesh_picture
+        from ruinedfooocus.features.generation import mesh_head, mesh_picture
 
         # Media templates (and tool workflows run on a video, audio clip or 3D model)
         # can take an optional/required image, video, audio and/or 3D model input.
@@ -7564,7 +7569,10 @@ def staged_sources(data, *, check=False):
                     temp_files.append(dest)
                     staged[VIEWS_KEY][view] = dest.name
             if image is not None:
-                dest = stage_image(image.convert("RGB"), folder, "rf-media", check=check)
+                # A figure RF cut out keeps its transparency: without it the black around it
+                # counted as the figure, and the model's far side was painted black.
+                mode = "RGBA" if data.get(mesh_head.CAMERA) else "RGB"
+                dest = stage_image(image.convert(mode), folder, "rf-media", check=check)
                 temp_files.append(dest)
                 staged[MEDIA_IMAGE_KEY] = dest.name
             if data.get(END_IMAGE_KEY) is not None:

@@ -3777,5 +3777,12 @@
   "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "イラストをフィギュアに変え、ほかの面を描きます。「自動」ではキャラクターを最もよく保つモデルを使います。小さいモデルほど必要なグラフィックメモリが少なくなります。",
   "Without a model that edits pictures, a drawing is used as it is, with its lines.": "画像を編集するモデルがない場合、イラストは線が残ったまま使われます。",
   "Small": "小",
-  "Full": "フル"
+  "Full": "フル",
+  "Model the head separately": "頭部を別に作る",
+  "A character's head is made as a model of its own and joined to the body: in a full figure the face is too small to get eyes and a mouth. Takes about twice as long.": "キャラクターの頭部を単独のモデルとして作り、体とつなげます。全身像では顔が小さすぎて目や口が作れないためです。約2倍の時間がかかります。",
+  "Making the 3D model": "3Dモデルを作成中",
+  "Making the head": "頭部を作成中",
+  "Joining head and body": "頭部と体を接合中",
+  "Laying the picture onto the model": "画像をモデルに重ねています",
+  "Finding the camera of the picture": "画像のカメラ位置を推定中"
 }

@@ -1,11 +1,15 @@
 {
   "schema_version": 1,
   "versions": {
-    "templates": "0.1.165",
-    "comfy": "3345662d7ab15b79fad722a618152b8d3d4dc7a7",
+    "templates": "0.1.168",
+    "comfy": "42fcf290e59d10fc02f0ffeda9a2be8232402b88",
     "rules": 7
   },
   "templates": {
+    "3d_direct3d_v3_refine": {
+      "class": "Direct3DV3",
+      "file": "direct3d_v3_512_int8_convrot.safetensors"
+    },
     "3d_hunyuan3d-v2.1": {
       "class": "Hunyuan3Dv2_1",
       "file": "hunyuan_3d_v2.1.safetensors"
@@ -51,6 +55,14 @@
       "file": "capybara_v0.1.safetensors"
     },
     "audio_ace_music_flash": {
+      "class": "AceMusicFlash",
+      "file": "ace_music_v1_flash_int8_convrot.safetensors"
+    },
+    "audio_ace_music_flash_cover": {
+      "class": "AceMusicFlash",
+      "file": "ace_music_v1_flash_int8_convrot.safetensors"
+    },
+    "audio_ace_music_flash_yue2": {
       "class": "AceMusicFlash",
       "file": "ace_music_v1_flash_int8_convrot.safetensors"
     },
@@ -626,6 +638,10 @@
       "class": "Hunyuan3Dv2mini",
       "file": "hunyuan3d-dit-v2-mini_fp16.safetensors"
     },
+    "rf_3d_sdforcer_image_to_model": {
+      "class": "Trellis2",
+      "file": "sdforcer_int8_convrot.safetensors"
+    },
     "rf_image_auraflow_t2i": {
       "class": "AuraFlow",
       "file": "aura_flow_0.3.safetensors"
@@ -761,6 +777,10 @@
     "utility_image_segment_sam3": {
       "class": "SAM31",
       "file": "sam3.1_multiplex_fp16.safetensors"
+    },
+    "utility_kandinsky_imagesr_2_0_upscale_image": {
+      "class": "KandinskyImageSR",
+      "file": "Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors"
     },
     "utility_pid_latent_upscale_dit": {
       "class": "PiD",
@@ -942,6 +962,10 @@
       "class": "LTXAV",
       "file": "ltx-2-19b-distilled.safetensors"
     },
+    "video_minimax_h3_character_swap": {
+      "class": "MiniMaxH3",
+      "file": "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+    },
     "video_minimax_h3_fun_controlnet_union": {
       "class": "MiniMaxH3",
       "file": "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
@@ -1057,6 +1081,10 @@
     "video_wan_dancer": {
       "class": "WAN22_WanDancer",
       "file": "wan2.2_dancer_14b_global_fp8_scaled.safetensors"
+    },
+    "video_wan_idv2v": {
+      "class": "WAN21_Vace",
+      "file": "wan_2.1_idv2v_int8_convrot.safetensors"
     },
     "video_wan_vace_14B_ref2v": {
       "class": "WAN21_Vace",

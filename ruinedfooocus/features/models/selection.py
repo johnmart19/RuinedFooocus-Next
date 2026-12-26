@@ -36,6 +36,7 @@ _FORMAT_WORD = re.compile(
     re.I,
 )
 _NAMES = {
+    "sdforcer": "SDForcer",
     "pixal3d": "Pixal3D",
     "hunyuan3d": "Hunyuan3D",
     "trellis": "TRELLIS",

@@ -3777,5 +3777,12 @@
   "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.": "Turns a drawing into a figurine and draws the other sides. Automatic takes one that keeps the character best. A smaller one needs less graphics memory.",
   "Without a model that edits pictures, a drawing is used as it is, with its lines.": "Without a model that edits pictures, a drawing is used as it is, with its lines.",
   "Small": "Small",
-  "Full": "Full"
+  "Full": "Full",
+  "Model the head separately": "Model the head separately",
+  "A character's head is made as a model of its own and joined to the body: in a full figure the face is too small to get eyes and a mouth. Takes about twice as long.": "A character's head is made as a model of its own and joined to the body: in a full figure the face is too small to get eyes and a mouth. Takes about twice as long.",
+  "Making the 3D model": "Making the 3D model",
+  "Making the head": "Making the head",
+  "Joining head and body": "Joining head and body",
+  "Laying the picture onto the model": "Laying the picture onto the model",
+  "Finding the camera of the picture": "Finding the camera of the picture"
 }

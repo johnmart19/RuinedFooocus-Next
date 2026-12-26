@@ -1,5 +1,29 @@
 """RF's nodes for 3D models."""
 
+# What RFKeepNumber saw, by the name RF gave: read once, after the run.
+KEPT_NUMBERS: dict[str, float] = {}
+
+
+class RFKeepNumber:
+    """Passes a number on and tells RF what it was (the view angle a workflow found)."""
+
+    CATEGORY = "RuinedFooocus/3d"
+    RETURN_TYPES = ("FLOAT",)
+    FUNCTION = "keep"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "value": ("FLOAT", {"forceInput": True}),
+                "name": ("STRING", {"default": ""}),
+            }
+        }
+
+    def keep(self, value, name):
+        KEPT_NUMBERS[str(name)] = float(value)
+        return (value,)
+
 
 class RFKeepFigure:
     """The rough 3D shape without loose pieces the picture does not show.

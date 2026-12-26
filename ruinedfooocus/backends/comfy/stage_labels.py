@@ -41,6 +41,10 @@ _KINDS = (
     ("Save3D", "Saving the 3D model"),
     ("SaveImage", "Saving"),
     ("PreviewImage", "Saving"),
+    ("Trellis2TextureGuide", "Laying the picture onto the model"),
+    ("MoGe", "Finding the camera of the picture"),
+    ("VaeDecodeTexture", "Baking textures"),
+    ("VaeDecodeS", "Rebuilding the mesh"),  # Trellis2's shape and structure.
     ("Bake", "Baking textures"),
     ("Remesh", "Rebuilding the mesh"),
     ("Decimate", "Simplifying the mesh"),
