@@ -66,6 +66,19 @@ class ProfileSwitchTests(unittest.TestCase):
         startup = json.loads(data_path("settings", "startup.json").read_text(encoding="utf-8"))
         self.assertIsNone(startup["profile"])
 
+    def test_the_profile_with_the_sign_in_of_this_run_stays(self):
+        from unittest.mock import patch
+
+        from ruinedfooocus.core import access_store
+
+        self.act("create", "started")
+        accounts = data_path("settings", "started", "access.json")
+        accounts.write_text("{}", encoding="utf-8")
+        with patch.object(access_store, "_path", return_value=accounts):
+            self.assertEqual(self.act("delete", "started").status_code, 400)
+        self.assertTrue(accounts.is_file())
+        self.assertEqual(self.act("delete", "started").status_code, 200)
+
     def test_a_name_no_folder_can_have_says_so(self):
         for name in (".", "a:b", "con", "x" * 300):
             self.assertEqual(self.act("create", name).status_code, 400, name[:9])

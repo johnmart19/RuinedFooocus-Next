@@ -65,6 +65,13 @@ class ListedJobTests(unittest.TestCase):
         self.assertTrue(generation.was_stopped(self.job))
         self.assertNotIn("job.failed", self.events())
 
+    def test_a_stop_that_wakes_the_request_first_is_no_failure(self):
+        with self.assertRaises(RuntimeError):
+            with generation.listed_job(self.job, origin="editor"):
+                raise RuntimeError("Request cancelled.")
+        self.assertTrue(generation.was_stopped(self.job))
+        self.assertNotIn("job.failed", self.events())
+
     def test_a_run_stopped_before_it_made_anything_is_never_done(self):
         """The worker says so with an empty result, often before the cancel is noted."""
         with generation.listed_job(self.job, origin="editor"):

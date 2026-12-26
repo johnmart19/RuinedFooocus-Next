@@ -1077,13 +1077,16 @@ export const EditorPage: React.FC = () => {
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     } finally {
-      setSnapshot(shown);
-      setBeside(null);
-      setNotice("");
-      // They were placed on the picture before.
-      setSegmentPoints([]);
-      setSegmentBoxes([]);
       setMoving(false);
+      // Another picture may have been opened meanwhile: it stays.
+      if (openIdRef.current === snapshot.session_id) {
+        setSnapshot(shown);
+        setBeside(null);
+        setNotice("");
+        // They were placed on the picture before.
+        setSegmentPoints([]);
+        setSegmentBoxes([]);
+      }
     }
   };
 

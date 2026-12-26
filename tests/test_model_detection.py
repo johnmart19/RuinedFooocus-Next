@@ -55,9 +55,16 @@ class MoveTests(unittest.TestCase):
             file_moves.move(self.source, self.target)
         self.assertEqual(os.listdir(self.folder), ["b.safetensors"])
         calls.clear()
+        remove = Path.unlink
+
+        def unlink(path, missing_ok=False):
+            if path == self.target:
+                raise PermissionError(13, "in use")
+            remove(path, missing_ok=missing_ok)
+
         with (
             patch.object(file_moves.os, "replace", replace),
-            patch.object(Path, "unlink", side_effect=[PermissionError(13, "in use"), None]),
+            patch.object(Path, "unlink", unlink),
             self.assertRaises(PermissionError),
         ):
             file_moves.move(self.target, self.source)

@@ -129,7 +129,12 @@ def get_settings(gen_data):
             raise ValueError("Choose an upscale model before upscaling the input image.")
         return {"type": "upscale", "upscaler": model}
     if explicit is not None:
-        return dict(explicit)
+        options = dict(explicit)
+        if str(options.get("upscaler") or "").startswith("amd-fsr:"):  # Removed: its successor.
+            from ruinedfooocus.features.generation.automatic_upscale import model_for
+
+            options["upscaler"] = model_for(options["upscaler"])
+        return options
     if "cn_selection" not in gen_data:
         return {}
     if gen_data["cn_selection"] == NEWCN:

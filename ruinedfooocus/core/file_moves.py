@@ -35,11 +35,19 @@ def move(source, target):
         shutil.copy2(source, part)
         # On the disk before the original goes: a power cut would leave neither.
         flush_result(part)
-        source.unlink()
+        # Its final name first: a power cut in between leaves two whole files, not one that
+        # no list of models recognises.
+        existed = target.exists()
+        os.replace(part, target)
     except BaseException:
         part.unlink(missing_ok=True)
         raise
-    os.replace(part, target)
+    try:
+        source.unlink()
+    except OSError:
+        if not existed:  # In use: it stays where it was, and only there.
+            target.unlink(missing_ok=True)
+        raise
 
 
 # What a drive without hard links answers (exFAT, FAT, some network shares).

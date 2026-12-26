@@ -41,8 +41,9 @@ export function ModelChoices({ media }: { media: string }) {
       });
       setDownloadsOpen(true);
     } catch (err) {
-      setStarted(null);
       pushToast("error", err instanceof Error ? err.message : t("Download failed to start."));
+    } finally {
+      setStarted(null); // A failed or cancelled download can be started again.
     }
   };
 

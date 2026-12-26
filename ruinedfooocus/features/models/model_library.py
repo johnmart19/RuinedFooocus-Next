@@ -198,7 +198,9 @@ def _autodetect_files(manager):
         root = Path(folder)
         if not root.is_dir():
             continue
-        inside = {folder for folder in in_use if folder != root.resolve()}
+        # Model folders within the inbox; one above it holds every file of the inbox too.
+        base = root.resolve()
+        inside = {folder for folder in in_use if folder != base and folder.is_relative_to(base)}
         for path in sorted(root.rglob("*")):
             if not path.is_file() or not inside.isdisjoint(path.resolve().parents):
                 continue

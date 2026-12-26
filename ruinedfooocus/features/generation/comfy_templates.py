@@ -1262,6 +1262,23 @@ def _drop_spare_references(prompt, loaders):
             prompt.pop(key)
 
 
+def workload(prompt):
+    """What makes a run's steps slow or quick, seeds aside: its numbers and its clips. A longer
+    video or a larger batch has slower steps without having slipped into system RAM."""
+    return tuple(
+        sorted(
+            (str(key), name, str(value))
+            for key, node in prompt.items()
+            for name, value in node["inputs"].items()
+            if "seed" not in name
+            and (
+                isinstance(value, (int, float))
+                or (isinstance(value, str) and node["class_type"] in ("LoadVideo", "LoadAudio"))
+            )
+        )
+    )
+
+
 class StepPace:
     """Notices a run that slipped into system RAM: its steps take many times longer than the
     same steps did before, and the whole PC stutters. ``best`` is kept for the session."""
@@ -7831,7 +7848,9 @@ class pipeline:
         steps = int(gen_data.get("steps") or 1)
         stopped = []
         size = tuple(int(gen_data.get(side) or 0) // 256 for side in ("width", "height"))
-        pace = StepPace((str(getattr(self, "model_path", "")), self.template_id, size))
+        pace = StepPace(
+            (str(getattr(self, "model_path", "")), self.template_id, size, workload(prompt))
+        )
         name_stage = getattr(callback, "stage", None)
 
         def stage(kind, number, count):

@@ -232,6 +232,11 @@ def limit_working_memory(management, external):
     if platform.system() != "Windows" or getattr(device, "type", "") != "cuda":
         return None
     total = int(torch.cuda.get_device_properties(device).total_memory)
+    if torch.cuda.device_count() > 1 or not torch.version.hip:
+        # ``external`` is the busiest card's; this one may be another and empty.
+        free, _ = torch.cuda.mem_get_info(device)
+        here = total - int(free) - int(torch.cuda.memory_reserved(device))
+        external = min(int(external), max(0, here))
     share = min(1.0, max(LEAST_CEILING, (total - int(external) - ceiling_margin(total)) / total))
     torch.cuda.set_per_process_memory_fraction(share, device)
     _ceiling["bytes"] = int(share * total)

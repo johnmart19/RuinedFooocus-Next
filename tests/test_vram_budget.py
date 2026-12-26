@@ -161,5 +161,33 @@ class AllocatorTests(unittest.TestCase):
             self.assertEqual(os.environ.get("PYTORCH_CUDA_ALLOC_CONF"), "expandable_segments:True")
 
 
+class SecondCardTests(unittest.TestCase):
+    def test_what_fills_another_card_does_not_limit_this_one(self):
+        from types import SimpleNamespace
+        from unittest import mock
+
+        import torch
+
+        from ruinedfooocus.backends.comfy import vram_budget
+
+        gb, card = 1024**3, SimpleNamespace(type="cuda")
+        management = SimpleNamespace(get_torch_device=lambda: card)
+        with (
+            mock.patch.object(vram_budget.platform, "system", return_value="Windows"),
+            mock.patch.object(torch.cuda, "device_count", return_value=2),
+            mock.patch.object(torch.cuda, "memory_reserved", return_value=0),
+            mock.patch.object(torch.cuda, "mem_get_info", return_value=(11 * gb, 12 * gb)),
+            mock.patch.object(
+                torch.cuda,
+                "get_device_properties",
+                return_value=SimpleNamespace(total_memory=12 * gb),
+            ),
+            mock.patch.object(torch.cuda, "set_per_process_memory_fraction"),
+            mock.patch.dict(vram_budget._ceiling),
+        ):
+            share = vram_budget.limit_working_memory(management, 16 * gb)
+        self.assertGreater(share, 0.7)
+
+
 if __name__ == "__main__":
     unittest.main()

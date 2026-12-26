@@ -1639,7 +1639,11 @@ def listed_job(job, *, origin, prompt="", checkpoint="", width=0, height=0):
     try:
         yield files
     except Exception as error:
-        _ON_EVENT(task_id, "results", {"error": str(error)}, owner)
+        # Stop wakes this request before it marks the job itself: not a failure.
+        if str(error) in ("Request cancelled.", "Generation stopped."):
+            _mark_cancelled(task_id, owner)
+        else:
+            _ON_EVENT(task_id, "results", {"error": str(error)}, owner)
         raise
     _ON_EVENT(task_id, "results", files, owner)
 

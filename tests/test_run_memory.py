@@ -213,6 +213,14 @@ class StepPaceTests(unittest.TestCase):
         self.assertEqual(self.run_steps(7.0, 23.5, 23.8, 23.0), 2)
         self.assertEqual(self.run_steps(90.0, 23.5), 1)
 
+    def test_a_longer_clip_is_other_work_and_a_new_seed_is_not(self):
+        def clip(frames, seed):
+            values = {"length": frames, "noise_seed": seed, "model": ["1", 0]}
+            return ct.workload({"5": {"class_type": "EmptyVideo", "inputs": values}})
+
+        self.assertEqual(clip(49, 1), clip(49, 2))
+        self.assertNotEqual(clip(49, 1), clip(121, 1))
+
     def test_loading_the_models_in_the_first_step_is_not_a_full_card(self):
         self.assertIsNone(self.run_steps(4.8, 2.1, 2.1, 2.0))
         self.assertIsNone(self.run_steps(35.0, 3.6, 3.7, 3.6))

@@ -262,9 +262,17 @@ def manage_profile(payload: ProfileActionRequest):
         target = settings_path(name)
         if not target.exists():
             raise HTTPException(404, f"Profile '{name}' not found.")
-        if name == getattr(args, "settings", None):
+        # Also the profile RF started with: its sign-in accounts serve this run after a switch.
+        # The folder decides, as Windows does not tell "Work" from "work".
+        from ruinedfooocus.core import access_store
+
+        in_use = (
+            settings_path(getattr(args, "settings", None)).parent,
+            access_store._path().parent,
+        )
+        if any(folder.exists() and folder.samefile(target.parent) for folder in in_use):
             raise HTTPException(400, "This profile is in use. Switch to another one first.")
-        if selected_profile(None) == name:
+        if (selected_profile(None) or "").casefold() == name.casefold():
             use_next_launch(None)
         # With its folder list and Chat memories: a new profile of this name must not
         # find them.
