@@ -24,6 +24,7 @@ import { hasWords } from "@/lib/hasWords";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSize } from "@/lib/formatSize";
 import { openAudioCpp } from "@/lib/handoff";
+import { GoOnlineButton } from "@/components/models/DownloadButton";
 import { languageLabel } from "@/lib/languages";
 import { RfSelect } from "@/components/RfSelect";
 import { DetailsPanel, DetailsPart } from "@/components/models/DetailsPanel";
@@ -270,6 +271,8 @@ export function AudioCppBrowser({
   const pushToast = useAppStore((s) => s.pushToast);
   const locale = useAppStore((s) => s.locale);
   const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
+  const offline = useAppStore((s) => s.bootstrap?.health?.offline);
+  const [startingRuntime, setStartingRuntime] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [state, setState] = useState<AudioCppState | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
@@ -294,7 +297,7 @@ export function AudioCppBrowser({
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- the loader fetches before it sets state
     void load();
-  }, [refreshTick]);
+  }, [refreshTick, offline]);
 
   const packages = state?.families.flatMap((family) => family.packages) || [];
   const downloading = packages.filter(isDownloading);
@@ -332,11 +335,15 @@ export function AudioCppBrowser({
   }, [state]);
 
   const installRuntime = async () => {
+    if (startingRuntime || installing || offline) return;
+    setStartingRuntime(true);
     try {
       await apiFetch("/api/v1/audio-cpp/runtime/install", { method: "POST" });
-      void refresh();
+      await refresh();
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    } finally {
+      setStartingRuntime(false);
     }
   };
 
@@ -467,15 +474,16 @@ export function AudioCppBrowser({
     count: inSupport.filter((family) => kindOf(family) === name).length,
   })).filter((entry) => entry.count > 0);
   // Native GPU builds first, then Vulkan, then CPU; then by kind and name.
+  const shownCategory = categories.some((entry) => entry.name === category) ? category : "";
   const families = inSupport
-    .filter((family) => !category || kindOf(family) === category)
+    .filter((family) => !shownCategory || kindOf(family) === shownCategory)
     .sort(
       (a, b) =>
         backendRank(a.runs_on) - backendRank(b.runs_on) ||
         CATEGORIES.indexOf(kindOf(a)) - CATEGORIES.indexOf(kindOf(b)) ||
         a.name.localeCompare(b.name),
     );
-  const family = state.families.find((entry) => entry.family === selected) || null;
+  const family = families.find((entry) => entry.family === selected) || null;
 
   const usesOf = (pkgs: AudioCppPackage[]) =>
     pkgs
@@ -539,6 +547,7 @@ export function AudioCppBrowser({
         </button>
       );
     }
+    if (offline) return <GoOnlineButton className={button} />;
     if (pkg.available === false) {
       return (
         <button
@@ -883,82 +892,97 @@ export function AudioCppBrowser({
             </div>
           )}
         </div>
-        <button
-          type="button"
-          disabled={installing}
-          onClick={() => void installRuntime()}
-          className={`${
-            upToDate ? "rf-btn-secondary" : "rf-btn-primary"
-          } flex min-h-8 cursor-pointer items-center gap-1.5 px-3`}
-        >
-          {installing ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : state.runtime ? (
-            <RefreshCw className="w-3.5 h-3.5" />
-          ) : (
-            <Download className="w-3.5 h-3.5" />
-          )}
-          {!state.runtime
-            ? t("Install audio.cpp")
-            : upToDate
-              ? t("Reinstall")
-              : t("Update audio.cpp")}
-        </button>
+        {offline && !installing && !startingRuntime ? (
+          <GoOnlineButton className="min-h-8 px-3" />
+        ) : (
+          <button
+            type="button"
+            disabled={installing || startingRuntime}
+            onClick={() => void installRuntime()}
+            className={`${
+              upToDate ? "rf-btn-secondary" : "rf-btn-primary"
+            } flex min-h-8 cursor-pointer items-center gap-1.5 px-3`}
+          >
+            {installing || startingRuntime ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : state.runtime ? (
+              <RefreshCw className="w-3.5 h-3.5" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+            {!state.runtime
+              ? t("Install audio.cpp")
+              : upToDate
+                ? t("Reinstall")
+                : t("Update audio.cpp")}
+          </button>
+        )}
       </div>
 
-      {/* Filters, as on the other pages: kind chips, then support and installed. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <FilterChips
-          label={t("Kind")}
-          value={category}
-          onChange={setCategory}
-          chips={[{ name: "", count: inSupport.length }, ...categories].map((entry) => ({
-            value: entry.name,
-            label: entry.name ? categoryLabel(entry.name) : t("All"),
-            count: entry.count,
-          }))}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <RfSelect
-            size="sm"
-            value={support}
-            onChange={(value) => {
-              setSupport(value as SupportTab);
-              setCategory("");
-            }}
-            options={(Object.keys(SUPPORT_LABELS) as SupportTab[]).map((tab) => ({
-              value: tab,
-              label: `${t(SUPPORT_LABELS[tab])} (${supportCount(tab)})`,
-            }))}
-            className="min-w-[10rem]"
-            ariaLabel={t("audio.cpp support")}
-          />
-          <label className="flex min-h-8 cursor-pointer items-center gap-1.5 px-1 select-none">
-            <input
-              type="checkbox"
-              checked={installedOnly}
-              onChange={(event) => setInstalledOnly(event.target.checked)}
+      {state.families.length > 0 && (
+        <>
+          {/* Filters, as on the other pages: kind chips, then support and installed. */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <FilterChips
+              label={t("Kind")}
+              value={shownCategory}
+              onChange={setCategory}
+              chips={[{ name: "", count: inSupport.length }, ...categories].map((entry) => ({
+                value: entry.name,
+                label: entry.name ? categoryLabel(entry.name) : t("All"),
+                count: entry.count,
+              }))}
             />
-            <span>{t("Installed")}</span>
-          </label>
-        </div>
-      </div>
-      <p className="rf-hint">
-        {support === "supported" && !inSupport.some((entry) => entry.verified)
-          ? t(UNTESTED_HINT)
-          : t(SUPPORT_HINTS[support])}
-      </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <RfSelect
+                size="sm"
+                value={support}
+                onChange={(value) => {
+                  setSupport(value as SupportTab);
+                  setCategory("");
+                }}
+                options={(Object.keys(SUPPORT_LABELS) as SupportTab[]).map((tab) => ({
+                  value: tab,
+                  label: `${t(SUPPORT_LABELS[tab])} (${supportCount(tab)})`,
+                }))}
+                className="min-w-[10rem]"
+                ariaLabel={t("audio.cpp support")}
+              />
+              <label className="flex min-h-8 cursor-pointer items-center gap-1.5 px-1 select-none">
+                <input
+                  type="checkbox"
+                  checked={installedOnly}
+                  onChange={(event) => setInstalledOnly(event.target.checked)}
+                />
+                <span>{t("Installed")}</span>
+              </label>
+            </div>
+          </div>
+          <p className="rf-hint">
+            {support === "supported" && !inSupport.some((entry) => entry.verified)
+              ? t(UNTESTED_HINT)
+              : t(SUPPORT_HINTS[support])}
+          </p>
 
-      <div className="flex min-w-0 flex-col-reverse lg:flex-row lg:items-start gap-4">
-        <div className="min-w-0 flex-1">
-          {families.length === 0 ? (
-            <ListState loading={false} onRetry={() => void refresh()} />
-          ) : (
-            <div className={MODEL_GRID}>{families.map(card)}</div>
-          )}
-        </div>
-        {family && details(family)}
-      </div>
+          <div className="flex min-w-0 flex-col-reverse lg:flex-row lg:items-start gap-4">
+            <div className="min-w-0 flex-1">
+              {families.length === 0 ? (
+                <ListState loading={false} onRetry={() => void refresh()} />
+              ) : (
+                <div className={MODEL_GRID}>{families.map(card)}</div>
+              )}
+            </div>
+            {family && details(family)}
+          </div>
+        </>
+      )}
+      {state.runtime && !state.families.length && !loadError && !installing && (
+        <ListState
+          loading={false}
+          error="The list could not be loaded"
+          onRetry={() => void refresh()}
+        />
+      )}
     </div>
   );
 }

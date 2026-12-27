@@ -1,8 +1,25 @@
 import type { ReactNode } from "react";
-import { Download, Loader2, Pause } from "lucide-react";
+import { Download, Loader2, Pause, WifiOff } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
 import { runningDownload } from "@/lib/runningDownload";
 import { useAppStore } from "@/stores/useAppStore";
+
+/** Switching modes never implicitly starts a download. */
+export function GoOnlineButton({ className }: { className: string }) {
+  const { t } = useI18n();
+  const toggleOffline = useAppStore((s) => s.toggleOffline);
+  return (
+    <button
+      type="button"
+      title={t("RuinedFooocus is offline. Go online to download a model.")}
+      className={`rf-btn-secondary flex cursor-pointer items-center justify-center gap-1.5 text-xs ${className}`}
+      onClick={() => void toggleOffline()}
+    >
+      <WifiOff className="h-3.5 w-3.5 shrink-0" />
+      {t("Go online")}
+    </button>
+  );
+}
 
 /** A model's Download button. While one of its files is on its way it says so, and opens
  * the list of downloads, where it can be paused or stopped. */
@@ -25,6 +42,11 @@ export function DownloadButton({
   const { t } = useI18n();
   const setDownloadsOpen = useAppStore((s) => s.setDownloadsOpen);
   const running = useAppStore((s) => runningDownload(Object.values(s.downloads), files));
+  const offline = useAppStore((s) => s.bootstrap?.health?.offline);
+  if (offline && !running)
+    return (
+      <GoOnlineButton className={`min-w-0 flex-1 px-2 ${main ? "min-h-10" : "min-h-8 w-full"}`} />
+    );
   const Icon = running === "paused" ? Pause : running ? Loader2 : Download;
   return (
     <button
