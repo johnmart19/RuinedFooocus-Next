@@ -439,6 +439,23 @@ def single_image_prompt(prompt, count):
     return trimmed if trimmed.strip() else prompt
 
 
+def single_picture_request(message):
+    """A picture of several subjects still requests just one file."""
+    return bool(
+        re.search(
+            r"\b(?:a|an|one|single)\s+(?:picture|image|photo|drawing)\s+(?:of|with|showing)\s+"
+            r"(?:two|three|four|[2-9])\b",
+            message,
+            re.I,
+        )
+        and not re.search(
+            r"\b(?:another|each|separate|variations|versions|pictures|images|photos|copies|times)\b",
+            message,
+            re.I,
+        )
+    )
+
+
 def image_tool_count(request):
     """How many images a generate_image call asked for (1 to MAX_IMAGE_COUNT)."""
     try:
@@ -491,7 +508,7 @@ def image_tool_schemas(context, capability):
     generate["function"]["parameters"]["properties"]["count"] = {
         "type": "string",
         "enum": [str(n) for n in range(1, MAX_IMAGE_COUNT + 1)],
-        "description": "Optional: several different images; omit for one.",
+        "description": "Number of separate images requested. Omit for one picture, even with several subjects.",
     }
     tools.append(generate)
     if context.source_id is None:
@@ -763,10 +780,17 @@ class ImageToolCallBuffer:
         except ImageToolValidationError as error:
             self.error = error
 
-    def finish(self, context, capability, finish_reason):
+    def finish(self, context, capability, finish_reason, *, single_picture=False):
         if self.error:
             raise self.error
-        return validate_image_tool_call(self.call, context, capability, finish_reason=finish_reason)
+        request = validate_image_tool_call(
+            self.call, context, capability, finish_reason=finish_reason
+        )
+        if single_picture and request.name == "generate_image" and "count" in request.arguments:
+            arguments = dict(request.arguments)
+            del arguments["count"]
+            return replace(request, arguments=_freeze(arguments))
+        return request
 
 
 def image_tool_error(call_id, name, error, *, cancelled=False):

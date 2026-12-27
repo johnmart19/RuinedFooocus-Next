@@ -168,6 +168,33 @@ class TurnTests(unittest.TestCase):
         body, _ = self.tool_turn("Make a video", force_image=True)
         self.assertEqual(body["tool_choice"]["function"]["name"], "generate_image")
 
+    def test_two_subjects_do_not_queue_two_jobs(self):
+        class CountsSubjects(Model):
+            def handle_chat_completions(self, body, callback):
+                self.asked.append(body)
+                call = {
+                    "index": 0,
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                        "name": "generate_image",
+                        "arguments": '{"prompt":"two boats","count":"2"}',
+                    },
+                }
+                callback(
+                    {"choices": [{"delta": {"tool_calls": [call]}, "finish_reason": "tool_calls"}]}
+                )
+
+        for text, expected in (
+            ("Make a picture of two boats", False),
+            ("Make two pictures of boats", True),
+            ("Make a picture of two boats in two variations", True),
+        ):
+            body, continuation = self.tool_turn(text, model=CountsSubjects(), review_results=False)
+            properties = body["tools"][0]["function"]["parameters"]["properties"]
+            self.assertEqual("count" in properties, expected)
+            self.assertEqual("count" in continuation.request.arguments, expected)
+
     def test_never_execute_an_unoffered_memory_call_even_on_retry(self):
         class Replay(Model):
             def handle_chat_completions(self, body, callback):

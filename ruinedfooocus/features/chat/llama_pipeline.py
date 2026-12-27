@@ -31,6 +31,7 @@ from ruinedfooocus.features.chat.image_tool_requests import (
     image_tool_schemas,
     prompt_tool_result,
     single_image_prompt,
+    single_picture_request,
 )
 from ruinedfooocus.features.chat.llama_models import DEFAULT_MODEL, resolve_model
 from ruinedfooocus.features.chat.llama_vision import (
@@ -1417,6 +1418,11 @@ class pipeline:
             tools = [t for t in tools or [] if t["function"]["name"] in (action, "memory")] or None
         offered = {t["function"]["name"] for t in tools or []}
         images = offered & image_names
+        single_picture = small and "generate_image" in images and single_picture_request(request)
+        if single_picture:
+            for tool in tools:
+                if tool["function"]["name"] == "generate_image":
+                    tool["function"]["parameters"]["properties"].pop("count", None)
         tool_prompt = ""
         if images:
             tool_prompt = "\n" + image_tool_guidance(
@@ -1796,7 +1802,10 @@ class pipeline:
                             "The initialized Chat model or template changed."
                         )
                     request = tool_calls.finish(
-                        tool_context, tool_capability, result["finish_reason"]
+                        tool_context,
+                        tool_capability,
+                        result["finish_reason"],
+                        single_picture=single_picture,
                     )
                     _print_tool_call(request.name, request.arguments)
                     worker.check_interrupt(gen_data)
