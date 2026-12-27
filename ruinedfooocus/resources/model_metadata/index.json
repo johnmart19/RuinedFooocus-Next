@@ -101,6 +101,19 @@
         "acceptance_limits"
       ]
     },
+    "language:ruinedfooocus_lfm3_1_7b": {
+      "path": "families/language_ruinedfooocus_lfm3_1_7b.json",
+      "keys": [
+        "label",
+        "identity",
+        "license",
+        "publisher_settings",
+        "capabilities",
+        "chat_template",
+        "runtime_status",
+        "acceptance_limits"
+      ]
+    },
     "generation:omnigen2_encoder": {
       "path": "families/generation_omnigen2_encoder.json",
       "keys": [
@@ -2244,6 +2257,13 @@
       "role": "language_model",
       "profile_id": "language:atomic_lfm3_1_7b_uncensored"
     },
+    "existing:llm/LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf": {
+      "path": "artifacts/language_ruinedfooocus_lfm3.json",
+      "catalogue_key": "llm/LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf",
+      "state": "existing",
+      "role": "language_model",
+      "profile_id": "language:ruinedfooocus_lfm3_1_7b"
+    },
     "existing:diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors": {
       "path": "artifacts/image_diffusion_checkpoint.json",
       "catalogue_key": "diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors",
@@ -4260,6 +4280,9 @@
     "families/language_atomic_lfm3_1_7b.json": {
       "sha256": "f6720b1780c661e4ab53d19852c717eea300a93268557ab5d338c9ee6596eec1"
     },
+    "families/language_ruinedfooocus_lfm3_1_7b.json": {
+      "sha256": "8c3b69a5af11935acafa08f86d20c0779f6b81157655130b9cc3e0d1f8fe7450"
+    },
     "families/generation_omnigen2_encoder.json": {
       "sha256": "401b55bb2e83c3eb18bbf12107ef54b5ffe5404317e261517417741715b058a6"
     },
@@ -4692,6 +4715,9 @@
     "artifacts/language_atomic_lfm3.json": {
       "sha256": "4142a0d0d2e8b219b6881b8b3d79facbbf4d3a7cd2587f01ec3515b2323576e1"
     },
+    "artifacts/language_ruinedfooocus_lfm3.json": {
+      "sha256": "8d5d4766db49ce08233c490af707a49b05bf8c8971013c58f1567e2ecd5d461e"
+    },
     "artifacts/image_diffusion_checkpoint.json": {
       "sha256": "6eb84882b501f7cf4ceee089104934cc808f980ee4f24dc07bc0010d35482f5c"
     },
@@ -4989,7 +5015,7 @@
       "artifact_ids": ["existing:vae/ae.safetensors", "existing:vae/lumina2_vae_fp32.safetensors"]
     }
   ],
-  "source_document_sha256": "8b6fddc429e567cf01d146f09fe6be32b70bc0ce8db06e18f8046bff92639e58",
+  "source_document_sha256": "d898a5922816648f9d2ff183fcc277dada5446c02972027081fa07019ec1af3d",
   "migration_baseline": {
     "profiles": [
       "language:qwen3_1_7b",
@@ -5828,5 +5854,5 @@
       "existing:vae/qwen_image_2.1_vae_bf16.safetensors": "qwen_image_2.1_vae_bf16.safetensors"
     }
   },
-  "download_identities_sha256": "d83771a8a450f9fe04698e8cb51ffa2ca3de27e74993d85e92e2abf4640f1e36"
+  "download_identities_sha256": "2786875bdb6c860b17ede735a442b99a446a5626726aa18d9d1e473995379b51"
 }

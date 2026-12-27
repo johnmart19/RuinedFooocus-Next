@@ -8,7 +8,8 @@ from ruinedfooocus.features.chat import gguf_split
 from ruinedfooocus.features.chat.draft_models import is_drafter_name
 from ruinedfooocus.features.chat.gguf_metadata import is_projector
 
-DEFAULT_MODEL = "LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf"
+DEFAULT_MODEL = "LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf"
+EARLIER_DEFAULT = "LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf"
 
 
 def _folders(kind):
@@ -243,13 +244,24 @@ def _download_size(name, known, sizes, unsized):
     return None
 
 
+def default_model():
+    """The chat model of someone who chose none. Who has the earlier default and not today's
+    keeps it: a chat must not start with a download of 1.1 GB nobody asked for."""
+    here = {Path(path).name for path in local_models().values()}
+    return (
+        EARLIER_DEFAULT if EARLIER_DEFAULT in here and DEFAULT_MODEL not in here else DEFAULT_MODEL
+    )
+
+
 def model_label(name):
     if name == "LFM2.5-1.2B-Instruct":
         return "LFM2.5 1.2B Instruct (candidate)"
     if name == "LFM3-1.7B":
         return "LFM3 1.7B (LiquidAI)"
     if name == "LFM3-1.7B-Uncensored-AD":
-        return "AtomicChat LFM3 1.7B Uncensored (Default)"
+        return "AtomicChat LFM3 1.7B Uncensored"
+    if name == "LFM3-1.7B-RuinedFooocus":
+        return "LFM3 1.7B for RuinedFooocus (Default)"
     if name == "Qwen2.5-7B-Instruct-abliterated-v2":
         return "Qwen 2.5 7B Instruct — abliterated v2"
     if name == "gpt-oss-20b":

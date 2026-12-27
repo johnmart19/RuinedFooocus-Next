@@ -188,8 +188,7 @@ def native_load_defaults(artifact):
     # reasoning budget. Explicit server arguments follow and override this.
     return (
         ["--reasoning-budget", "0"]
-        if artifact is not None
-        and artifact["profile_id"] in ("language:lfm3_1_7b", "language:atomic_lfm3_1_7b_uncensored")
+        if artifact is not None and is_lfm3(profile_for(artifact))
         else []
     )
 

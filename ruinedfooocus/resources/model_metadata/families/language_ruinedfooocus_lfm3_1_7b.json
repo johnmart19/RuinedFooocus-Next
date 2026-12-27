@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "language:ruinedfooocus_lfm3_1_7b": {
+      "label": "LFM3 1.7B for RuinedFooocus",
+      "identity": {
+        "artifact_repo_requested": "johnmart19/LFM3-1.7B-RuinedFooocus-GGUF",
+        "artifact_revision": "2f4057d344ce61d148f8e61962d439d788f4ab6c",
+        "base_checkpoint_repo": "LiquidAI/LFM3-1.7B",
+        "gguf_architecture": "lfm3",
+        "creator_modification": "LoRA training for RuinedFooocus tool calling, merged into the BF16 weights of revision f72dfe95."
+      },
+      "license": {
+        "declared_upstream": "LFM Open License v1.0",
+        "status": "creator_declared_custom_license",
+        "source_urls": [
+          "https://huggingface.co/johnmart19/LFM3-1.7B-RuinedFooocus-GGUF/blob/2f4057d344ce61d148f8e61962d439d788f4ab6c/README.md"
+        ]
+      },
+      "publisher_settings": {
+        "recommendations": [
+          {
+            "task": "general/chat/tools/agents/coding",
+            "temperature": 0.1,
+            "top_k": 50,
+            "repeat_penalty": 1.1,
+            "source": "The model card: the settings it was tested with, and LiquidAI's own"
+          }
+        ],
+        "source_url": "https://huggingface.co/johnmart19/LFM3-1.7B-RuinedFooocus-GGUF",
+        "scope": "Chat and tools with thinking off, as it was trained. User and request overrides still apply."
+      },
+      "capabilities": {
+        "input_modalities": ["text"],
+        "output_modalities": ["text"],
+        "thinking": {
+          "control": {
+            "enable_thinking": true
+          },
+          "caveat": "Existing LFM3 reasoning controls remain unavailable; do not promise a reasoning-Off switch."
+        },
+        "tools": {
+          "template": "exact artifact-embedded LFM3 template",
+          "quantized_app_quality_verified": true
+        },
+        "instruction_adherence_app_evaluation": "not_qualified",
+        "roleplay_app_evaluation": "not_qualified",
+        "universal_refusal_free_guarantee": false
+      },
+      "chat_template": {
+        "source": "tokenizer.chat_template in the exact pinned GGUF, unchanged from LiquidAI",
+        "source_url": "https://huggingface.co/johnmart19/LFM3-1.7B-RuinedFooocus-GGUF/blob/2f4057d344ce61d148f8e61962d439d788f4ab6c/LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf",
+        "sha256": "9587f19b9e5a7bff8fb919556267f33fa886c7dce6818a68fe074175b616a094",
+        "bytes": 12463,
+        "tool_arguments": "mapping objects; embedded template rejects JSON-encoded argument strings"
+      },
+      "runtime_status": {
+        "native_llama_cpp": {
+          "runtime": "b12977",
+          "architecture_source_supported": true,
+          "status": "source_supported; exact artifact device and behavior qualification separate",
+          "source_urls": [
+            "https://github.com/ggml-org/llama.cpp/pull/31252",
+            "https://github.com/ggml-org/llama.cpp/blob/cd959bae99ff4bed22bef2604f45241c09bbb8c8/src/models/lfm3.cpp"
+          ]
+        }
+      },
+      "acceptance_limits": {
+        "default_selection": "explicit_user_decision_2026_12_27",
+        "quality": "115 tool requests asked three times: 299 of 345 passed; the earlier default passed 217",
+        "memory_or_gpu_fit": "not_measured"
+      }
+    }
+  }
+}

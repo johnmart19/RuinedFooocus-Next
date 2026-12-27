@@ -37,7 +37,7 @@ from ruinedfooocus.features.chat.image_tool_requests import (
     single_image_prompt,
     single_picture_request,
 )
-from ruinedfooocus.features.chat.llama_models import DEFAULT_MODEL, resolve_model
+from ruinedfooocus.features.chat.llama_models import default_model, resolve_model
 from ruinedfooocus.features.chat.llama_vision import (
     attach_image,
     attach_reviewer_observation,
@@ -298,7 +298,7 @@ class pipeline:
             "llama_mmproj",
             "llm_use_model_defaults",
         )
-        selected = model or values.get("llama_localfile") or DEFAULT_MODEL
+        selected = model or values.get("llama_localfile") or default_model()
         profile_identity = load_profile.identity
         return (selected, bool(vision), tuple(signatures), profile_identity) + tuple(
             json.dumps(value, sort_keys=True) if isinstance(value, dict) else value
@@ -715,7 +715,7 @@ class pipeline:
             prepared.settings if prepared is not None else deepcopy(settings.default_settings)
         )
         requested_settings = deepcopy(load_settings)
-        localfile = model or load_settings.get("llama_localfile") or DEFAULT_MODEL
+        localfile = model or load_settings.get("llama_localfile") or default_model()
         runtime = configured_runtime()
         if not Path(localfile).is_file():
             decision = task_eligibility(
@@ -1210,7 +1210,7 @@ class pipeline:
         original_model = (
             gen_data.get("model")
             or settings.default_settings.get("llama_localfile")
-            or DEFAULT_MODEL
+            or default_model()
         )
         # The first picture attached to the message.
         reference = gen_data.get("image_reference")

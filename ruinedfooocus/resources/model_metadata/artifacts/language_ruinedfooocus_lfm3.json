@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "artifacts": {
+    "existing:llm/LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf": {
+      "id": "existing:llm/LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf",
+      "catalogue_key": "llm/LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf",
+      "state": "existing",
+      "profile_id": "language:ruinedfooocus_lfm3_1_7b",
+      "label": "LFM3 1.7B for RuinedFooocus",
+      "role": "language_model",
+      "chat_weight": true,
+      "uses_chat_runtime": true,
+      "architecture": "lfm3",
+      "format": "gguf",
+      "quantization": {
+        "label": "Q4_K_M",
+        "source": "llama.cpp b13712 from the merged BF16 weights",
+        "aggressive_low_bit": false
+      },
+      "download_identity": "95a3f01bcf6ad09cdee3b973308900a49e2db7aaa1d92af2a36e713f30243636",
+      "artifact": {
+        "bytes": 1099633056,
+        "sha256": "f75ee73a43f8e017ac56c1b8abb08b4842fc04fd4fd4abff71977df0923f99a9",
+        "hash_evidence": "publisher HF LFS and independent full local SHA256",
+        "full_file_hash_recomputed": true,
+        "pinned_url": "https://huggingface.co/johnmart19/LFM3-1.7B-RuinedFooocus-GGUF/resolve/2f4057d344ce61d148f8e61962d439d788f4ab6c/LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf",
+        "availability": "verified_public_payload",
+        "checked_date_utc": "2026-12-27",
+        "evidence_scope": "Exact artifact integrity and tool calling through llama.cpp b13712."
+      },
+      "runtime": {
+        "native_llama_cpp": {
+          "status": "tested_on_rx_7900_xtx_vulkan",
+          "tested_source_build": "b13712",
+          "chat": "source_supported",
+          "image": "not_available_in_selected_artifact",
+          "tools": "tested: see the profile",
+          "source_evidence_ref": "language:ruinedfooocus_lfm3_1_7b.runtime_status.native_llama_cpp"
+        }
+      },
+      "companions": {
+        "text": [],
+        "image": []
+      },
+      "hardware": {
+        "standalone_vram_status": "not_measured",
+        "planning_profiles": []
+      }
+    }
+  }
+}

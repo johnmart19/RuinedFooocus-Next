@@ -488,7 +488,7 @@ def capabilities():
 
 def resolve_model(model, kind):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.chat.llama_models import DEFAULT_MODEL
+    from ruinedfooocus.features.chat.llama_models import default_model
 
     if kind not in ("image", "chat", "vision", "upscaler"):
         from ruinedfooocus.features.models.image_scope import MESSAGE
@@ -499,7 +499,7 @@ def resolve_model(model, kind):
     model = model_id(model)
     if model in ("default", kind + "/default"):
         name = (
-            (shared.settings.default_settings.get("llama_localfile") or DEFAULT_MODEL)
+            (shared.settings.default_settings.get("llama_localfile") or default_model())
             if kind == "chat"
             else shared.settings.default_settings.get("base_model")
         )
@@ -1502,9 +1502,9 @@ def histogram(payload):
 def configured_chat_model():
     """Keep the legacy endpoint's downloadable/default model resolution."""
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.chat.llama_models import DEFAULT_MODEL
+    from ruinedfooocus.features.chat.llama_models import default_model
 
-    name = shared.settings.default_settings.get("llama_localfile") or DEFAULT_MODEL
+    name = shared.settings.default_settings.get("llama_localfile") or default_model()
     return "chat/" + Path(name).name, {"path": name}
 
 

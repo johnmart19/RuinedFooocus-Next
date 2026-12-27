@@ -28,9 +28,10 @@ says what Generate downloads before the first image. Other models are under **Mo
 Optional prompt enhancement reuses the selected local Chat model. Retired GPT-2/SuperPrompt weights
 remain untouched; no separate enhancement model is installed.
 
-Chat and optional prompt enhancement default to an uncensored build of LFM3 1.7B
-([AtomicChat](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF), Q4_K_M, about 1.1 GB);
-[the original from LiquidAI](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) can be downloaded too. In Chat, choose a model and click **Load now**, or
+Chat and optional prompt enhancement default to LFM3 1.7B trained for RF's own tools
+([LFM3 1.7B for RuinedFooocus](https://huggingface.co/johnmart19/LFM3-1.7B-RuinedFooocus-GGUF), Q4_K_M, about 1.1 GB).
+[An uncensored build](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF), the default until December 2026, and
+[the original from LiquidAI](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) can be downloaded too. A PC that has only the earlier default keeps using it. In Chat, choose a model and click **Load now**, or
 **Download & Load** for one you do not have; see [Chat preparation](chat-preparation.md).
 Your model choice is kept between starts.
 Known unsupported architectures are checked again on the worker using GGUF metadata, not just filenames.

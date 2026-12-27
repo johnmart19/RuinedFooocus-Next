@@ -40,10 +40,10 @@ def helper_requested(data):
 
 def capture_helper(values, manager, model=None):
     from ruinedfooocus.features.chat.model_preparation import capture_model
-    from ruinedfooocus.features.chat.llama_models import DEFAULT_MODEL, local_models
+    from ruinedfooocus.features.chat.llama_models import default_model, local_models
 
     return capture_model(
-        model or values.get("llama_localfile") or DEFAULT_MODEL,
+        model or values.get("llama_localfile") or default_model(),
         values,
         manager,
         local=local_models(),

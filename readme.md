@@ -154,10 +154,10 @@ Your first image:
 2. The result and its settings appear in **Gallery**.
 
 For Chat, open **Chat**, choose a model above the conversation and click **Download & Load**. A small one to
-start with is RF's default, an uncensored build of LFM3 1.7B
-([AtomicChat](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF), about 1.1 GB);
-[the original from LiquidAI](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) is in the list
-too. Then send a message; the model loads by itself.
+start with is RF's default, LFM3 1.7B trained for RF's own tools
+([LFM3 1.7B for RuinedFooocus](https://huggingface.co/johnmart19/LFM3-1.7B-RuinedFooocus-GGUF), about 1.1 GB): it chooses
+the right tool in 87 % of our test requests instead of 63 %. [An uncensored build](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF)
+and [the original from LiquidAI](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) are in the list too. Then send a message; the model loads by itself.
 
 Source updates are off by default. To update on every start, turn on
 **Automatically update RuinedFooocus** under Settings → Connections & Keys →

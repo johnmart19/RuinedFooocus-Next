@@ -17,6 +17,13 @@
     "path": "path_llm",
     "filename": "LFM3-1.7B-Q4_K_M.gguf"
   },
+  "llm/LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf": {
+    "url": "https://huggingface.co/johnmart19/LFM3-1.7B-RuinedFooocus-GGUF/resolve/2f4057d344ce61d148f8e61962d439d788f4ab6c/LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf",
+    "path": "path_llm",
+    "filename": "LFM3-1.7B-RuinedFooocus-Q4_K_M.gguf",
+    "size": 1099633056,
+    "sha256": "f75ee73a43f8e017ac56c1b8abb08b4842fc04fd4fd4abff71977df0923f99a9"
+  },
   "llm/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf": {
     "url": "https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF/resolve/3ad712542eb9de349dbd28f2739b69c925cdec7d/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf",
     "path": "path_llm",
