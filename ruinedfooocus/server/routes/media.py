@@ -107,6 +107,18 @@ def _resolve_allowed_file(raw_path: str) -> Path:
     return candidate
 
 
+@router.get("/waveform", dependencies=[Depends(require_auth)])
+def get_waveform(path: str = Query(..., description="Absolute path inside allowed media roots")):
+    """A sound file's outline, length and format for the player."""
+    from ruinedfooocus.features.gallery import waveform
+
+    resolved = _resolve_allowed_file(path)
+    try:
+        return waveform.of(resolved)
+    except Exception as error:  # No sound, or a damaged file: the player tries it itself.
+        raise HTTPException(422, "This file has no sound RF can read.") from error
+
+
 @router.get("/file", dependencies=[Depends(require_auth)])
 def get_media_file(
     request: Request,

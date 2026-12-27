@@ -22,16 +22,15 @@ export function PlaybackVolume() {
       </button>
       <input
         aria-label={t("Volume")}
-        title={t("Volume")}
+        title={`${t("Volume")}: ${value}%`}
         aria-valuetext={value + "%"}
         type="range"
         min={0}
         max={100}
         value={value}
         onChange={(event) => changeVolume(event.currentTarget.valueAsNumber)}
-        className="w-20 cursor-pointer accent-[var(--rf-accent)]"
+        className="w-16 cursor-pointer accent-[var(--rf-accent)]"
       />
-      <span className="w-9 text-right tabular-nums">{value}%</span>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { PlaybackVolume } from "./PlaybackVolume";
 import { playbackGain, subscribeVolume } from "@/lib/playbackVolume";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
+import { claimPlayback, releasePlayback } from "@/lib/playbackFocus";
 import { parseMidi, renderWav, scheduleSong, type MidiSong } from "@/lib/midi";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -19,7 +20,12 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [rendering, setRendering] = useState(false);
-  const audio = useRef<{ ctx: AudioContext; stop: () => void; startedAt: number } | null>(null);
+  const audio = useRef<{
+    ctx: AudioContext;
+    stop: () => void;
+    quiet: () => void;
+    startedAt: number;
+  } | null>(null);
   const resolved = mediaUrl(url);
 
   useEffect(() => {
@@ -34,6 +40,7 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
   }, [resolved]);
 
   const stop = () => {
+    if (audio.current) releasePlayback(audio.current.quiet);
     audio.current?.stop();
     void audio.current?.ctx.close();
     audio.current = null;
@@ -68,8 +75,10 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
     const unsubscribe = subscribeVolume(() =>
       gain.gain.setTargetAtTime(playbackGain(), ctx.currentTime, 0.01),
     );
+    claimPlayback(stop);
     audio.current = {
       ctx,
+      quiet: stop,
       stop: () => {
         unsubscribe();
         cancel();

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { claimPlayback, releasePlayback } from "./playbackFocus.ts";
 import { playbackGain, subscribeVolume } from "./playbackVolume.ts";
 
 /** What the page shows about speech playing while it generates. */
@@ -74,6 +75,8 @@ export class StreamPlayer {
       this.halt();
       this.played.clear();
       this.set({ jobId, chunks: 0, playing: true });
+      this.quiet = () => this.stop(jobId);
+      claimPlayback(this.quiet);
     }
     if (this.played.has(index)) return;
     this.played.add(index);
@@ -123,7 +126,10 @@ export class StreamPlayer {
     return this.queue;
   }
 
+  private quiet = () => {};
+
   private halt() {
+    releasePlayback(this.quiet);
     for (const source of this.sources) {
       try {
         source.stop();
