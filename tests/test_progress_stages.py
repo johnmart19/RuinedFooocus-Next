@@ -75,6 +75,7 @@ class SongStageTests(unittest.TestCase):
         self.assertEqual(stage_labels.song_tokens("RFYuE2Music"), 1)
         # ACE-Step writes 5 tokens for a second of music, the others 25.
         self.assertEqual(stage_labels.song_tokens("RFTextEncodeAceStepAudio"), 5)
+        self.assertEqual(stage_labels.song_tokens("SheetSage2AudioToABC"), 1)
         self.assertEqual(stage_labels.song_tokens("KSampler"), 0)
         self.assertEqual(stage_labels.song_tokens("TextGenerate"), 0)
 

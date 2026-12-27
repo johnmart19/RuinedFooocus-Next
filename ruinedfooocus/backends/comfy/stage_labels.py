@@ -13,6 +13,7 @@ _KINDS = (
     ("CLIPVisionLoader", "Loading the image encoder"),
     ("CLIPLoader", "Loading the text encoder"),
     ("VAELoader", "Loading the VAE"),
+    ("AudioEncoderLoader", "Loading the model"),
     ("UpscaleModelLoader", "Loading the upscaler"),
     ("ControlNetLoader", "Loading the ControlNet"),
     ("CheckpointLoader", "Loading the model"),
@@ -62,7 +63,7 @@ _KINDS = (
     ("RemoveBackground", "Removing the background"),
 )
 
-PLANNING = ("Planning the song", "Planning the melody")
+PLANNING = ("Planning the song", "Planning the melody", "Reading the melody")
 SONG = "Writing the song"
 SONG_RATE = 25  # Tokens for one second of music; ACE-Step 1.5 writes 5.
 _SLOWER = {"RFTextEncodeAceStepAudio": 5}
