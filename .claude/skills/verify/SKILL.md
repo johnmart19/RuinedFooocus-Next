@@ -13,14 +13,15 @@ model, an empty field, a stopped job). Skip this for changes to guides, tests or
 The app must not touch the user's settings, models or outputs, so it gets its own data folder:
 
 ```bash
-mkdir -p tmp/verify
-RF_DATA_DIR="$PWD/tmp/verify" venv/Scripts/python.exe launch.py --cpu --offline \
-  --skip-dependency-install --backend-only --nobrowser --port 7884 > tmp/verify/server.log 2>&1
+mkdir -p tmp/verify-7884
+RF_DATA_DIR="$PWD/tmp/verify-7884" venv/Scripts/python.exe launch.py --cpu --offline \
+  --skip-dependency-install --backend-only --nobrowser --port 7884 > tmp/verify-7884/server.log 2>&1
 ```
 
 - Run it in the background and wait for `RF_SERVER_READY` in the log, about 10 seconds. If the
-  port is taken, another session is using it: choose another one.
-- In Git Bash on Windows, write the folder as `$(cygpath -w "$PWD/tmp/verify")`.
+  port or its folder is taken, another session is using it: choose another port and name the
+  folder after it.
+- In Git Bash on Windows, write the folder as `$(cygpath -w "$PWD/tmp/verify-7884")`.
 - On Linux the interpreter is `venv/bin/python`. In a fresh clone create it with
   `python -m venv venv` and leave out `--offline --skip-dependency-install` once: the first start
   installs several GB.
@@ -40,5 +41,5 @@ app, not only in the browser.
 
 ## Finish
 
-Stop the process you started, by its id, and delete `tmp/verify`. Report what you did, what you
-saw and what you could not check.
+Stop the process you started, by its id, and delete the folder you made for it, not one of another
+session. Report what you did, what you saw and what you could not check.

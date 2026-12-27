@@ -14,7 +14,7 @@ Python lacks the pinned packages.
 - `python tools/check_cpu.py test_<feature>.py`: the tests for what you changed, once.
 - `python tools/check_cpu.py`: all of them, once before pushing.
 - `python tools/check_types.py`: after backend changes. Read a finding before accepting it with
-  `--update`; a real crash once hid in the accepted list.
+  `--update`: accepted findings are not reported again, so a real error among them stays hidden.
 - In `frontend/`: `npm run lint`, `npm test`, `npx tsc --noEmit -p .`.
 
 Don't benchmark or repeat passing checks unless asked. For a bug that is hard to reproduce or a
