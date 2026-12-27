@@ -1,3 +1,57 @@
+### 27.12.2026
+
+**Chat**
+
+- New default model: **LFM3 1.7B for RuinedFooocus**, trained for RF's own tools (1.1 GB). It chose the right tool, with the asked details, in 87 % of our test requests; the earlier default did in 63 %. If you have the earlier one, it stays your default until you download the new one. The uncensored build is still in the list. [About the model](https://huggingface.co/johnmart19/LFM3-1.7B-RuinedFooocus-GGUF).
+- Small models understand requests in every language of RF. "Entferne den Hintergrund" or "Haz un vídeo de olas" got no tool before.
+- "Make a video game character" makes a picture, not a video. "A picture of two boats" is one picture, not two.
+- When a larger model only writes a made-up tool call as text, RF asks it again for a real one.
+- Files can be dropped into the chat, and sending never downloads a model without telling you. Long answers are drawn more smoothly.
+
+**3D**
+
+- New suggested model: **SDForcer**, for cards that hold it. RF makes a character's head as a model of its own and joins it at the neck, so eyes, nose and mouth are really there.
+- A drawing becomes an evenly lit figurine first. Any installed model that edits by words can do that.
+- Long hair meets behind without a step, and fewer stains are painted on the sides your picture does not show.
+- No more ribs, blocks and black patches at high quality on cards below 16 GB.
+- Each 3D model says in plain words what it gives.
+
+**Music**
+
+- The page shows the styles a model knows, to add with a click, and says when your description names one it hardly knows. New models bring their own list.
+- **Improve with chat model** describes the sound in detail, writes lyrics from an idea, or tidies yours without changing the words.
+- One **Song length** for every model that sings, 4 minutes by default.
+- On AMD cards MiniMax Music 3 makes songs longer than 82 seconds, and ACE Music V1 Flash works at all.
+- Music is saved without loss as FLAC with 24 bits, and gets quieter instead of being cut off when it is too loud.
+- YuE2 FTW v2 is the suggested song model.
+
+**Smaller graphics cards**
+
+- Anima and FLUX.2 Klein 4B come in a smaller version too. A card that does not hold the full one is offered the smaller one first.
+- An 8 GB card is offered a video model that fits (Wan 2.1 1.3B): RF expected too much memory for it.
+- A picture that does not fit at the last step is finished in smaller pieces.
+- Beside a full-screen game the 3D steps pause too.
+
+**Every page**
+
+- Simpler: the next step first, plain names, and one sentence for each option. 214 texts nobody needed are gone.
+- Without a model, Images makes one offer instead of two.
+- **Image to prompt** says how much it downloads before it starts.
+- **Automatic negative prompt** is beside the negative prompt.
+- On small windows and with large text nothing overlaps or is cut off.
+- Offline, download buttons say **Go online**.
+
+**Fixed**
+
+- FLUX.2 Klein 4B under another file name failed to edit, or downloaded a second copy of itself.
+- Models in a folder of your own were listed twice.
+- When another or a damaged file is in the way of a download, RF names it instead of failing again and again.
+
+**Good to know**
+
+- ComfyUI moves to a newer tested revision at the first start.
+- The new chat model is built on LiquidAI's original LFM3, so it may refuse things the uncensored one answers.
+
 ### 26.12.2026
 
 **A clearer app**
