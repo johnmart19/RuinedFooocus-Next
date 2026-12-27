@@ -117,6 +117,33 @@ class LibraryFileTests(unittest.TestCase):
         self.assertTrue(rows[0]["shadowed"])
         self.assertIn(str(used.parent), rows[0]["reasons"][0])
 
+    def test_a_chat_model_names_its_drafter_and_projector(self):
+        from ruinedfooocus.features.chat import draft_models, llama_vision
+        from ruinedfooocus.features.models import library_files
+
+        def row(name, kind):
+            return dict(
+                name=name, path=f"/m/{name}", kind=kind, status="ready", uses=[], used_by=[],
+                reasons=[],
+            )  # fmt: skip
+
+        rows = [row("chat.gguf", "chat"), row("draft.gguf", "drafter")]
+        rows += [row("eyes.gguf", "projector"), row("alone.gguf", "drafter")]
+        # Specified after the real functions: a call they do not take fails here as well.
+        with (
+            patch.object(
+                draft_models,
+                "drafters_for",
+                autospec=True,
+                return_value=[(Path("/m/draft.gguf"), "draft-dflash")],
+            ),
+            patch.object(llama_vision, "local_projector", autospec=True, return_value="eyes.gguf"),
+        ):
+            library_files.link_chat(rows, ["/m"])
+        self.assertEqual(rows[0]["uses"], ["draft.gguf", "eyes.gguf"])
+        self.assertEqual(rows[1]["used_by"], ["chat.gguf"])
+        self.assertEqual(rows[3]["reasons"], ["No installed chat model uses it"])
+
     def test_a_split_models_parts_count_with_its_first(self):
         root = Path(tempfile.mkdtemp())
         first = root / "Big-Q4_K-00001-of-00002.gguf"

@@ -157,7 +157,7 @@ def link_chat(rows, folders):
     for model in rows:
         if model["kind"] != "chat" or model["status"] != "ready":
             continue
-        names = [path.name for path, _kind in drafters_for(model["path"], folders)]
+        names = [path.name for path, _kind in drafters_for(model["path"])]
         names.append(local_projector(Folders(), model["name"], model["path"]))
         for name in names:
             if name in helpers:

@@ -137,7 +137,6 @@
 1 | ruinedfooocus/features/models/image_components.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "object"
 1 | ruinedfooocus/features/models/image_components.py | reportCallIssue | No overloads for "get" match the provided arguments
 1 | ruinedfooocus/features/models/image_components.py | reportIndexIssue | "__getitem__" method not defined on type "object"
-1 | ruinedfooocus/features/models/library_files.py | reportCallIssue | Expected 1 positional argument
 1 | ruinedfooocus/features/models/model_handler.py | reportIndexIssue | "__getitem__" method not defined on type "object"
 1 | ruinedfooocus/features/models/model_identity.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "object"
 3 | ruinedfooocus/features/models/model_identity.py | reportIndexIssue | "__getitem__" method not defined on type "object"
