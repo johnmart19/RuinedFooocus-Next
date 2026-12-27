@@ -272,7 +272,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         />
         <div className="hidden sm:flex items-center justify-center nav-wide:justify-start gap-2.5 nav-wide:px-1.5">
           <img
-            src="/logo.png"
+            src="/logo-small.svg"
             alt="RuinedFooocus"
             className="w-8 h-8 rounded-md object-contain shrink-0"
           />

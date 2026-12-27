@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<title>RuinedFooocus Next</title>
+<!-- The logo for 40 pixels and less: larger letters, no word. -->
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2422"/><stop offset="1" stop-color="#171312"/></linearGradient>
+<linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc53d"/><stop offset=".45" stop-color="#ff7a1a"/><stop offset="1" stop-color="#e0321c"/></linearGradient>
+<linearGradient id="deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8400f"/><stop offset="1" stop-color="#5e1410"/></linearGradient>
+<linearGradient id="bone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf2"/><stop offset="1" stop-color="#e3d6c6"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<rect x="3" y="3" width="506" height="506" rx="109" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="6"/>
+<g transform="translate(256 256) scale(1.06) translate(-263 -256)">
+<g transform="translate(43 0) skewX(-10)">
+<path transform="translate(262 0)" d="M0 116H168L146 176H66V232H140L118 290H66V396H0Z" fill="url(#deep)"/>
+<path transform="translate(290 0)" d="M0 116H168L146 176H66V232H140L118 290H66V396H0Z" fill="url(#fire)"/>
+<path d="M72 116H190A86 86 0 0 1 222 281L286 396H214L156 288H138V396H72ZM138 174V232H186A29 29 0 0 0 186 174Z" fill="url(#bone)" fill-rule="evenodd" stroke="#1e1917" stroke-width="14" paint-order="stroke"/></g></g>
+</svg>

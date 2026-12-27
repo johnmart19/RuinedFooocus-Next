@@ -96,3 +96,11 @@ npm run build
 [The articulation barrier](https://www.nngroup.com/articles/ai-articulation-barrier/) ·
 [Design principles for generative AI](https://arxiv.org/abs/2401.14484) ·
 [Windows app settings](https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings)
+
+## Logo
+
+Two drawings in `frontend/public` are the source of every icon: `logo.svg`, and `logo-small.svg`
+for 40 pixels and less, where the word "NEXT" cannot be read. After a change, export them again as
+square pictures: `frontend/src-tauri/icons` and `logo.ico` (its 16 to 40 pixel sizes from the small
+drawing), and `ruinedfooocus/resources/assets/logo.png`, which has no transparent corners because
+RF also uses it as a picture. Then run `tools/generate_readme_art.py --app <address of a running RF>`.
