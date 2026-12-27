@@ -3,6 +3,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from ruinedfooocus.backends.comfy.openvino_image import NODE, accelerated_prompt, retry_on_cpu
+from ruinedfooocus.features.generation import comfy_templates
+from ruinedfooocus.features.models import model_identity
 from ruinedfooocus.packaging.backend_preferences import openvino_selected, torch_switch_decision
 
 
@@ -131,7 +133,6 @@ class OpenVINOImageTests(unittest.TestCase):
     def test_static_anima_uses_only_direct_unmodified_weights(self):
         from ruinedfooocus.backends.comfy.openvino_image import CHECKPOINT_NODE
         from ruinedfooocus.backends.comfy.openvino_image import STATIC_NODE as ANIMA_NODE
-        from ruinedfooocus.features.generation import comfy_templates
 
         prompt = {
             "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "a.safetensors"}},
@@ -141,8 +142,9 @@ class OpenVINOImageTests(unittest.TestCase):
         with (
             patch.dict("sys.modules", folder_paths=folders),
             patch.object(comfy_templates, "native_class", return_value="Anima") as detect,
-            patch(
-                "ruinedfooocus.features.models.model_identity.cached_safetensors_header",
+            patch.object(
+                model_identity,
+                "cached_safetensors_header",
                 return_value={"weight": {"dtype": "BF16"}},
             ) as header,
         ):
