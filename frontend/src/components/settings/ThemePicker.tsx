@@ -184,7 +184,7 @@ function AccentRow() {
               cancelAnimationFrame(pending.current);
               pending.current = requestAnimationFrame(() => setLook({ accent }));
             }}
-            className="absolute inset-0 cursor-pointer opacity-0"
+            className="absolute inset-0 h-full w-full min-w-0 cursor-pointer opacity-0"
           />
         </label>
       </div>
