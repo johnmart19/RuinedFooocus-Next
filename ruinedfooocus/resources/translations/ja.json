@@ -468,7 +468,6 @@
   "settings.needs_mesa_s_dozen_vulkan_driver_in_wsl": "WSL に Mesa の Vulkan ドライバー Dozen が必要です",
   "prompting.optional_subject": "被写体（任意）",
   "prompting.the_rewrite_is_empty_your_original_prompt_is_preserved": "書き換え結果が空です。元のプロンプトを保持します。",
-  "prompting.the_rewrite_changed_quoted_text_your_original_prompt_is_preserved": "書き換えで引用テキストが変わりました。元のプロンプトを保持します。",
   "chat.general_chat": "一般チャット",
   "prompting.prompt_options": "プロンプト設定",
   "models.activate": "有効化",
@@ -3686,5 +3685,7 @@
   "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "歌う歌詞。空にするとインストゥルメンタルになります。[Verse]、[Chorus]、[Bridge]、[Instrumental] はそれぞれ単独の行に書きます。",
   "No plan": "設計なし",
   "Longest song in tokens": "曲の最大トークン数",
-  "25 tokens are one second of music.": "25 トークンが音楽 1 秒にあたります。"
+  "25 tokens are one second of music.": "25 トークンが音楽 1 秒にあたります。",
+  "prompting.rewrite_unchanged": "チャットモデルはプロンプトを変更しませんでした。もう一度試すか、チャットで別のモデルを選択またはダウンロードしてください。",
+  "prompting.rewrite_nothing_to_fill": "埋める箇所がありません。モデルに選ばせたい場所に __animal__ のような語を書いてください。"
 }

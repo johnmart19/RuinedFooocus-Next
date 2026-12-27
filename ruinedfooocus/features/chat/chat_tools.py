@@ -65,8 +65,6 @@ def image_tool_guidance(names, picture=False) -> str:
     """The image-tool rules for the tools this turn offers; ``picture``: the chat has one."""
     names = set(names)
     parts = [_GUIDANCE_BASE] if "generate_image" in names else []
-    if names & {"edit_image", "process_image"}:
-        parts.append("A supplied prompt with rewriting Off is used verbatim.")
     for name in ("edit_image", "process_image", "inspect_image", "propose_create_prompt"):
         if name in names:
             parts.append(_GUIDANCE_PARTS[name])

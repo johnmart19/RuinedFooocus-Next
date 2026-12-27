@@ -468,7 +468,6 @@
   "settings.needs_mesa_s_dozen_vulkan_driver_in_wsl": "WSL'de Mesa'nın Dozen Vulkan sürücüsü gerekir",
   "prompting.optional_subject": "İsteğe bağlı özne",
   "prompting.the_rewrite_is_empty_your_original_prompt_is_preserved": "Yeniden yazım boş. Orijinal isteminiz korundu.",
-  "prompting.the_rewrite_changed_quoted_text_your_original_prompt_is_preserved": "Yeniden yazım tırnak içindeki metni değiştirdi. Orijinal isteminiz korundu.",
   "chat.general_chat": "Genel sohbet",
   "prompting.prompt_options": "İstem seçenekleri",
   "models.activate": "Etkinleştir",
@@ -3686,5 +3685,7 @@
   "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Söylenecek sözler ya da enstrümantal için boş. [Verse], [Chorus], [Bridge] veya [Instrumental] ayrı bir satıra yazın.",
   "No plan": "Plan yok",
   "Longest song in tokens": "Token olarak en uzun şarkı",
-  "25 tokens are one second of music.": "25 token bir saniyelik müziktir."
+  "25 tokens are one second of music.": "25 token bir saniyelik müziktir.",
+  "prompting.rewrite_unchanged": "Sohbet modeli isteminizi olduğu gibi bıraktı. Yeniden deneyin ya da Sohbet'te başka bir model seçin veya indirin.",
+  "prompting.rewrite_nothing_to_fill": "Doldurulacak bir şey yok. Modelin seçebileceği yere __animal__ gibi bir sözcük yazın."
 }

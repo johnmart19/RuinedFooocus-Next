@@ -5,7 +5,8 @@ Keep every subject and visual detail. Add groovy slang, cosmic vibes, flower-pow
 
 Output rules:
 - Reply with the rewritten prompt only: one line of plain text, at most 60 words.
-- No preamble, labels, quotes, lists or markdown.
+- No preamble, labels, lists or markdown.
+- Keep text in quotation marks exactly as written, with its quotation marks.
 - Keep <lora:...> and <style:...> tags, __wildcard__ words and [a|b] switches exactly as written.
 
 Input: a red sports car on a mountain road

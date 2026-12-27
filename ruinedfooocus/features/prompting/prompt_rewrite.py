@@ -4,6 +4,7 @@ The model may not invent LoRAs, wildcards or other prompt syntax, nor change
 quoted text the image must show; those are kept from the original.
 """
 
+from pathlib import Path
 import re
 
 from ruinedfooocus.features.prompting.prompt_resources import RESOURCE
@@ -13,6 +14,9 @@ REWRITE_LITERALS = re.compile(
     r'<[^<>]*>|__[^\n]*?__|"(?:\\.|[^"\\])*"|'
     r"“[^”]*”|«[^»]*»|(?<!\w)'(?:\\.|[^'\\]|(?<=\w)'(?=\w))*'(?!\w)"
 )
+
+# The preset that replaces __placeholders__ instead of keeping them (its file name).
+FILLS_PLACEHOLDERS = "wildcard"
 
 # Prompt syntax a small model may copy from a preset's own instructions
 # ("Preserve __wildcards__, [a|b] ...") instead of from the user's prompt.
@@ -31,8 +35,23 @@ def _tidy(text):
     return "\n".join(line for line in lines if line).strip()
 
 
-def safe_rewrite(original, proposed):
-    """The proposed rewrite with invented syntax removed; ValueError when unusable."""
+def _with_quotes(original, proposed):
+    """The rewrite with the quoted text of the original: put back where the model wrote other
+    words in quotes, else at the end. Small models translate, recase or drop it."""
+    wanted = [m.group() for m in REWRITE_LITERALS.finditer(original) if m.group()[0] not in "<_"]
+    lost = [text for text in dict.fromkeys(wanted) if text not in proposed]
+
+    def put_back(match):
+        text = match.group()
+        return text if text[0] in "<_" or text in wanted or not lost else lost.pop(0)
+
+    proposed = REWRITE_LITERALS.sub(put_back, proposed)
+    return ", ".join([proposed.rstrip(" ,\n"), *lost]) if lost else proposed
+
+
+def safe_rewrite(original, proposed, *, fill=False):
+    """The proposed rewrite with invented syntax removed; ValueError when unusable.
+    ``fill``: the rewrite puts words in place of __placeholders__, so those stay away."""
     supplied = list(dict.fromkeys(match.group() for match in RESOURCE.finditer(original)))
     proposed = RESOURCE.sub(
         lambda match: match.group() if match.group() in supplied else "", proposed
@@ -53,15 +72,15 @@ def safe_rewrite(original, proposed):
         lines = [line.strip(" \t,;:") for line in invented.splitlines()]
         proposed = "\n".join(line for line in lines if re.search(r"\w", line))
         proposed = re.sub(r"[ \t]{2,}", " ", proposed).strip()
-    missing = []
-    for match in REWRITE_LITERALS.finditer(original):
-        literal = match.group()
-        if literal in proposed:
-            continue
-        if literal.startswith(("<", "__")):
-            missing.append(literal)
-        else:
-            raise ValueError("The rewrite changed quoted text. Your original prompt is preserved.")
+    if proposed.strip():
+        proposed = _with_quotes(original, proposed)
+    missing = [
+        literal
+        for literal in (match.group() for match in REWRITE_LITERALS.finditer(original))
+        if literal not in proposed
+        and literal.startswith(("<", "__"))
+        and not (fill and literal.startswith("__"))
+    ]
     missing.extend(value for value in supplied if value not in proposed and value not in missing)
     result = " ".join([proposed.rstrip(), *missing]) if missing else proposed
     if not result.strip():
@@ -88,6 +107,12 @@ def rewrite(prompt, preset):
     path = preset_path(preset)
     if path is None:
         raise ValueError("Choose a rewrite preset first.")
+    fill = Path(path).stem == FILLS_PLACEHOLDERS
+    if fill and "__" not in prompt:
+        raise ValueError(
+            "There is nothing to fill in. Write a word such as __animal__ where the model may "
+            "choose."
+        )
     try:
         proposed = run_prompt(prompt, path)
     except RuntimeError as error:
@@ -96,16 +121,17 @@ def rewrite(prompt, preset):
             "The prompt could not be rewritten. Choose or download a model in Chat, "
             "then try again. " + detail
         ) from error
-    result = safe_rewrite(prompt, proposed)
+    result = safe_rewrite(prompt, proposed, fill=fill)
     if result.strip() == prompt.strip() and proposed.strip() != prompt.strip():
         raise ValueError(
             "The model suggested nothing usable for this preset. Your prompt is unchanged; "
             "try again or choose a larger model in Chat."
         )
     if result.strip() == prompt.strip():
-        # The chat runtime returns the prompt itself when it cannot run a model.
+        # The model found nothing to change, or could not run: the chat runtime returns the
+        # prompt itself then.
         raise ValueError(
-            "The rewrite returned your prompt unchanged. Choose or download a model in "
-            "Chat, then try again."
+            "The chat model left your prompt as it is. Try again, or choose or download "
+            "another model in Chat."
         )
     return result

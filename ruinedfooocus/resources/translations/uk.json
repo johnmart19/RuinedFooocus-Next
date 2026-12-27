@@ -468,7 +468,6 @@
   "settings.needs_mesa_s_dozen_vulkan_driver_in_wsl": "Потрібен Vulkan-драйвер Mesa Dozen у WSL",
   "prompting.optional_subject": "Об'єкт (необов'язково)",
   "prompting.the_rewrite_is_empty_your_original_prompt_is_preserved": "Переписаний текст порожній. Початковий промпт збережено.",
-  "prompting.the_rewrite_changed_quoted_text_your_original_prompt_is_preserved": "Переписування змінило текст у лапках. Початковий промпт збережено.",
   "chat.general_chat": "Загальний чат",
   "prompting.prompt_options": "Параметри промпту",
   "models.activate": "Активувати",
@@ -3686,5 +3685,7 @@
   "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Слова пісні, або порожньо для музики без співу. [Verse], [Chorus], [Bridge] або [Instrumental] пишіть в окремому рядку.",
   "No plan": "Без плану",
   "Longest song in tokens": "Найдовша пісня в токенах",
-  "25 tokens are one second of music.": "25 токенів — це секунда музики."
+  "25 tokens are one second of music.": "25 токенів — це секунда музики.",
+  "prompting.rewrite_unchanged": "Модель чату залишила промпт без змін. Спробуйте ще раз або виберіть чи завантажте іншу модель у чаті.",
+  "prompting.rewrite_nothing_to_fill": "Заповнювати нічого. Напишіть слово на зразок __animal__ там, де модель може вибирати."
 }

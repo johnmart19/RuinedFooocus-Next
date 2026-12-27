@@ -468,7 +468,6 @@
   "settings.needs_mesa_s_dozen_vulkan_driver_in_wsl": "Needs Mesa's Dozen Vulkan driver in WSL",
   "prompting.optional_subject": "Optional subject",
   "prompting.the_rewrite_is_empty_your_original_prompt_is_preserved": "The rewrite is empty. Your original prompt is preserved.",
-  "prompting.the_rewrite_changed_quoted_text_your_original_prompt_is_preserved": "The rewrite changed quoted text. Your original prompt is preserved.",
   "chat.general_chat": "General chat",
   "prompting.prompt_options": "Prompt options",
   "models.activate": "Activate",
@@ -3686,5 +3685,7 @@
   "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.",
   "No plan": "No plan",
   "Longest song in tokens": "Longest song in tokens",
-  "25 tokens are one second of music.": "25 tokens are one second of music."
+  "25 tokens are one second of music.": "25 tokens are one second of music.",
+  "prompting.rewrite_unchanged": "The chat model left your prompt as it is. Try again, or choose or download another model in Chat.",
+  "prompting.rewrite_nothing_to_fill": "There is nothing to fill in. Write a word such as __animal__ where the model may choose."
 }

@@ -5,7 +5,8 @@ Replace each word written between double underscores, such as __animal__ or __co
 
 Output rules:
 - Reply with the completed prompt only.
-- No preamble, labels, quotes, lists or markdown.
+- No preamble, labels, lists or markdown.
+- Keep text in quotation marks exactly as written, with its quotation marks.
 - Keep <lora:...> and <style:...> tags and [a|b] switches exactly as written.
 
 Input: a fluffy __animal__ with grey hair walking on a __object__

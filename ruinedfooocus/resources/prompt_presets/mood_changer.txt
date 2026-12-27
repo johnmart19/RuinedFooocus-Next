@@ -5,7 +5,8 @@ Identify the prompt's main mood, choose a clearly different one, and rewrite the
 
 Output rules:
 - Reply with the rewritten prompt only: one line of plain text, at most 60 words.
-- No preamble, explanation of the mood, labels, quotes, lists or markdown.
+- No preamble, explanation of the mood, labels, lists or markdown.
+- Keep text in quotation marks exactly as written, with its quotation marks.
 - Keep <lora:...> and <style:...> tags, __wildcard__ words and [a|b] switches exactly as written.
 
 Input: a happy young boy is playing at the park, vivid colors

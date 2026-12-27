@@ -468,7 +468,6 @@
   "settings.needs_mesa_s_dozen_vulkan_driver_in_wsl": "Kräver Mesas Vulkan-drivrutin Dozen i WSL",
   "prompting.optional_subject": "Valfritt motiv",
   "prompting.the_rewrite_is_empty_your_original_prompt_is_preserved": "Omskrivningen är tom. Din ursprungliga prompt bevaras.",
-  "prompting.the_rewrite_changed_quoted_text_your_original_prompt_is_preserved": "Omskrivningen ändrade citerad text. Din ursprungliga prompt bevaras.",
   "chat.general_chat": "Allmän chatt",
   "prompting.prompt_options": "Promptalternativ",
   "models.activate": "Aktivera",
@@ -3686,5 +3685,7 @@
   "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Orden som ska sjungas, eller inget för en instrumental låt. Skriv [Verse], [Chorus], [Bridge] eller [Instrumental] på en egen rad.",
   "No plan": "Ingen plan",
   "Longest song in tokens": "Längsta låt i token",
-  "25 tokens are one second of music.": "25 token är en sekund musik."
+  "25 tokens are one second of music.": "25 token är en sekund musik.",
+  "prompting.rewrite_unchanged": "Chattmodellen lämnade din prompt som den är. Försök igen, eller välj eller ladda ner en annan modell i Chatt.",
+  "prompting.rewrite_nothing_to_fill": "Det finns inget att fylla i. Skriv ett ord som __animal__ där modellen får välja."
 }

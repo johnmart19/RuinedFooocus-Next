@@ -468,7 +468,6 @@
   "settings.needs_mesa_s_dozen_vulkan_driver_in_wsl": "Requiere el controlador Vulkan Dozen de Mesa en WSL",
   "prompting.optional_subject": "Sujeto opcional",
   "prompting.the_rewrite_is_empty_your_original_prompt_is_preserved": "La reescritura está vacía. Se conserva tu prompt original.",
-  "prompting.the_rewrite_changed_quoted_text_your_original_prompt_is_preserved": "La reescritura cambió el texto entre comillas. Se conserva tu prompt original.",
   "chat.general_chat": "Chat general",
   "prompting.prompt_options": "Opciones de prompt",
   "models.activate": "Activar",
@@ -3686,5 +3685,7 @@
   "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "La letra que se canta, o nada para un instrumental. Ponga [Verse], [Chorus], [Bridge] o [Instrumental] en una línea aparte.",
   "No plan": "Sin plan",
   "Longest song in tokens": "Canción más larga en tokens",
-  "25 tokens are one second of music.": "25 tokens son un segundo de música."
+  "25 tokens are one second of music.": "25 tokens son un segundo de música.",
+  "prompting.rewrite_unchanged": "El modelo de chat ha dejado tu prompt como está. Inténtalo de nuevo, o elige o descarga otro modelo en Chat.",
+  "prompting.rewrite_nothing_to_fill": "No hay nada que rellenar. Escribe una palabra como __animal__ donde el modelo pueda elegir."
 }

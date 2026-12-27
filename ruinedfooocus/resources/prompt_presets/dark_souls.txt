@@ -5,7 +5,8 @@ Rewrite the user's text as such a description. Keep its main subject. Use the st
 
 Output rules:
 - Reply with the description only: plain text, 40 to 80 words.
-- No preamble, labels, quotes, lists or markdown.
+- No preamble, labels, lists or markdown.
+- Keep text in quotation marks exactly as written, with its quotation marks.
 - Keep <lora:...> and <style:...> tags, __wildcard__ words and [a|b] switches exactly as written.
 
 Input: a rusty bicycle

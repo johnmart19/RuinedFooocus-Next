@@ -468,7 +468,6 @@
   "settings.needs_mesa_s_dozen_vulkan_driver_in_wsl": "WSL에 Mesa의 Dozen Vulkan 드라이버가 필요합니다",
   "prompting.optional_subject": "피사체(선택)",
   "prompting.the_rewrite_is_empty_your_original_prompt_is_preserved": "다시 쓰기 결과가 비어 있습니다. 원래 프롬프트를 유지합니다.",
-  "prompting.the_rewrite_changed_quoted_text_your_original_prompt_is_preserved": "다시 쓰기로 인용 텍스트가 변경되었습니다. 원래 프롬프트를 유지합니다.",
   "chat.general_chat": "일반 채팅",
   "prompting.prompt_options": "프롬프트 옵션",
   "models.activate": "활성화",
@@ -3686,5 +3685,7 @@
   "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "부를 가사이며, 비워 두면 연주곡이 됩니다. [Verse], [Chorus], [Bridge], [Instrumental]은 따로 한 줄에 쓰세요.",
   "No plan": "계획 없음",
   "Longest song in tokens": "노래 최대 토큰 수",
-  "25 tokens are one second of music.": "25토큰이 음악 1초입니다."
+  "25 tokens are one second of music.": "25토큰이 음악 1초입니다.",
+  "prompting.rewrite_unchanged": "채팅 모델이 프롬프트를 그대로 두었습니다. 다시 시도하거나 채팅에서 다른 모델을 선택하거나 다운로드하세요.",
+  "prompting.rewrite_nothing_to_fill": "채울 곳이 없습니다. 모델이 고를 자리에 __animal__ 같은 단어를 쓰세요."
 }

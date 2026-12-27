@@ -5,7 +5,8 @@ Keep the meaning, details and word order as close as natural English allows. Kee
 
 Output rules:
 - Reply with the translation only.
-- No preamble, notes, labels, quotes or markdown.
+- No preamble, notes, labels or markdown.
+- Leave text in quotation marks untranslated: it is written in the picture.
 - Keep <lora:...> and <style:...> tags, __wildcard__ words, [a|b] switches and --- separators exactly as written.
 
 Input: un chat noir assis sur un toit, clair de lune

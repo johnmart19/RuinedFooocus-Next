@@ -468,7 +468,6 @@
   "settings.needs_mesa_s_dozen_vulkan_driver_in_wsl": "Vereist het Mesa Dozen Vulkan-stuurprogramma in WSL",
   "prompting.optional_subject": "Optioneel onderwerp",
   "prompting.the_rewrite_is_empty_your_original_prompt_is_preserved": "De herschrijving is leeg. Je oorspronkelijke prompt blijft behouden.",
-  "prompting.the_rewrite_changed_quoted_text_your_original_prompt_is_preserved": "De herschrijving heeft geciteerde tekst gewijzigd. Je oorspronkelijke prompt blijft behouden.",
   "chat.general_chat": "Algemene chat",
   "prompting.prompt_options": "Promptopties",
   "models.activate": "Activeren",
@@ -3686,5 +3685,7 @@
   "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "De tekst om te zingen, of niets voor een instrumentaal nummer. Zet [Verse], [Chorus], [Bridge] of [Instrumental] op een eigen regel.",
   "No plan": "Geen plan",
   "Longest song in tokens": "Langste nummer in tokens",
-  "25 tokens are one second of music.": "25 tokens zijn één seconde muziek."
+  "25 tokens are one second of music.": "25 tokens zijn één seconde muziek.",
+  "prompting.rewrite_unchanged": "Het chatmodel heeft je prompt gelaten zoals hij is. Probeer het opnieuw, of kies of download een ander model in Chat.",
+  "prompting.rewrite_nothing_to_fill": "Er is niets om in te vullen. Schrijf een woord zoals __animal__ waar het model mag kiezen."
 }

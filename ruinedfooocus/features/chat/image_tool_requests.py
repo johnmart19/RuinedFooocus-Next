@@ -546,7 +546,8 @@ def image_tool_schemas(context, capability):
         tools.append(
             _schema(
                 "edit_image",
-                "Edit the selected image, keeping what was not asked. mask_id for inpaint, else null.",
+                "Edit the selected image, keeping what was not asked."
+                + (" mask_id for inpaint, else null." if context.mask_id else ""),
                 properties,
                 required,
             )
@@ -614,6 +615,9 @@ def validate_image_tool_call(call, context, capability, *, finish_reason="tool_c
     except (ValueError, TypeError, RecursionError) as error:
         raise ImageToolValidationError("Malformed image tool arguments.") from error
     schema = schemas[name]
+    if isinstance(arguments, dict) and "mask_id" not in schema["properties"]:
+        if arguments.get("mask_id", "") in (None, "", "null"):
+            arguments.pop("mask_id", None)  # "No mask" where none could be named anyway.
     if (
         not isinstance(arguments, dict)
         or set(arguments) - set(schema["properties"])

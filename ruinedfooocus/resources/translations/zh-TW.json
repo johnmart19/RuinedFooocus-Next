@@ -468,7 +468,6 @@
   "settings.needs_mesa_s_dozen_vulkan_driver_in_wsl": "WSL 中需要 Mesa 的 Dozen Vulkan 驅動程式",
   "prompting.optional_subject": "選用主體",
   "prompting.the_rewrite_is_empty_your_original_prompt_is_preserved": "改寫內容為空。已保留原始提示詞。",
-  "prompting.the_rewrite_changed_quoted_text_your_original_prompt_is_preserved": "改寫改變了引號內的文字。已保留原始提示詞。",
   "chat.general_chat": "通用聊天",
   "prompting.prompt_options": "提示詞選項",
   "models.activate": "啟用",
@@ -3686,5 +3685,7 @@
   "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "要演唱的歌詞；留空則為純音樂。請將 [Verse]、[Chorus]、[Bridge] 或 [Instrumental] 單獨寫在一行。",
   "No plan": "不規劃",
   "Longest song in tokens": "歌曲最長權杖數",
-  "25 tokens are one second of music.": "25 個權杖相當於一秒音樂。"
+  "25 tokens are one second of music.": "25 個權杖相當於一秒音樂。",
+  "prompting.rewrite_unchanged": "聊天模型沒有改動你的提示詞。請重試，或在聊天中選擇或下載其他模型。",
+  "prompting.rewrite_nothing_to_fill": "沒有需要填寫的內容。請在允許模型選擇的位置寫上類似 __animal__ 的詞。"
 }
