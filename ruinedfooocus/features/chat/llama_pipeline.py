@@ -18,7 +18,7 @@ from ruinedfooocus.app.state import path_manager, settings
 from ruinedfooocus.backends.llama.llama_server import Server as NativeServer
 from ruinedfooocus.core.util import TimeIt
 from ruinedfooocus.features.chat import context_usage, media_tools, memories
-from ruinedfooocus.features.chat.chat_tools import image_tool_guidance
+from ruinedfooocus.features.chat.chat_tools import image_tool_guidance, small_model_action
 from ruinedfooocus.features.chat.image_tool_requests import (
     ImageToolCallBuffer,
     ImageToolContinuation,
@@ -1375,31 +1375,15 @@ class pipeline:
                 image_tool_schemas(tool_context, tool_capability),
                 context_usage.context_size(self.llm),
             )
-            # Says in the console why a turn has no tools (the model's template, a
-            # custom template, a changed file...).
-            print(
-                "[Chat] Image tools: "
-                + ("on" if tools else "off")
-                + (f" ({tool_capability.get('reason')})" if tool_capability.get("reason") else "")
-            )
-            tool_prompt = (
-                (
-                    "\n"
-                    + image_tool_guidance(
-                        (tool["function"]["name"] for tool in tools),
-                        picture=getattr(tool_context, "source_id", None) is not None,
-                    )
-                    + " Do not name the tool in replies."
-                    + _prompt_rule(tool_context)
-                )
-                if tools
-                # Without this, a model told nothing may claim it made the picture.
-                else "\nThis chat model cannot make or edit pictures here. If asked for one, "
-                "say so in one sentence and suggest loading a larger chat model."
-            )
         else:
             tools = None
-            tool_prompt = ""
+        image_names = {t["function"]["name"] for t in tools or []}
+        small = self._small_model()
+        request = self._user_message(gen_data)
+        action = (
+            small_model_action(request) if small and not force_image and reference is None else None
+        )
+        lacking = ""
         # Video, 3D and audio jobs: with the same permissions as image tools.
         if (
             gen_data.get("media_tools")
@@ -1408,27 +1392,51 @@ class pipeline:
             and self.image_tool_capability().get("available") is True
         ):
             chosen = gen_data["media_tools"]
+            if action is not None:
+                medium = media_tools.MEDIA_TOOLS.get(action)
+                chosen = (
+                    [medium]
+                    if medium and (not isinstance(chosen, (list, tuple)) or medium in chosen)
+                    else []
+                )
             extra = media_tools.schemas(chosen if isinstance(chosen, (list, tuple)) else None)
             if extra:
                 tools = [*(tools or []), *extra]
-                tool_prompt += "\n" + media_tools.GUIDANCE
-            if isinstance(chosen, (list, tuple)) and (lacking := media_tools.missing(chosen)):
-                tool_prompt += "\n" + lacking
+            if isinstance(chosen, (list, tuple)):
+                lacking = media_tools.missing(chosen)
         if (
             gen_data.get("memory_enabled")
             and not gen_data.get("_memory_tool_off")
             and self.image_tool_capability().get("available") is True
         ):
             tools = [*(tools or []), memories.MEMORY_TOOL]
-            tool_prompt += "\n" + memories.MEMORY_GUIDANCE
-        small = self._small_model()
-        request = self._user_message(gen_data)
         if small and gen_data.get("_memory_steps") and not asks_for_media(request):
             # Answering after a memory change: LFM3 drew a picture after "forget".
-            tools, tool_prompt = None, ""
-        if small and not force_image and reference is None and not asks_for_media(request):
-            # LFM3 answered "Hi." and "Say hi to me." with a picture.
-            tools = [t for t in tools or [] if t["function"]["name"] == "memory"] or None
+            tools = None
+        elif action is not None:
+            tools = [t for t in tools or [] if t["function"]["name"] in (action, "memory")] or None
+        offered = {t["function"]["name"] for t in tools or []}
+        images = offered & image_names
+        tool_prompt = ""
+        if images:
+            tool_prompt = "\n" + image_tool_guidance(
+                images, picture=getattr(tool_context, "source_id", None) is not None
+            )
+            tool_prompt += " Do not name the tool in replies." + _prompt_rule(tool_context)
+        elif permitted_tools and not image_names:
+            tool_prompt = (
+                "\nThis chat model cannot make or edit pictures here. If asked for one, say so."
+            )
+        if offered.intersection(media_tools.MEDIA_TOOLS):
+            tool_prompt += "\n" + (
+                media_tools.GUIDANCE if "generate_audio" in offered else media_tools.MEDIA_GUIDANCE
+            )
+        if lacking:
+            tool_prompt += "\n" + lacking
+        if "memory" in offered:
+            tool_prompt += "\n" + memories.MEMORY_GUIDANCE
+        if permitted_tools:
+            print("[Chat] Tools:", sorted(offered) or tool_capability.get("reason") or "off")
         if (
             gen_data.get("memory_enabled")
             and not gen_data.get("_memory_steps")
@@ -1464,14 +1472,14 @@ class pipeline:
             and any(tool["function"]["name"] == "edit_image" for tool in tools or [])
             else "generate_image"
         )
-        if force_image and tools:
+        if force_image and forced_tool in images:
             tool_prompt += "\nFor this turn the user explicitly selected an image action. Turn their current message into one appropriate image instruction."
-        if reference is not None and tools:
+        if reference is not None and "edit_image" in images:
             tool_prompt += (
                 "\nThe user explicitly selected an image-to-image reference for this turn. "
                 "Use their current message to edit it with the selected opaque source ID. The app owns the reference; do not invent a file path."
             )
-        elif tools:
+        elif "generate_image" in images and not getattr(tool_context, "source_id", None):
             tool_prompt += "\nImage source: New image. Base the visual prompt on the current request without carrying over earlier image details."
         if vision_enabled:
             tool_prompt += (
@@ -1634,7 +1642,7 @@ class pipeline:
                         "tools": tools,
                         "tool_choice": (
                             {"type": "function", "function": {"name": forced_tool}}
-                            if force_image
+                            if force_image and forced_tool in images
                             else {"type": "function", "function": {"name": "memory"}}
                             if not small and self._must_use_memory(gen_data, tools)
                             else "auto"
@@ -1746,9 +1754,7 @@ class pipeline:
                         )
                         return text + "\n\n" + media_tools.marker(job_id)
                     except media_tools.NeedsPicture as needed:
-                        if not needed.prompt or not any(
-                            tool["function"]["name"] == "generate_image" for tool in tools
-                        ):
+                        if not needed.prompt or "generate_image" not in image_names:
                             return text + "\n\nCould not start the job: " + str(needed)
                         # "Make a 3D model of a small dragon", with no picture in this
                         # chat: draw the dragon, then build the model from it.

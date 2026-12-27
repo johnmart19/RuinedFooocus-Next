@@ -81,6 +81,93 @@ class TurnTests(unittest.TestCase):
             {"task_id": 1, "model": "m.gguf", "system": "Be brief.", "history": history, **data}
         )
 
+    def tool_turn(self, text, *, small=True, memory=False, model=None, **kwargs):
+        from ruinedfooocus.features.chat import image_tool_requests as image
+        from tests.test_chat_media_tools import _installed
+
+        model = model or Model()
+        policy = image.ChatPermissionSession().capture(("test",), enable_image_generation=True)
+        context = image.ImageToolContext(
+            policy.owner,
+            "run",
+            {},
+            permissions=policy,
+            session_id="session1",
+            source_id="img_example",
+            revision=1,
+            edit_operations=("edit",),
+            process_operations=("upscale", "remove_background"),
+        )
+        with (
+            patch.object(self.module.pipeline, "_small_model", return_value=small),
+            patch.object(
+                self.module.pipeline,
+                "image_tool_capability",
+                return_value={"available": True, "binding": "test"},
+            ),
+            patch.object(image, "generation_models", return_value=[]),
+            patch.object(image, "edit_models", return_value=[]),
+            patch.object(self.module.media_tools, "installed", side_effect=_installed),
+        ):
+            reply = self.turn(
+                model,
+                [{"role": "user", "content": text}],
+                _image_tool_context=context,
+                _chat_tool_permissions=policy,
+                media_tools=["video", "audio"],
+                memory_enabled=memory,
+                **kwargs,
+            )
+        return model.asked[-1], reply
+
+    def test_small_turn_uses_only_live_tools_and_their_instructions(self):
+        for text, expected in (
+            ("Make a video of a canyon", ["generate_video"]),
+            ("Збільш роздільну здатність", ["process_image"]),
+            ("Translate to Polish: a picture", []),
+            ("Create a song about snow", []),
+        ):
+            with self.subTest(text=text):
+                body, _ = self.tool_turn(text)
+                self.assertEqual([t["function"]["name"] for t in body.get("tools", [])], expected)
+                system = body["messages"][0]["content"]
+                self.assertNotIn("Image source: New image", system)
+                self.assertNotIn("edit_image", system)
+                if text.startswith("Create a song"):
+                    self.assertIn("No installed model can make audio", system)
+                else:
+                    self.assertNotIn("No installed model", system)
+                if not expected:
+                    self.assertNotIn("tool_choice", body)
+                elif "generate_video" in expected:
+                    self.assertNotIn("speech", system)
+                    props = body["tools"][0]["function"]["parameters"]["properties"]
+                    self.assertEqual(props["model"]["enum"], ["wan.safetensors"])
+                else:
+                    self.assertNotIn("Media tools:", system)
+                    self.assertIn("process_image", system)
+
+    def test_large_and_ambiguous_turns_keep_the_full_offer(self):
+        for small, text in (
+            (False, "Make a video"),
+            (True, "Create a video poster"),
+            (True, "Make a video and also draw an image"),
+        ):
+            body, _ = self.tool_turn(text, small=small)
+            self.assertEqual(
+                {t["function"]["name"] for t in body["tools"]},
+                {"generate_image", "edit_image", "process_image", "generate_video"},
+            )
+            self.assertEqual(body["tool_choice"], "auto")
+
+    def test_memory_only_and_forced_image_turns(self):
+        body, _ = self.tool_turn("Hi", memory=True)
+        self.assertEqual([t["function"]["name"] for t in body["tools"]], ["memory"])
+        self.assertNotIn("Image tools:", body["messages"][0]["content"])
+        self.assertNotIn("Media tools:", body["messages"][0]["content"])
+        body, _ = self.tool_turn("Make a video", force_image=True)
+        self.assertEqual(body["tool_choice"]["function"]["name"], "generate_image")
+
     @staticmethod
     def long_chat(exchanges):
         found = []

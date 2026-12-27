@@ -1,11 +1,14 @@
 """Shared image-tool guidance for local chat and API clients."""
 
+import re
+
 from ruinedfooocus.features.chat.image_tool_requests import (
     ChatPermissionSession,
     ChatToolPermissions,
     ImageToolContext,
     ImageToolContinuation,
     ImageToolRequest,
+    asks_for_media,
     check_tool_permissions,
     create_prompt_proposal,
     dispatch_image_tool,
@@ -29,6 +32,7 @@ __all__ = [
     "image_tool_guidance",
     "prompt_tool_result",
     "public_image_tool_result",
+    "small_model_action",
     "validate_image_tool_call",
 ]
 
@@ -46,10 +50,8 @@ _GUIDANCE_BASE = (
 # The same rules in parts, so a turn carries only the parts for the tools it offers
 # (a turn without a selected image has no edit or process tool, and so on).
 _GUIDANCE_PARTS = {
-    "edit_image": (
-        "edit_image and process_image change the selected image, keeping what was not "
-        "asked; a supplied prompt with rewriting Off is used verbatim."
-    ),
+    "edit_image": "edit_image changes content or extends the frame. Keep unrelated details.",
+    "process_image": "process_image runs a listed utility without rewriting the picture.",
     "inspect_image": "inspect_image asks the vision reviewer; file names are not seeing.",
     "propose_create_prompt": (
         "propose_create_prompt only drafts Create's prompt, when a prompt is asked for."
@@ -60,10 +62,10 @@ _GUIDANCE_PARTS = {
 def image_tool_guidance(names, picture=False) -> str:
     """The image-tool rules for the tools this turn offers; ``picture``: the chat has one."""
     names = set(names)
-    parts = [_GUIDANCE_BASE]
+    parts = [_GUIDANCE_BASE] if "generate_image" in names else []
     if names & {"edit_image", "process_image"}:
-        parts.append(_GUIDANCE_PARTS["edit_image"])
-    for name in ("inspect_image", "propose_create_prompt"):
+        parts.append("A supplied prompt with rewriting Off is used verbatim.")
+    for name in ("edit_image", "process_image", "inspect_image", "propose_create_prompt"):
         if name in names:
             parts.append(_GUIDANCE_PARTS[name])
     if picture and "inspect_image" not in names:
@@ -73,6 +75,50 @@ def image_tool_guidance(names, picture=False) -> str:
             "cannot see it and quote the prompt it was made from."
         )
     return " ".join(parts)
+
+
+# Only narrow a clear request. In particular a subject like "a music video poster"
+# and a follow-up like "another one" need the ordinary model decision.
+_POLITE = r"^\s*(?:(?:can|could|would) you\s+)?(?:please[,\s]+)?"
+_CREATE = r"(?:make|create|generate|produce|render)\s+(?:(?:me|a|an|the|short|new)\s+)*"
+_DIRECT = {
+    "generate_video": re.compile(
+        _POLITE + r"(?:" + _CREATE + r"(?:music video|video|clip|animation)|animate|"
+        r"(?:создай|сделай|сгенерируй)\s+видео|(?:створи|зроби|згенеруй)\s+відео)\b",
+        re.I,
+    ),
+    "generate_audio": re.compile(
+        _POLITE + r"(?:" + _CREATE + r"(?:audio|speech|music(?! video)|song|podcast)|"
+        r"read (?:this |it )?(?:aloud|out loud)|narrate|озвучь?|прочитай (?:вслух|вголос))\b",
+        re.I,
+    ),
+    "process_image": re.compile(
+        _POLITE
+        + r"(?:upscale|remove (?:the )?background(?! (?:noise|music|sound|audio))|increase (?:the )?resolution|"
+        r"(?:увеличь|повысь) разрешение|збільш роздільну здатність|(?:удали|прибери) фон)\b",
+        re.I,
+    ),
+}
+
+
+def small_model_action(message):
+    """Return a clear action, 'text' for no media, or None to leave the choice open."""
+    text = str(message or "")
+    if re.search(r"\b(?:then|also|and|or|затем|потом|потім|и|та)\b", text, re.I):
+        if asks_for_media(text) or any(pattern.search(text) for pattern in _DIRECT.values()):
+            return None
+    if re.match(_POLITE + r"(?:translate|переведи|переклади)\b", text, re.I):
+        # Translation is text unless speech or another action was explicitly requested.
+        if not re.search(r"\b(?:aloud|audio|voice|speak|read|озвучь?|вслух|вголос)\b", text, re.I):
+            return "text"
+    for name, pattern in _DIRECT.items():
+        if pattern.search(text):
+            if re.search(
+                r"\b(?:poster|cover|thumbnail|lyrics|script|prompt|logo|art)\b", text, re.I
+            ):
+                return None
+            return name
+    return None if asks_for_media(text) else "text"
 
 
 IMAGE_TOOL = {

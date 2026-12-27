@@ -17,6 +17,10 @@ WHAT = {"video": "a video", "3d": "a 3D model", "audio": "audio: music, sound or
 PICTURES = ("attached", "latest")
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 
+MEDIA_GUIDANCE = (
+    "Media tools: use one only when the current message asks for that medium. "
+    "Keep the requested details. The app shows the job and result."
+)
 GUIDANCE = (
     "Media tools: use one only when the current message asks for that medium (to "
     "say, narrate or read aloud, a song, podcast or sound is audio). Pick the model "
