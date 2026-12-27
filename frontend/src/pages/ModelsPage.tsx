@@ -458,12 +458,16 @@ export const ModelsPage: React.FC = () => {
     t(MEDIA_TABS.find((tab) => tab.value === value)?.label || value);
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden max-lg:[&>header]:shrink-0">
       <PageHeader
         title={t("Models")}
-        description={t(
-          "Models are kept by what they make. Drop any model file into models/autodetect and it moves to its folder.",
-        )}
+        description={
+          subTab === "installed"
+            ? t(
+                "Models are kept by what they make. Drop any model file into models/autodetect and it moves to its folder.",
+              )
+            : undefined
+        }
         actions={
           <>
             <button
@@ -503,7 +507,7 @@ export const ModelsPage: React.FC = () => {
               aria-pressed={subTab === value}
               data-active={subTab === value}
               onClick={() => setSubTab(value)}
-              className="rf-segmented-btn flex min-h-9! items-center gap-2 px-5! text-sm! font-semibold!"
+              className="rf-segmented-btn flex min-h-9! items-center gap-2 px-2! sm:px-5! text-sm! font-semibold!"
             >
               <Icon
                 className={`h-4 w-4 ${subTab === value ? "text-[var(--rf-accent-text)]" : ""}`}
@@ -512,7 +516,7 @@ export const ModelsPage: React.FC = () => {
             </button>
           ))}
         </div>
-        <div className="relative min-w-48 flex-1 sm:max-w-sm">
+        <div className="relative min-w-32 flex-1 sm:min-w-48 sm:max-w-sm">
           <Search
             aria-hidden
             className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--rf-text-dim)]"
@@ -554,7 +558,7 @@ export const ModelsPage: React.FC = () => {
               aria-selected={media === tab.value}
               tabIndex={media === tab.value ? 0 : -1}
               onClick={() => chooseMedia(tab.value)}
-              className={`-mb-px min-h-10 cursor-pointer border-b-2 px-3 text-[0.8125rem] font-medium ${
+              className={`-mb-px min-h-10 cursor-pointer border-b-2 px-1.5 sm:px-3 text-[0.8125rem] font-medium ${
                 media === tab.value
                   ? "border-[var(--rf-accent)] text-[var(--rf-text)]"
                   : "border-transparent text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
@@ -596,7 +600,7 @@ export const ModelsPage: React.FC = () => {
           </div>
         ) : (
           MEDIA_SOURCES[media].length > 1 && (
-            <div className="ml-auto flex items-center gap-2 py-1">
+            <div className="ml-auto flex max-w-full flex-wrap items-center gap-2 py-1">
               <span className="rf-hint">{t("Source")}</span>
               <div role="group" aria-label={t("Source")} className="rf-segmented p-0.5!">
                 {MEDIA_SOURCES[media].map((source) => (
@@ -617,8 +621,12 @@ export const ModelsPage: React.FC = () => {
         )}
       </div>
 
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <div className="min-w-0 flex-1 space-y-4 overflow-y-auto p-4">
+      <div
+        className={`relative flex min-h-0 flex-1 overflow-hidden ${subTab === "download" ? "max-lg:flex-none max-lg:overflow-visible" : "max-lg:min-h-[50dvh]"}`}
+      >
+        <div
+          className={`min-w-0 flex-1 space-y-4 overflow-y-auto p-4 ${subTab === "download" ? "max-lg:overflow-visible" : ""}`}
+        >
           {subTab === "download" && downloadSource === "Civitai" && currentPopular && (
             <CivitaiFilters
               payload={currentPopular}
