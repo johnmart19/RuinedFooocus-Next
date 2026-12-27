@@ -19,6 +19,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { ask, confirmAction } from "@/lib/ask";
 import { formatSize } from "@/lib/formatSize";
 import { dateTime } from "@/lib/dateTime";
+import { reasonText, removeModelFiles, sayDeleted, type RemovedFile } from "@/lib/removeModelFiles";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface MissingPart {
@@ -74,22 +75,6 @@ interface LibraryPayload {
   }>;
 }
 
-interface Removed {
-  from: string;
-  bytes: number;
-}
-
-interface CleanupPreview {
-  rows: Array<{
-    path: string;
-    name: string;
-    bytes: number;
-    blocked: string[];
-    parts_left_unused: string[];
-  }>;
-  reclaimable_bytes: number;
-}
-
 // The statuses in the order they are shown, with their label and tone.
 const STATUSES: Array<[string, string, Tone]> = [
   ["ready", "Ready", "neutral"],
@@ -133,26 +118,6 @@ const Count = ({ value }: { value: number }) => (
 
 const statusOf = (key: string) => STATUSES.find(([id]) => id === key);
 
-// Backend reasons with a value inside: matched here, translated as templates.
-const REASON_TEMPLATES: Array<[RegExp, string]> = [
-  [/^Not used: RF loads the copy in (?<folder>.+)$/, "Not used: RF loads the copy in {folder}"],
-  [/^No installed (?<family>.+) model runs it$/, "No installed {family} model runs it"],
-  [/^Used by (?<names>.+)$/, "Used by {names}"],
-  [/^Its model is missing parts: (?<names>.+)$/, "Its model is missing parts: {names}"],
-  [
-    /^Made for (?<family>.+), a model type RF has no workflow for$/,
-    "Made for {family}, a model type RF has no workflow for",
-  ],
-  [/^Could not read the file: (?<error>.+)$/, "Could not read the file: {error}"],
-  [/^Could not move it: (?<error>.+)$/, "Could not move it: {error}"],
-  [/^Could not delete it: (?<error>.+)$/, "Could not delete it: {error}"],
-  [
-    /^a GGUF file of architecture (?<architecture>\S+) RF can't place$/,
-    "a GGUF file of architecture {architecture} RF can't place",
-  ],
-  [/^its header can't be read \((?<error>.+)\)$/, "its header can't be read ({error})"],
-];
-
 const nameOf = (path: string) => path.split(/[\\/]/).pop() || path;
 
 /** When files were set aside, from the name RF gave the folder (20261224-020059). */
@@ -161,22 +126,6 @@ const batchTime = (batch: string, locale: string) => {
   if (!part) return batch;
   const [, year, month, day, hour, minute] = part.map(Number);
   return dateTime(new Date(year, month - 1, day, hour, minute), locale);
-};
-
-/** A backend reason in the UI language, as a sentence. */
-const reasonText = (
-  t: (text: string, vars?: Record<string, string | number>) => string,
-  reason: string,
-) => {
-  let text = t(reason);
-  for (const [pattern, template] of REASON_TEMPLATES) {
-    const match = pattern.exec(reason);
-    if (match?.groups) {
-      text = t(template, match.groups);
-      break;
-    }
-  }
-  return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
 /** Settings > Model Library: every local model file, what runs it, what it needs,
@@ -302,67 +251,10 @@ export const ModelLibrary: React.FC = () => {
     }
   };
 
-  // Remove: one question with the files, what can't go and what it leaves behind; then
-  // they are deleted, or set aside so that Restore can put them back.
   const remove = async (paths: string[]) => {
     setBusy(true);
     try {
-      const check = await apiFetch<CleanupPreview>("/api/v1/models/library/cleanup/preview", {
-        method: "POST",
-        body: JSON.stringify({ paths }),
-      });
-      const free = check.rows.filter((row) => !row.blocked.length).length;
-      const size = formatSize(check.reclaimable_bytes);
-      const how = await ask({
-        title: !free
-          ? t("These files cannot be removed")
-          : free === 1
-            ? t("Remove 1 file?")
-            : t("Remove {count} files?", { count: free }),
-        text: free
-          ? `${t("Delete now frees {size} at once and cannot be undone.", { size })}\n${t(
-              "Set aside lets you put the files back later, but they keep taking up space.",
-            )}`
-          : undefined,
-        items: check.rows.map((row) => ({
-          name: row.name,
-          detail: formatSize(row.bytes),
-          problem: row.blocked.map((reason) => reasonText(t, reason)).join(" "),
-          note: row.parts_left_unused.length
-            ? t("Its parts stay and become unused: {names}", {
-                names: row.parts_left_unused.join(", "),
-              })
-            : undefined,
-        })),
-        actions: free
-          ? [
-              { value: "aside", label: t("Set aside"), tone: "secondary" },
-              { value: "delete", label: t("Delete now"), tone: "danger" },
-            ]
-          : [],
-      });
-      if (!how) return;
-      const result = await apiFetch<{
-        moved?: Removed[];
-        deleted?: Removed[];
-        rows: CleanupPreview["rows"];
-      }>("/api/v1/models/library/cleanup", {
-        method: "POST",
-        body: JSON.stringify({ paths, permanent: how === "delete" }),
-      });
-      if (result.deleted?.length) said(result.deleted);
-      if (result.moved?.length)
-        pushToast(
-          "success",
-          result.moved.length === 1
-            ? t("Set 1 file aside.")
-            : t("Set {count} files aside.", { count: result.moved.length }),
-        );
-      const failed = result.rows.filter(
-        (row, index) => row.blocked.length > (check.rows[index]?.blocked.length ?? 0),
-      );
-      for (const row of failed)
-        pushToast("error", `${row.name}: ${reasonText(t, row.blocked.at(-1) ?? "")}`);
+      if (!(await removeModelFiles(paths, t, pushToast))) return;
       setSelected({});
       await afterChange();
     } catch (error) {
@@ -372,15 +264,6 @@ export const ModelLibrary: React.FC = () => {
     }
   };
 
-  const said = (deleted: Removed[]) => {
-    const size = formatSize(deleted.reduce((sum, row) => sum + row.bytes, 0));
-    pushToast(
-      "success",
-      deleted.length === 1
-        ? t("Deleted 1 file: {size} freed.", { size })
-        : t("Deleted {count} files: {size} freed.", { count: deleted.length, size }),
-    );
-  };
   // The model menus of the other pages follow too.
   const afterChange = async () => {
     void refreshBootstrap();
@@ -402,16 +285,16 @@ export const ModelLibrary: React.FC = () => {
     if (!how) return;
     setBusy(true);
     try {
-      const deleted: Removed[] = [];
+      const deleted: RemovedFile[] = [];
       for (const { batch } of batches) {
-        const result = await apiFetch<{ deleted: Removed[]; kept: Array<{ reason: string }> }>(
+        const result = await apiFetch<{ deleted: RemovedFile[]; kept: Array<{ reason: string }> }>(
           `/api/v1/models/library/removed/${encodeURIComponent(batch)}`,
           { method: "DELETE" },
         );
         deleted.push(...result.deleted);
         for (const row of result.kept) pushToast("error", reasonText(t, row.reason));
       }
-      if (deleted.length) said(deleted);
+      if (deleted.length) sayDeleted(deleted, t, pushToast);
     } catch (error) {
       pushToast("error", error instanceof Error ? error.message : t("Could not remove the files."));
     } finally {
