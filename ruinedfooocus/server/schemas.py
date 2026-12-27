@@ -291,7 +291,9 @@ class EditorWorkflowStartRequest(BaseModel):
 
 
 class SongRequest(BaseModel):
-    part: Literal["style", "lyrics"]
+    part: Literal["style", "lyrics", "notes"]
+    # The music model the text is for.
+    checkpoint: str = Field("", max_length=1000)
     style: str = Field("", max_length=8000)
     lyrics: str = Field("", max_length=20000)
     wish: str = Field("", max_length=2000)

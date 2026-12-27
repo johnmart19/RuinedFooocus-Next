@@ -17,11 +17,14 @@ interface ChatModels {
 /** A chat model on this PC improves a song's description or lyrics. Nothing changes before
  * the click on Use this. */
 export function SongHelper({
+  checkpoint,
   style,
   lyrics,
   onStyle,
   onLyrics,
 }: {
+  /** The music model: each one was trained on another kind of text. */
+  checkpoint: string;
   style: string;
   lyrics: string;
   onStyle: (text: string) => void;
@@ -59,7 +62,7 @@ export function SongHelper({
     try {
       const { text } = await apiFetch<{ text: string }>("/api/v1/prompting/song", {
         method: "POST",
-        body: JSON.stringify({ part, style, lyrics, wish, model }),
+        body: JSON.stringify({ part, checkpoint, style, lyrics, wish, model }),
       });
       setFound({ part, text });
     } catch (err) {
@@ -69,6 +72,7 @@ export function SongHelper({
     }
   };
 
+  const before = found?.part === "style" ? style : lyrics;
   const nothing = !style.trim() && !lyrics.trim() && !wish.trim();
   const button = (part: Part, label: string) => (
     <button
@@ -133,17 +137,36 @@ export function SongHelper({
               role="status"
               className="space-y-1.5 rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] p-2 text-xs"
             >
+              {before.trim() && (
+                <details>
+                  <summary className="cursor-pointer text-[var(--rf-text-muted)]">
+                    {t("Your text")}
+                  </summary>
+                  <div className="max-h-40 overflow-y-auto pt-1 whitespace-pre-wrap text-[var(--rf-text-muted)]">
+                    {before}
+                  </div>
+                </details>
+              )}
               <div className="max-h-64 overflow-y-auto whitespace-pre-wrap">{found.text}</div>
-              <button
-                type="button"
-                onClick={() => {
-                  (found.part === "style" ? onStyle : onLyrics)(found.text);
-                  setFound(null);
-                }}
-                className="cursor-pointer text-[var(--rf-accent-text)] hover:underline"
-              >
-                {t("Use this")}
-              </button>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    (found.part === "style" ? onStyle : onLyrics)(found.text);
+                    setFound(null);
+                  }}
+                  className="cursor-pointer text-[var(--rf-accent-text)] hover:underline"
+                >
+                  {t("Use this")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFound(null)}
+                  className="cursor-pointer text-[var(--rf-text-muted)] hover:underline"
+                >
+                  {t("Keep mine")}
+                </button>
+              </div>
             </div>
           )}
         </div>

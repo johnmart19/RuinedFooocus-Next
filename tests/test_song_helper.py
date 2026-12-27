@@ -21,8 +21,54 @@ class SongHelperTests(unittest.TestCase):
         self.assertIn("drums drop out", run.call_args.args[0])
 
     def test_lyrics_are_written_from_an_idea(self):
-        with patch(RUN, return_value="<think>hm</think>```\n[Verse 1]\nRain\n```"):
-            self.assertEqual(song_helper.improve_lyrics("pop", "", "rain"), "[Verse]\nRain")
+        with patch(RUN, return_value="<think>hm</think>```\n**[Verse 1]**\nRain (rain)\n```"):
+            self.assertEqual(
+                song_helper.improve_lyrics("pop", "", "rain"), "[Verse 1]\nRain (rain)"
+            )
+
+    def test_each_model_gets_the_text_its_makers_describe(self):
+        caption = (
+            "**Global Metadata**\nHouse, 124 BPM.\n\nVocal Details: none\n\nArrangement:\nIntro"
+        )
+        with patch(RUN, return_value=caption) as run:
+            text = song_helper.improve_style("house", writer="minimax")
+            self.assertIn("exactly these three parts", run.call_args.kwargs["instruction"])
+        self.assertEqual(
+            text.split("\n"),
+            ["Global Metadata: House, 124 BPM.", "Vocal Details: none", "Arrangement: Intro"],
+        )
+        with patch(RUN, return_value="Instrumental, house, 124 BPM") as run:
+            song_helper.improve_style("house", writer="yue2")
+            self.assertIn("ONE line", run.call_args.kwargs["instruction"])
+            song_helper.improve_lyrics("house", "", "sun", writer="yue2")
+            self.assertIn("only these: [Intro]", run.call_args.kwargs["instruction"])
+            song_helper.improve_lyrics("house", "", "sun", writer="ace")
+            self.assertIn("soft piano", run.call_args.kwargs["instruction"])
+
+    def test_the_tempo_and_key_asked_for_stay(self):
+        with patch(RUN, return_value="Ukrainian, metal, F# minor, G major, 120 BPM"):
+            self.assertEqual(
+                song_helper.improve_style("metal, 150 bpm, D minor", writer="yue2"),
+                "Ukrainian, metal, F# minor, G major, 150 BPM",
+            )
+        with patch(RUN, return_value="**Metal** in G major, 150 BPM"):
+            self.assertEqual(
+                song_helper.improve_style("metal, 150 bpm, F# minor"),
+                "Metal in F# minor, 150 BPM",
+            )
+
+    def test_tidying_sends_the_lyrics_as_they_are(self):
+        text = "[Verse 2 - whispered]\nHey -- (hey!)\n\nHey"
+        with patch(RUN, return_value=text) as run:
+            self.assertEqual(song_helper.improve_lyrics("", text), text)
+        self.assertEqual(run.call_args.args[0], text)
+
+    def test_notes_move_only_where_the_model_would_sing_them(self):
+        text = "[Chorus - full band]\nHey (hey!)"
+        self.assertEqual(song_helper.move_notes(text, "ace"), (text, []))
+        self.assertEqual(
+            song_helper.move_notes(text, "yue2"), ("[Chorus]\nHey (hey!)", ["full band"])
+        )
 
     def test_tidying_keeps_the_words(self):
         tidy = LYRICS.replace("DnB", "drum and bass")

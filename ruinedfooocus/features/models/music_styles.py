@@ -27,6 +27,8 @@ _LINK = re.compile(r"github\.com/([\w-]+/[\w-]+(?:\.(?!git\b)[\w-]+)*)")
 _NOT_THE_MODEL = re.compile(r"^(comfy-org|comfyanonymous|huggingface|ggml-org|pytorch)/", re.I)
 # Fewer different genres than this are words that happen to be in a file.
 FEWEST = 20
+# From so many entries on it is a list of what was learned, not a set of examples.
+WORD_LIST = 5000
 _LOCK = threading.Lock()
 _RUNNING: set[str] = set()
 
@@ -376,7 +378,9 @@ def advice(checkpoint, text, *, offline=False):
     asked = found_genres(text, all_genres(folder))
     # "brazilian phonk" says more than the "phonk" in it.
     asked = {one for one in asked if not any(one != other and one in other for other in asked)}
-    weak = sorted(one for one in asked if level(styles, one) != "known")
+    # Example prompts show what a model knows, not what it does not.
+    counted = (styles.get("total") or 0) >= WORD_LIST
+    weak = sorted(one for one in asked if counted and level(styles, one) != "known")
     better = []
     for template, title, file, other in singers():
         if other == repository or not weak:
@@ -391,6 +395,7 @@ def advice(checkpoint, text, *, offline=False):
         "asked": [
             {"name": _spelling().get(one, one), "level": level(styles, one)}
             for one in sorted(asked)
+            if counted
         ],
         "better": better[:3],
     }

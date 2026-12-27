@@ -1,12 +1,12 @@
-"""Lyrics as the music models know them: plain section tags, and no stage directions to sing.
+"""The words of a song and the controls every music workflow shares.
 
-Lyrics written for other services say "(20-30 s instrumental - bass + cowbell)" or
-"[Hook 2 - darker, wider imagery]". A model that only knows [Chorus] sings such words, or
-mumbles them."""
+Lyrics are sung as they are written. Notes such as "(20 s instrumental - bass + cowbell)" or
+"[Hook 2 - darker, wider imagery]" are found here, so the page can offer to move them to the
+description; nothing is removed unasked."""
 
 import re
 
-# What a tag starts with, in the words of the models' own examples. The first match wins.
+# The name of a part at the start of a tag. The first match wins.
 _SECTIONS = (
     (r"pre[\s-]?(chorus|hook)", "Pre-Chorus"),
     (r"post[\s-]?(chorus|hook)", "Post-Chorus"),
@@ -20,25 +20,13 @@ _SECTIONS = (
 )
 _TAG = re.compile(r"\[([^\[\]\n]+)\]")
 _ASIDE = re.compile(r"[(（]([^()（）\n]+)[)）]")
-_SPOKEN = re.compile(
-    r"^\s*(?:drop phrase|vocal chops?|spoken|whispered)\s*\([^)\n]*\)\s*:\s*$", re.I
-)
 _PLAYS = re.compile(
     r"instrumental|\bsolo\b|\bdrops?\b|\bbeats?\b|synth|drums?\b|\bbass\b|\b808s?\b|guitar|hi-hats",
     re.I,
 )
 # "(Voice: radio filter)", "(whispered, panning)": how, not what.
 _MANNER = re.compile(r"^\s*(?:sound|voice|vocals?|whispered|spoken|shouted|aggressive)\b", re.I)
-# A heading without brackets: "Verse 1", "Chorus / Drop Hook", "Intro - acoustic guitar".
-_HEADING = re.compile(
-    r"^\s*((?:final |last )?(?:intro|outro|verse|pre[ -]?chorus|post[ -]?chorus|chorus|hook|bridge"
-    r"|drop|solo|instrumental)(?: \d+)?)\s*(?:$|:\s*$|[/(]|[-–—]\s)",
-    re.I,
-)
-_NO_PART = re.compile(r"(?:end|whisper|shout|scream|spoken|sfx|silence)\w*$", re.I)
-# A verse on one line: where the next sung line begins, by its capital letter.
-_LONG_LINE = 90
-_NEXT_LINE = re.compile(r"(?<=[\w,.;!?…'’\"”]) (?=[A-ZА-ЯЁ][\w'’]*)(?!I\b|I['’])")
+_NOTE_AFTER = re.compile(r"\s*(?:[:|]|\s[-–—])\s*(.*)$")
 
 
 def section(name):
@@ -53,82 +41,67 @@ def section(name):
     return None
 
 
-def _sung(line):
-    """A line's words without its asides on how it is played; a long one as several."""
-
-    def kept(found):
-        plays = _PLAYS.search(found[1]) or _MANNER.match(found[1])
-        return " " if plays else found[0]
-
-    line = re.sub(r"[ \t]+", " ", _ASIDE.sub(kept, line)).strip()
-    return _NEXT_LINE.sub("\n", line) if len(line) > _LONG_LINE else line
+def _tag_note(name):
+    """What a tag says beyond the name of its part, or ""."""
+    if section(name):
+        found = _NOTE_AFTER.search(name)
+        return found[1].strip() if found else ""
+    plays = _PLAYS.search(name) or _MANNER.match(name) or len(name.split()) > 2
+    return name.strip() if plays else ""
 
 
-def plain_lyrics(text):
-    """The words to sing under plain tags; directions become an instrumental part or go."""
+def _aside_note(words):
+    """An aside on how something is played; a sung echo "(I'm just a ghost)" is none."""
+    return words.strip() if _PLAYS.search(words) or _MANNER.match(words) else ""
+
+
+def directions(text, tags=True):
+    """The playing notes in lyrics. ``tags`` False: a model that reads notes in its tags."""
+    text = str(text or "")
+    found = [_tag_note(name) for name in _TAG.findall(text)] if tags else []
+    found += [_aside_note(words) for words in _ASIDE.findall(text)]
+    return list(dict.fromkeys(note for note in found if note))
+
+
+def without_directions(text, tags=True):
+    """The lyrics without those notes; every other character stays."""
+
+    def plain(match):
+        name = match[1]
+        if not (note := _tag_note(name)):
+            return match[0]
+        return f"[{name[: name.rindex(note)].rstrip(' :|-–—')}]" if section(name) else ""
+
     lines = []
-
-    def tag(name):
-        # Two directions in a row are one part.
-        last = next((line for line in reversed(lines) if line.strip()), "")
-        if last != f"[{name}]":
-            lines.append(f"[{name}]")
-
     for line in str(text or "").splitlines():
-        if _SPOKEN.match(line):
-            continue
-        alone = _ASIDE.fullmatch(line.strip())
-        if alone:
-            if _PLAYS.search(alone[1]):
-                tag("Instrumental")
-            continue
-        if heading := _HEADING.match(line):
-            tag(section(heading[1]) or heading[1])
-            continue
-        # Tags and words may share a line: "[Verse 1] [Heavy guitars] Drifting through".
-        parts = _TAG.split(line)
-        names, words = parts[1::2], [parts[0], *parts[2::2]]
-        named = False  # "[Outro] [Halftime breakdown]" is one part.
-        for number, piece in enumerate(words):
-            if number:
-                name = names[number - 1].strip()
-                if plain := section(name):
-                    if not named:
-                        tag(plain)
-                    named = True
-                elif len(names) == 1 and not any(map(str.strip, words)) and " " not in name:
-                    if not _NO_PART.match(name):
-                        tag(name)
-            if sung := _sung(piece):
-                named = False
-                lines += sung.split("\n")
-        if not line.strip():
-            lines.append("")
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
-
-
-def directions(text):
-    """What lyrics say about the sound ("Bass guitar chugging"), which ``plain_lyrics`` drops."""
-    found = []
-    tags, asides = _TAG.findall(str(text or "")), _ASIDE.findall(str(text or ""))
-    for number, name in enumerate((*tags, *asides)):
-        words = name.strip()
-        if number >= len(tags) and not (_PLAYS.search(words) or _MANNER.match(words)):
-            continue  # A sung echo: "(I'm just a ghost)".
-        if section(words):  # "Bridge: drums drop out" says something after the part's name.
-            words = re.sub(r"^[^:|–—]*(?:[:|–—]\s*|$)", "", words).strip()
-        elif not (_PLAYS.search(words) or _MANNER.match(words) or len(words.split()) > 2):
-            continue
-        if words and words not in found:
-            found.append(words)
-    return found
+        kept = _TAG.sub(plain, line) if tags else line
+        kept = _ASIDE.sub(lambda match: "" if _aside_note(match[1]) else match[0], kept)
+        if kept == line:
+            lines.append(line)
+        elif kept.strip():
+            lines.append(re.sub(r"[ \t]{2,}", " ", kept).strip())
+        elif re.search("instrumental|solo", line, re.I):  # A part without words stays one.
+            lines.append("[Instrumental]")
+    return "\n".join(lines).strip()
 
 
 # A song of this length fits most lyrics; the models that write one end it with its words.
 LENGTH = 240
-LENGTH_HINT = "Maximum length in seconds. The model may finish earlier."
+LENGTH_HINT = "The longest it may get, in seconds; a song may end earlier."
+PLANNED_HINT = "In seconds; Auto fits the length to the words."
+PLAN_SWITCH = "Plan the melody first"
+MELODY_PLANS = {"full": "Melody and chords", "melody": "Melody only"}
+# Facts the models plan themselves when nobody states them: {input: (label, help)}.
+_STATED = "Auto: from your description, or the model chooses."
+FACTS = {
+    "bpm": ("Tempo (BPM)", _STATED),
+    "keyscale": ("Key", _STATED),
+    "timesignature": ("Time signature", _STATED),
+    "language": ("Language", "Auto: found from the lyrics."),
+}
 LYRICS_HINT = (
-    "The words to sing. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own."
+    "The words to sing, or nothing for an instrumental. "
+    "Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own."
 )
 
 
@@ -150,13 +123,52 @@ def _parts(options):
     return words, length
 
 
+def _planned(options):
+    """Whether the workflow's model writes tempo, key and length into a plan of its own."""
+    names = {option["name"].rpartition(".")[2] for option in options}
+    return {"bpm", "keyscale"} <= names
+
+
 def plain_options(options, template_id=""):
     """The same two controls for every model that sings: empty lyrics instead of the author's
-    sample song, and a length under one name that starts at a whole song."""
+    sample song, and a length under one name that starts at a whole song. A model that plans
+    its songs gets "Auto" for the length, tempo and key."""
+    for option in list(options):
+        if option.get("label") == "Mode" and "melody" in (option.get("choices") or []):
+            option.update(label="Melody plan", choice_labels=MELODY_PLANS)
+            switch = next((one for one in options if one["label"] == PLAN_SWITCH), None)
+            if switch:  # The kind of plan matters only where one is made.
+                option["requires_all"] = [{"key": switch["name"], "value": True}]
+                options.remove(switch)
+                options.insert(options.index(option), switch)
+                break
     if found := _parts(options):
         words, length = found
         words.update(label="Lyrics", default="", info=LYRICS_HINT, multiline=True)
-        if length is not None:
+        planned = _planned(options)
+        if planned and length is None:
+            length = next(one for one in options if one["name"].endswith(".song_seconds"))
+        if planned:
+            length.update(
+                label="Song length", default=None, info=PLANNED_HINT, min=1, max=600, step=1,
+                advanced=False,
+            )  # fmt: skip
+            for option in options:
+                if fact := FACTS.get(option["name"].rpartition(".")[2]):
+                    option.update(label=fact[0], info=fact[1], default=None, advanced=False)
+                    if option.get("choices"):
+                        option["choices"] = [one for one in option["choices"] if one != "Automatic"]
+                    else:
+                        option["min"] = 30
+            # What people set first, in this order.
+            first = [words, length] + [
+                option
+                for fact in FACTS
+                for option in options
+                if option["name"].endswith(f".{fact}")
+            ]
+            options[:] = first + [one for one in options if one not in first]
+        elif length is not None:
             # The Flash template promotes an unconstrained integer, but its encoder
             # accepts at most 600 seconds. Preserve the native limits of other nodes.
             longest = length.get("max") or 600
@@ -186,7 +198,7 @@ def with_song(options, chosen):
     words, length = found
     result = dict(chosen)
     for option in (words, length):
-        if option is None or option["name"] in result:
+        if option is None or option["default"] is None or option["name"] in result:
             continue
         if not any(
             str(key).split("(")[0].strip().casefold() == option["label"].casefold()

@@ -13,6 +13,7 @@ import { RedrawModelOffer } from "@/components/workspace/RedrawModelOffer";
 import { RouteStatus } from "@/components/workspace/RouteStatus";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
 import { SeedField } from "@/components/workspace/SeedField";
+import { LyricsNotes } from "@/components/workspace/LyricsNotes";
 import { MusicStyles } from "@/components/workspace/MusicStyles";
 import { SongHelper } from "@/components/workspace/SongHelper";
 import { SettingsList } from "@/components/workspace/SettingsList";
@@ -305,6 +306,18 @@ export const MediaInspector = memo(function MediaInspector({
               />
             )}
           </div>
+          {song && (
+            <LyricsNotes
+              checkpoint={draft.checkpoint}
+              lyrics={String(draftValueOf(draft.templateValues, song) ?? "")}
+              onMove={(text, notes) => {
+                setOption(song, text);
+                onUpdateDraft({
+                  prompt: [draft.prompt.trim(), ...notes].filter(Boolean).join(", "),
+                });
+              }}
+            />
+          )}
           <OptionList
             options={primaryShown}
             idOf={(opt) => optionId(opt)}
@@ -359,6 +372,7 @@ export const MediaInspector = memo(function MediaInspector({
       <SettingsList>
         {song && !bootstrap?.health?.guest && (
           <SongHelper
+            checkpoint={draft.checkpoint}
             style={draft.prompt}
             lyrics={String(draftValueOf(draft.templateValues, song) ?? "")}
             onStyle={(prompt) => onUpdateDraft({ prompt })}

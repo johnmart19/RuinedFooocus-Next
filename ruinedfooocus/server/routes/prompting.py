@@ -214,9 +214,16 @@ def improve_song(payload: SongRequest):
     model = next(
         (path for name, path in local_models().items() if payload.model in (path, name)), None
     )
+    writer = song_helper.writer_of(payload.checkpoint) if payload.checkpoint else ""
+    if payload.part == "notes":  # Without a chat model: moved from the lyrics to the style.
+        text, notes = song_helper.move_notes(payload.lyrics, writer)
+        return {"text": text, "notes": notes}
     improve = {"style": song_helper.improve_style, "lyrics": song_helper.improve_lyrics}
     try:
-        return {"text": improve[payload.part](payload.style, payload.lyrics, payload.wish, model)}
+        text = improve[payload.part](
+            payload.style, payload.lyrics, payload.wish, model, writer=writer
+        )
+        return {"text": text, "notes": []}
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
 

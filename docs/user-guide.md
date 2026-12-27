@@ -581,26 +581,31 @@ already installed. In Offline mode, install those files before running the job.
   installed): speaks the text 2, 3 or 5 times and keeps the recording that sounds most
   like the voice. The result says how similar it is.
 - **Songs** (**Music & sound**, with a model that sings): describe the sound in the prompt
-  and put the words into **Lyrics**. Instrumental support depends on the model.
-  - Generate keeps your lyrics, including numbered sections and backing vocals.
-    Put `[Verse]`, `[Chorus]` or `[Bridge]` on separate lines. Keep production notes
-    in the prompt to avoid singing them. For ACE-Step 1.5 instrumentals, use
-    `[Instrumental]` in Lyrics. For MiniMax Music 3, describe the arrangement,
-    instruments, mood and vocal delivery in the caption.
-  - **Song length** caps generation for models that can end early. ComfyUI starts
-    at four minutes for MiniMax and ACE Music Flash, six for YuE2 3B and covers,
-    and eight for YuE2 RS-FTW. Shorten this for quick checks. ACE-Step uses a
-    target duration for both the text encoder and audio. ComfyUI songs are saved
-    as 24-bit FLAC.
+  and put the words into **Lyrics**. Without lyrics you get an instrumental.
+  - **Lyrics** are sung as you write them, with numbered sections, repetitions and
+    (backing vocals). Put `[Verse]`, `[Chorus]` or `[Bridge]` on a line of its own.
+    ACE Music and ACE-Step also read short notes in a tag, such as
+    `[Verse 1 - soft piano]`. Other models may sing them: a line below the lyrics says
+    so and moves such notes to the description when you click it.
+  - **Song length**, **Tempo**, **Key**, **Time signature** and **Language** stand on
+    **Auto** for ACE Music and ACE-Step 1.5: the model takes them from your description
+    ("174 BPM, F minor") or plans them itself, with a length that fits the words. A value
+    you set is kept.
+  - For YuE2 and MiniMax Music 3, **Song length** is the longest the song may get; most
+    songs end with their words. Write tempo and key into the description.
+  - **Melody plan** (YuE2): the model writes a melody with chords first and follows it.
+    A plan that never ends is written again; if that fails too, RF shortens it.
+  - Songs are saved as 24-bit FLAC, without loss.
   - **Styles this model knows** lists the genres a model learned most, to add with a
     click. RF reads them from the pages of the model's makers, so new models need no
-    update of RF; a model whose makers publish nothing has no list. When your description
-    names a style the model hardly knows, a note says so and offers models that know it.
-    The lists are read once while online and kept for 30 days.
-  - **Improve with chat model** lets a chat model on your PC describe the sound in detail
-    (tempo, drums, instruments, voice), write lyrics from an idea, or tidy yours without
-    changing your words. Nothing changes until **Use this**. Larger chat models write
-    clearly better.
+    update of RF; a model whose makers publish nothing has no list. Where they publish a
+    full word list, a note says when your description names a style the model hardly
+    knows, and offers models that know it. The lists are kept for 30 days.
+  - **Improve with chat model** lets a chat model on your PC write the description in the
+    form the chosen music model was trained on (a short line for YuE2, a caption in three
+    parts for MiniMax, a paragraph for the others), write lyrics from an idea, or tidy
+    yours without changing your words. Your text and the new one are shown together, and
+    nothing changes until **Use this**. Larger chat models write clearly better.
 - **Render with YuE2** (ACE Music, with YuE2 installed): ACE Music writes the song and
   YuE2 plays it.
 - **Languages:** the model list shows what each model speaks (Irodori:
@@ -650,7 +655,8 @@ already installed. In Offline mode, install those files before running the job.
 For **YuE2 in audio.cpp**, describe the language, genre, instruments and mood
 in the prompt. Leave Lyrics blank for instrumental music. Older jobs with a
 **Style override** use the prompt as lyrics if no lyrics were supplied.
-Audio rendering starts at 32 steps for 3B or 48 for RS-FTW. Lower this for
+Audio rendering starts at 32 steps for 3B or 48 for RS-FTW, which also gets the sampling
+and guidance its makers recommend. Lower the steps for
 a faster preview. The second stage of ACE Music with YuE2 uses the same defaults.
 
 Results play in the waveform player and keep their settings for Reuse. MIDI
@@ -668,10 +674,11 @@ video models take a prompt, size, length, frame rate and an optional start image
 models that can also end on a given picture show an optional **End image** beside it
 once there is a start image;
 audio models a description, duration, lyrics (ACE Step) and an optional input clip;
-3D models an input image and no prompt. In the waveform player you can drag to seek,
-jump ten seconds in either direction, restart, repeat, change speed and zoom.
-Volume and mute also apply to streamed previews and MIDI playback. RF remembers
-them on this device. Downloaded audio and WAV exports keep their original levels.
+3D models an input image and no prompt. In the waveform player, click or drag to seek;
+with the waveform selected, Space plays and the arrow keys move by five seconds. It
+shows the format, sample rate and channels, and starts at once also with long songs.
+Starting a sound stops the one before. Volume, mute, speed and zoom change only what
+you hear: files you save keep their original sound. RF remembers the volume.
 3D models (glTF, OBJ, STL, PLY, 3MF and Gaussian splats) open in a viewer you
 can orbit and zoom.
 

@@ -568,7 +568,7 @@ export function TemplateOptionField({
         <textarea
           id={fieldId}
           // Lyrics get room for verses and section tags.
-          rows={/lyrics/i.test(option.name) ? 10 : 4}
+          rows={/lyrics/i.test(`${option.name} ${option.label}`) ? 10 : 4}
           value={String(value ?? "")}
           onChange={(e) => onChange(e.target.value)}
           className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] resize-y"

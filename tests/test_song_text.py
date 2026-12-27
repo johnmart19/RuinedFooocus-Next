@@ -1,4 +1,4 @@
-"""Music: lyrics without stage directions, and one song length for every model."""
+"""Music: playing notes in lyrics, and one song length for every model."""
 
 import unittest
 
@@ -6,80 +6,57 @@ from ruinedfooocus.features.generation import song_text
 
 
 class LyricsTests(unittest.TestCase):
-    def test_directions_become_parts_and_are_not_sung(self):
-        text = """[Intro - spoken / whispered over build]
-
-Lights go low
-(brief beat swell, then drop phrase)
-
-Drop phrase (whispered / chopped):
-GO! GO!
+    NOTED = """[Verse 2]
+Lights go low  (stay here)
+(20-30 s instrumental - bass + cowbell)
 
 [Hook 2 - darker, wider imagery]
-Sing it loud (sing it loud)
-(20-30 s instrumental - bass + cowbell)
-[Pre-Chorus]
-Higher
-(she smiles)
+Sing it loud -- sing it LOUD!
+[Bridge: drums drop out] Hold on (whispered, panning)
+[Guitar Solo]
+la la la, la la la"""
 
-[GUITAR SOLO]"""
+    def test_notes_are_found(self):
         self.assertEqual(
-            song_text.plain_lyrics(text).split("\n"),
+            song_text.directions(self.NOTED),
             [
-                "[Intro]", "", "Lights go low", "[Instrumental]", "", "GO! GO!", "",
-                "[Chorus]", "Sing it loud (sing it loud)", "[Instrumental]", "[Pre-Chorus]",
-                "Higher", "", "[Solo]",
+                "darker, wider imagery",
+                "drums drop out",
+                "20-30 s instrumental - bass + cowbell",
+                "whispered, panning",
             ],
-        )  # fmt: skip
-
-    def test_plain_lyrics_and_unknown_tags_stay(self):
-        text = "[Verse 1]\nНочь\n\n[Whistling]\nla la"
-        self.assertEqual(song_text.plain_lyrics(text), "[Verse]\nНочь\n\n[Whistling]\nla la")
-        self.assertEqual(song_text.plain_lyrics(None), "")
-
-    def test_two_directions_in_a_row_are_one_part(self):
-        text = "(drums drop)\n\n(second drop, sub-bass)\n[Chorus]"
-        self.assertEqual(song_text.plain_lyrics(text), "[Instrumental]\n\n[Chorus]")
-
-    def test_tags_and_words_on_one_line(self):
-        text = (
-            "[Intro] [Fast guitar riff] [Sudden stop]\n\n"
-            "[Verse 1] [Heavy guitars] Walking down the empty road tonight Nobody is waiting "
-            "at the door I'm counting every light Until I reach the shore\n"
-            "[Pre-Chorus] [Build-up with snare rolls] Higher now!\n"
-            "[Epic Guitar Solo] [Very fast picking]\n"
-            "[Bridge / Breakdown] (Voice: Radio Filter) Wake up. (wake up!)\n[End]"
         )
         self.assertEqual(
-            song_text.plain_lyrics(text).split("\n"),
-            [
-                "[Intro]", "", "[Verse]", "Walking down the empty road tonight",
-                "Nobody is waiting at the door I'm counting every light",
-                "Until I reach the shore", "[Pre-Chorus]", "Higher now!", "[Solo]",
-                "[Bridge]", "Wake up. (wake up!)",
-            ],
-        )  # fmt: skip
-
-    def test_effects_and_times_are_no_parts(self):
-        text = (
-            "[Intro - 0:00-0:30 | filtered]\nGo\n[Vocal effect: Distorted]\nFeel it\n"
-            "[Instrumental: Heavy pulses]\n[Whisper]\nOver\n[SFX: Radio Static]\n[Fade out]\n[End]"
+            song_text.directions(self.NOTED, tags=False),
+            ["20-30 s instrumental - bass + cowbell", "whispered, panning"],
         )
-        self.assertEqual(song_text.plain_lyrics(text), "[Intro]\nGo\nFeel it\n[Instrumental]\nOver")
 
-    def test_headings_without_brackets(self):
-        text = (
-            "Verse 1\n\nDrop so hard tonight\nPre-Chorus\nHook me up\n"
-            "Chorus / Drop Hook\nBridge of light\nFinal Drop / Hook (Harder)\nGo\n"
-            "Intro \u2013 acoustic guitar, distant snare\n[Outro] [Halftime breakdown]\nBye"
-        )
+    def test_only_the_notes_go(self):
         self.assertEqual(
-            song_text.plain_lyrics(text).split("\n"),
+            song_text.without_directions(self.NOTED).split("\n"),
             [
-                "[Verse]", "", "Drop so hard tonight", "[Pre-Chorus]", "Hook me up", "[Chorus]",
-                "Bridge of light", "[Chorus]", "Go", "[Intro]", "[Outro]", "Bye",
+                "[Verse 2]",
+                "Lights go low  (stay here)",
+                "[Instrumental]",
+                "",
+                "[Hook 2]",
+                "Sing it loud -- sing it LOUD!",
+                "[Bridge] Hold on",
+                "[Guitar Solo]",
+                "la la la, la la la",
             ],
-        )  # fmt: skip
+        )
+
+    def test_a_model_that_reads_notes_in_tags_keeps_them(self):
+        kept = song_text.without_directions(self.NOTED, tags=False)
+        self.assertIn("[Hook 2 - darker, wider imagery]", kept)
+        self.assertIn("[Bridge: drums drop out] Hold on", kept)
+        self.assertNotIn("cowbell", kept)
+
+    def test_lyrics_without_notes_stay_as_they_are(self):
+        text = "[Verse 1]\nНочь,  ночь...\n\n\n[Drop]\n(Ooh, ooh)\nVerse one of many"
+        self.assertEqual(song_text.directions(text), [])
+        self.assertEqual(song_text.without_directions(text), text)
 
 
 class ControlTests(unittest.TestCase):
@@ -124,6 +101,42 @@ class ControlTests(unittest.TestCase):
             self.assertEqual(
                 (length["max"], length["default"], length["step"]), (maximum, default, 0.04)
             )
+
+    def test_a_model_that_plans_its_songs_gets_auto(self):
+        choices = ["Automatic", "C major"]
+        options = song_text.plain_options(
+            [
+                {"name": "4.shift", "label": "Shift", "kind": "FLOAT", "default": 3},
+                {"name": "9.bpm", "label": "Song: bpm", "kind": "INT", "default": 0, "min": 0},
+                {
+                    "name": "9.keyscale",
+                    "label": "Song: keyscale",
+                    "kind": "COMBO",
+                    "default": "Automatic",
+                    "choices": choices,
+                },
+                {"name": "9.lyrics", "label": "Lyrics", "kind": "STRING", "default": "la"},
+                {"name": "9.song_seconds", "label": "Song: s", "kind": "FLOAT", "default": 0},
+            ]
+        )
+        self.assertEqual(
+            [one["label"] for one in options],
+            ["Lyrics", "Song length", "Tempo (BPM)", "Key", "Shift"],
+        )
+        self.assertEqual([one["default"] for one in options[1:4]], [None, None, None])
+        self.assertEqual(options[3]["choices"], ["C major"])
+        # Nothing set: the workflow's own "automatic" stays.
+        self.assertEqual(song_text.with_song(options, {}), {"9.lyrics": ""})
+
+    def test_the_kind_of_plan_shows_only_with_a_plan(self):
+        options = song_text.plain_options(
+            [
+                {"name": "mode", "label": "Mode", "kind": "COMBO", "choices": ["full", "melody"]},
+                {"name": "v", "label": "Plan the melody first", "kind": "BOOLEAN"},
+            ]
+        )
+        self.assertEqual([one["name"] for one in options], ["v", "mode"])
+        self.assertEqual(options[1]["requires_all"], [{"key": "v", "value": True}])
 
     def test_a_model_that_does_not_sing_is_left_alone(self):
         options = [{"name": "d", "label": "Duration", "kind": "FLOAT", "default": 5}]
