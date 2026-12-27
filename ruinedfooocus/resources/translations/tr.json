@@ -3683,5 +3683,8 @@
   "Seconds before the song may end.": "Şarkının bitebilmesi için geçecek saniye.",
   "The longest it may get, in seconds; a song may end earlier.": "Saniye olarak en uzun süre; şarkı daha erken bitebilir.",
   "In seconds; Auto fits the length to the words.": "Saniye olarak; Otomatik, uzunluğu sözlere göre ayarlar.",
-  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Söylenecek sözler ya da enstrümantal için boş. [Verse], [Chorus], [Bridge] veya [Instrumental] ayrı bir satıra yazın."
+  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Söylenecek sözler ya da enstrümantal için boş. [Verse], [Chorus], [Bridge] veya [Instrumental] ayrı bir satıra yazın.",
+  "No plan": "Plan yok",
+  "Longest song in tokens": "Token olarak en uzun şarkı",
+  "25 tokens are one second of music.": "25 token bir saniyelik müziktir."
 }

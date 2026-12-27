@@ -186,7 +186,7 @@ export function TemplateOptionField({
   const listId = useId();
   const fieldId = useId();
   const problem = optionProblem(option, value);
-  const isLanguage = LANGUAGE_OPTIONS.has(option.name);
+  const isLanguage = LANGUAGE_OPTIONS.has(option.name.replace(/^.*\./, ""));
   const choiceLabel = (choice: string) =>
     (option.choice_labels?.[choice] && t(option.choice_labels[choice])) ||
     (isLanguage ? languageLabel(choice, locale) : choiceWords(option.name, choice));

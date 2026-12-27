@@ -287,18 +287,20 @@ def validation_errors(prompt, outputs):
     return problems
 
 
-def writes_text(prompt, node_id=None):
-    """Whether the node reporting progress only produces text (a caption or prompt
-    written by a language model), so its count is tokens against a length limit,
-    not sampling steps."""
+def _running_node(node_id=None):
     if node_id is None:
         from comfy_execution.utils import get_executing_context
 
         context = get_executing_context()
         node_id = context.node_id if context is not None else None
-    if node_id is None:
-        return False
-    class_type = str(prompt.get(str(node_id), {}).get("class_type") or "")
+    return str(node_id)
+
+
+def writes_text(prompt, node_id=None):
+    """Whether the node reporting progress only produces text (a caption or prompt
+    written by a language model), so its count is tokens against a length limit,
+    not sampling steps."""
+    class_type = str(prompt.get(_running_node(node_id), {}).get("class_type") or "")
     if class_type.startswith("TextGenerate"):  # Its newer version also hands on its state.
         return True
     import nodes
@@ -403,6 +405,7 @@ def run(
     import comfy.utils
     import folder_paths
 
+    from ruinedfooocus.backends.comfy import stage_labels
     from ruinedfooocus.backends.comfy.model_paths import use_rf_folders
 
     ensure_builtin_nodes()
@@ -440,6 +443,13 @@ def run(
             # The GPU runs queued work behind the Python thread: without waiting, the
             # bar reaches the last step at once (at a made-up speed) and then sits
             # while the GPU catches up. One wait per step keeps steps and speed real.
+            kind = str(prompt.get(_running_node(node_id), {}).get("class_type") or "")
+            if share := stage_labels.song_tokens(kind):
+                # Thousands of tokens, 70 a second: waiting for each made songs slower.
+                if value % 16 and value < total:
+                    return
+                progress(value * share, total * share, None, False)
+                return
             _synchronize(comfy.model_management)
             image = preview[1] if isinstance(preview, tuple) and len(preview) > 1 else None
             progress(value, total, image, writes_text(prompt, node_id))
@@ -459,8 +469,6 @@ def run(
         comfy.utils.set_progress_bar_global_hook(hook)
         previous_events = _server.events
         if stage is not None:
-            from ruinedfooocus.backends.comfy import stage_labels
-
             samplers = [
                 node_id
                 for node_id, node in prompt.items()

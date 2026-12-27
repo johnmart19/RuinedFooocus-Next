@@ -3683,5 +3683,8 @@
   "Seconds before the song may end.": "Через скільки секунд пісня може закінчитися.",
   "The longest it may get, in seconds; a song may end earlier.": "Найбільша довжина в секундах; пісня може закінчитися раніше.",
   "In seconds; Auto fits the length to the words.": "У секундах; «Авто» добирає довжину під слова.",
-  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Слова пісні, або порожньо для музики без співу. [Verse], [Chorus], [Bridge] або [Instrumental] пишіть в окремому рядку."
+  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Слова пісні, або порожньо для музики без співу. [Verse], [Chorus], [Bridge] або [Instrumental] пишіть в окремому рядку.",
+  "No plan": "Без плану",
+  "Longest song in tokens": "Найдовша пісня в токенах",
+  "25 tokens are one second of music.": "25 токенів — це секунда музики."
 }

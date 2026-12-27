@@ -3683,5 +3683,8 @@
   "Seconds before the song may end.": "Sekunder innan låten får sluta.",
   "The longest it may get, in seconds; a song may end earlier.": "Längsta tid i sekunder; en låt kan sluta tidigare.",
   "In seconds; Auto fits the length to the words.": "I sekunder; Auto anpassar längden till texten.",
-  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Orden som ska sjungas, eller inget för en instrumental låt. Skriv [Verse], [Chorus], [Bridge] eller [Instrumental] på en egen rad."
+  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Orden som ska sjungas, eller inget för en instrumental låt. Skriv [Verse], [Chorus], [Bridge] eller [Instrumental] på en egen rad.",
+  "No plan": "Ingen plan",
+  "Longest song in tokens": "Längsta låt i token",
+  "25 tokens are one second of music.": "25 token är en sekund musik."
 }

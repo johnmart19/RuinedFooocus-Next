@@ -3671,5 +3671,8 @@
   "Seconds before the song may end.": "Seconds before the song may end.",
   "The longest it may get, in seconds; a song may end earlier.": "The longest it may get, in seconds; a song may end earlier.",
   "In seconds; Auto fits the length to the words.": "In seconds; Auto fits the length to the words.",
-  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own."
+  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.",
+  "No plan": "No plan",
+  "Longest song in tokens": "Longest song in tokens",
+  "25 tokens are one second of music.": "25 tokens are one second of music."
 }

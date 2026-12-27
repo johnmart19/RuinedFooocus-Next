@@ -3683,5 +3683,8 @@
   "Seconds before the song may end.": "曲が終わってよくなるまでの秒数。",
   "The longest it may get, in seconds; a song may end earlier.": "最長の長さ（秒）。曲は早く終わることもあります。",
   "In seconds; Auto fits the length to the words.": "秒単位。自動では歌詞に合わせた長さになります。",
-  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "歌う歌詞。空にするとインストゥルメンタルになります。[Verse]、[Chorus]、[Bridge]、[Instrumental] はそれぞれ単独の行に書きます。"
+  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "歌う歌詞。空にするとインストゥルメンタルになります。[Verse]、[Chorus]、[Bridge]、[Instrumental] はそれぞれ単独の行に書きます。",
+  "No plan": "設計なし",
+  "Longest song in tokens": "曲の最大トークン数",
+  "25 tokens are one second of music.": "25 トークンが音楽 1 秒にあたります。"
 }

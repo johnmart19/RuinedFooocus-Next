@@ -3683,5 +3683,8 @@
   "Seconds before the song may end.": "多少秒之后歌曲才可以结束。",
   "The longest it may get, in seconds; a song may end earlier.": "最长时长（秒）；歌曲可能提前结束。",
   "In seconds; Auto fits the length to the words.": "以秒为单位；自动会让长度适合歌词。",
-  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "要演唱的歌词；留空则为纯音乐。请将 [Verse]、[Chorus]、[Bridge] 或 [Instrumental] 单独写在一行。"
+  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "要演唱的歌词；留空则为纯音乐。请将 [Verse]、[Chorus]、[Bridge] 或 [Instrumental] 单独写在一行。",
+  "No plan": "不规划",
+  "Longest song in tokens": "歌曲最长词元数",
+  "25 tokens are one second of music.": "25 个词元相当于一秒音乐。"
 }

@@ -25,10 +25,15 @@ _KINDS = (
     ("Load3D", "Reading the input"),
     ("TextGenerate", "Writing the prompt"),
     # These write the whole song, token by token, before it gets its sound: minutes, not a moment.
+    ("RFAceMusicPlan", "Planning the song"),
+    ("GenerateABC", "Planning the melody"),
+    ("RFSongPlan", "Planning the melody"),
+    ("SheetSage2", "Reading the melody"),
     ("MiniMaxMusic3TextEncode", "Writing the song"),
     ("GenerateMusic", "Writing the song"),
-    ("GenerateABC", "Writing the song"),
-    ("RFSongPlan", "Writing the song"),
+    ("RFYuE2Music", "Writing the song"),
+    ("TextEncodeAceMusicFlash", "Writing the song"),
+    ("RFTextEncodeAceStepAudio", "Writing the song"),
     ("TextEncode", "Encoding the prompt"),
     ("CLIPVisionEncode", "Reading the input picture"),
     ("VAEEncode", "Encoding the input"),
@@ -57,6 +62,21 @@ _KINDS = (
     ("RemoveBackground", "Removing the background"),
 )
 
+PLANNING = ("Planning the song", "Planning the melody")
+SONG = "Writing the song"
+SONG_RATE = 25  # Tokens for one second of music; ACE-Step 1.5 writes 5.
+_SLOWER = {"RFTextEncodeAceStepAudio": 5}
+
+
+def song_tokens(class_type: str) -> int:
+    """How many counted tokens (``SONG_RATE``) one token of a song's node stands for; 0 for
+    a node that writes no song."""
+    words = describe(class_type)
+    if words in PLANNING:
+        return 1
+    return SONG_RATE // _SLOWER.get(class_type, SONG_RATE) if words == SONG else 0
+
+
 # Nodes that sample; each one is a stage of the progress bar.
 SAMPLER_CLASSES = frozenset(
     {"KSampler", "KSamplerAdvanced", "SamplerCustom", "SamplerCustomAdvanced"}
@@ -65,7 +85,18 @@ SAMPLER_CLASSES = frozenset(
 
 # Instant nodes (values, settings, empty latents, previews) the bar does not name.
 _QUIET_PREFIXES = ("Primitive", "Empty", "ModelSampling", "Rescale", "Preview", "Get", "Comfy")
-_QUIET_PARTS = ("CFG", "Crop", "Math", "Compare", "Switch", "Reroute", "Note", "Override")
+_QUIET_PARTS = (
+    "CFG",
+    "ZeroOut",
+    "Guidance",
+    "Crop",
+    "Math",
+    "Compare",
+    "Switch",
+    "Reroute",
+    "Note",
+    "Override",
+)
 _QUIET_NAMES = frozenset(
     {
         *("Float", "Int", "String", "Boolean", "StringConcatenate"),

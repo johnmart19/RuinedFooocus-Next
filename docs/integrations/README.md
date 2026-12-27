@@ -6,7 +6,7 @@ to upgrade it. Keep them that way: current state only, no history.
 | Area               | Guide                                                                                                                                                                                 |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Image generation   | [ComfyUI-native design](../comfyui-native-design.md) · [ComfyUI templates](comfy-templates.md): how Create, Editor workflows, inpaint, ControlNet and Hires fix run                   |
-| Model families     | [Ideogram 4.6](ideogram46.md)                                                                                                                                                         |
+| Model families     | [Ideogram 4.6](ideogram46.md) · [Music models](music-models.md)                                                                                                                       |
 | GGUF models        | [ComfyUI-GGUF in templates](native-gguf-integration.md)                                                                                                                               |
 | Updates            | [ComfyUI and llama.cpp updates](native-updates.md) (ComfyUI, ComfyUI-GGUF, llama.cpp) · [Python dependency updates](dependency-updates.md)                                            |
 | Platforms          | [ComfyUI platforms](comfy-platforms.md) · [AMD ROCm runtime](amd-runtime.md) · [Linux GPU JIT](linux-gpu-jit.md) · [Startup](startup.md)                                              |

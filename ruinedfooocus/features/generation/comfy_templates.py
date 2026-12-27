@@ -3599,6 +3599,9 @@ def _converted(template_id, with_image=False):
         path,
         enable=("LoadImage",) if with_image else (),
     )
+    from ruinedfooocus.backends.comfy import song_nodes
+
+    song_nodes.adapt(flow.prompt)
     return _with_own_defaults(flow, OWN_DEFAULTS.get(template_id) or {})
 
 
@@ -3796,6 +3799,7 @@ SEEDED_NODES = (
     "RandomNoise",
     "SeedNode",
     "TextEncodeAceStepAudio1.5",
+    "RFTextEncodeAceStepAudio",
     "VAEDecodeTripoSplat",
 )
 
@@ -4255,6 +4259,13 @@ INTERNAL_WIDGETS = frozenset(
         # The 3D model to work on: RF puts the source model there.
         ("Load3DAdvanced", "model_file"),
         ("Load3D", "model_file"),
+        # The score comes from its own node, and "Mode" sets both nodes.
+        ("YuE2GenerateABC", "mode"),
+        ("TextEncodeAceMusicFlash", "use_abc"),
+        *(
+            ("TextEncodeAceMusicFlash", f"abc_{part}")
+            for part in ("temperature", "top_k", "top_p", "repetition_penalty", "penalty_window")
+        ),
     }
 )
 # Nodes whose widgets are implementation, not settings: a GLSL pass's shader
@@ -4344,7 +4355,17 @@ PLAIN_NODES = {
     "ImageCropToMask": "Cut out the figure",
     "ImageCropV2": "Cut out a side",
     "MeshSmoothNormals": "Smooth shading",
-    "MiniMaxMusic3TextEncode": "Song writing",
+    **dict.fromkeys(
+        (
+            "MiniMaxMusic3TextEncode",
+            "RFYuE2Music",
+            "YuE2GenerateMusic",
+            "TextEncodeAceMusicFlash",
+            "RFTextEncodeAceStepAudio",
+        ),
+        "Song writing",
+    ),
+    **dict.fromkeys(("YuE2GenerateABC", "AceMusicFlashGenerateABC"), "Melody plan"),
     "MoGeInference": "Camera and depth",
     "MoGeGeometryToFOV": "Camera angle",
     "MOSSImageControl": "Color and depth control",
@@ -4651,6 +4672,9 @@ def _with_rf_values(template_id, chosen):
 # The UI translates each text by its English wording: a new one needs an entry in
 # every catalogue (tests/test_option_help_translations.py checks).
 OPTION_HELP = {
+    "style guidance": "How strongly the music follows your description. Too high sounds forced.",
+    "lyrics guidance": "How strongly the singing follows the lyrics. Higher gives clearer words and less free music.",
+    "shortest song": "Seconds before the song may end.",
     "improve my prompt first": "A language model thinks your words through and adds detail before drawing. Takes up to a few minutes longer.",
     "turbo mode": "Uses the workflow's speed LoRA: a few steps instead of the usual ~30, much faster with a little less detail.",
     "enable turbo mode": "Uses the workflow's speed LoRA: a few steps instead of the usual ~30, much faster with a little less detail.",
@@ -5111,6 +5135,8 @@ def _advanced_options(flow):
                 continue
             if (kind_name, widget) in INTERNAL_WIDGETS:
                 continue
+            if "AceMusicFlash" in kind_name and widget.startswith("plan_mode"):
+                continue  # RF's own node writes the plan.
             kind, schema = wt.widget_schema(node_class, widget)
             structured = kind in STRUCTURED_KINDS
             if structured:
@@ -6349,6 +6375,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
             prompt[key]["inputs"][widget] = type(current)(rate)
     audio_secs = data.get(AUDIO_DURATION_KEY)
     if media and audio_secs not in (None, ""):
+        for node in prompt.values():
+            if "song_seconds" in node["inputs"]:
+                node["inputs"]["song_seconds"] = audio_secs
         for key, widget in audio_duration_controls(prompt):
             current = prompt[key]["inputs"][widget]
             prompt[key]["inputs"][widget] = type(current)(audio_secs)
@@ -6360,9 +6389,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
     from ruinedfooocus.features.generation import mesh_head
 
     mesh_head.use_camera(prompt, data)
-    from ruinedfooocus.backends.comfy import song_plan
+    from ruinedfooocus.backends.comfy import song_plan, yue2_music
 
     song_plan.check_plans(prompt)
+    yue2_music.adapt(prompt)
     _use_installed_encoder(prompt)
     # RF's chosen external text encoder / VAE replace the template defaults.
     unplaced = {}

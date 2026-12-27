@@ -854,17 +854,25 @@ def _process(gen_data):
             # A node other than a sampler counting its own work (depth estimation,
             # mesh building): its count goes in the text; the bar stays where the
             # samplers left it.
+            from ruinedfooocus.backends.comfy import stage_labels
             from ruinedfooocus.core.translation_manager import localize
 
             prefix = f"{making()} · " if image_number > 1 else ""
-            words = localize(gen_data.get("_stage_words") or "Working", None)
+            plain = gen_data.get("_stage_words") or "Working"
+            words = localize(plain, None)
+            count = f"{step}/{total_steps or steps}"
+            if plain == stage_labels.SONG:  # The music written so far; its end is open.
+                minutes, seconds = divmod(step // stage_labels.SONG_RATE, 60)
+                count = f"{minutes}:{seconds:02}"
+            elif plain in stage_labels.PLANNING:
+                count = str(step)
             _publish_output(
                 [
                     gen_data["task_id"],
                     "preview",
                     (
                         gen_data.get("_last_percent", -1),
-                        f"{prefix}{words} · {step}/{total_steps or steps}",
+                        f"{prefix}{words} · {count}",
                         None,
                     ),
                 ]

@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import sys
 
-from ruinedfooocus.backends.comfy import mesh_nodes, placed_loras, song_plan
+from ruinedfooocus.backends.comfy import mesh_nodes, placed_loras, song_nodes, song_plan, yue2_music
 
 # The end of the files RFSaveImage writes: plain NumPy arrays.
 PIXELS = "pixels.npy"
@@ -1065,6 +1065,10 @@ NODE_CLASS_MAPPINGS = {
     "RFSaveImage": RFSaveImage,
     "RFSaveAudio": RFSaveAudio,
     "RFSongPlan": song_plan.RFSongPlan,
+    "RFYuE2Music": yue2_music.RFYuE2Music,
+    "RFAceMusicPlan": song_nodes.RFAceMusicPlan,
+    "RFSongGuidance": song_nodes.RFSongGuidance,
+    "RFTextEncodeAceStepAudio": song_nodes.RFTextEncodeAceStepAudio,
     "RFPlacedLoras": placed_loras.RFPlacedLoras,
     "RFVOIDTiledVAE": RFVOIDTiledVAE,
     "RFBlockMappedLora": RFBlockMappedLora,
@@ -1084,6 +1088,10 @@ NODE_CLASS_MAPPINGS = {
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RFSaveImage": "Finished pictures for RuinedFooocus",
     "RFSaveAudio": "Lossless sound for RuinedFooocus",
+    "RFYuE2Music": "YuE2 music with guidance for style and words (RuinedFooocus)",
+    "RFAceMusicPlan": "Plan of a song for ACE Music (RuinedFooocus)",
+    "RFSongGuidance": "Guidance as ACE-Step 1.5 was released with (RuinedFooocus)",
+    "RFTextEncodeAceStepAudio": "Song for ACE-Step 1.5 with an automatic plan (RuinedFooocus)",
     "RFSongPlan": "A song's plan, checked for loops (RuinedFooocus)",
     "RFPlacedLoras": "LoRAs in their own part of the picture (RuinedFooocus)",
     "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",

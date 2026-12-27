@@ -3683,5 +3683,8 @@
   "Seconds before the song may end.": "Seconden voordat het nummer mag eindigen.",
   "The longest it may get, in seconds; a song may end earlier.": "Langste duur in seconden; een nummer kan eerder eindigen.",
   "In seconds; Auto fits the length to the words.": "In seconden; Auto past de lengte aan de tekst aan.",
-  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "De tekst om te zingen, of niets voor een instrumentaal nummer. Zet [Verse], [Chorus], [Bridge] of [Instrumental] op een eigen regel."
+  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "De tekst om te zingen, of niets voor een instrumentaal nummer. Zet [Verse], [Chorus], [Bridge] of [Instrumental] op een eigen regel.",
+  "No plan": "Geen plan",
+  "Longest song in tokens": "Langste nummer in tokens",
+  "25 tokens are one second of music.": "25 tokens zijn één seconde muziek."
 }

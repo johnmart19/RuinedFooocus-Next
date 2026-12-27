@@ -3683,5 +3683,8 @@
   "Seconds before the song may end.": "Secondes avant que la chanson puisse finir.",
   "The longest it may get, in seconds; a song may end earlier.": "Durée maximale en secondes ; une chanson peut finir plus tôt.",
   "In seconds; Auto fits the length to the words.": "En secondes ; Auto adapte la durée aux paroles.",
-  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Les paroles à chanter, ou rien pour un instrumental. Mettez [Verse], [Chorus], [Bridge] ou [Instrumental] sur une ligne à part."
+  "The words to sing, or nothing for an instrumental. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own.": "Les paroles à chanter, ou rien pour un instrumental. Mettez [Verse], [Chorus], [Bridge] ou [Instrumental] sur une ligne à part.",
+  "No plan": "Sans plan",
+  "Longest song in tokens": "Durée maximale en jetons",
+  "25 tokens are one second of music.": "25 jetons font une seconde de musique."
 }

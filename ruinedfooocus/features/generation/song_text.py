@@ -95,8 +95,8 @@ MELODY_PLANS = {"full": "Melody and chords", "melody": "Melody only"}
 _STATED = "Auto: from your description, or the model chooses."
 FACTS = {
     "bpm": ("Tempo (BPM)", _STATED),
-    "keyscale": ("Key", _STATED),
-    "timesignature": ("Time signature", _STATED),
+    "keyscale": ("Key", ""),
+    "timesignature": ("Time signature", ""),
     "language": ("Language", "Auto: found from the lyrics."),
 }
 LYRICS_HINT = (

@@ -581,7 +581,8 @@ already installed. In Offline mode, install those files before running the job.
   installed): speaks the text 2, 3 or 5 times and keeps the recording that sounds most
   like the voice. The result says how similar it is.
 - **Songs** (**Music & sound**, with a model that sings): describe the sound in the prompt
-  and put the words into **Lyrics**. Without lyrics you get an instrumental.
+  and put the words into **Lyrics**. Without lyrics you get an instrumental; YuE2 3B may
+  still hum in it, the other models do not.
   - **Lyrics** are sung as you write them, with numbered sections, repetitions and
     (backing vocals). Put `[Verse]`, `[Chorus]` or `[Bridge]` on a line of its own.
     ACE Music and ACE-Step also read short notes in a tag, such as
