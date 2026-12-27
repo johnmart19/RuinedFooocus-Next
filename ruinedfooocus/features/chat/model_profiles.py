@@ -604,8 +604,8 @@ def initialized_image_tools(
 
     runtime = initialized_runtime or configured_runtime()
     # Only a build known not to run this model blocks its tools: an unaudited (newer)
-    # llama.cpp build still applies the model's template, which decides below. An
-    # exact audited build used to be required, so every update took tools away.
+    # llama.cpp build still applies the model's template, which decides below.
+    # Requiring an audited build would take the tools away with every update.
     if task_eligibility(artifact, runtime).status == "unsupported":
         return {
             **result,

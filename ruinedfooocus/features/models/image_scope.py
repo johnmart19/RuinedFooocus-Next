@@ -161,7 +161,7 @@ def runs_media(family):
     now = time.monotonic()
     if now - _RUNS_MEDIA["at"] >= 60:
         _RUNS_MEDIA.update(at=now, value={})
-    # A cold start used to convert every workflow, even for uninstalled classes.
+    # Per family: converting every workflow would slow a cold start for uninstalled classes.
     answers = _RUNS_MEDIA["value"]
     if family not in answers:
         try:

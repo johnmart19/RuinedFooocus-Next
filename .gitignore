@@ -35,6 +35,9 @@ notification.mp3
 !/wildcards/colors.txt
 models/vae/config.json
 settings.json
+!/.claude/settings.json
+/.claude/settings.local.json
+/.claude/worktrees/
 styles.csv
 !/random_prompt/csvfiles/templates/styles.csv
 !/ruinedfooocus/features/prompting/one_button/csvfiles/templates/styles.csv

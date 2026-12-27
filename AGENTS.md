@@ -1,91 +1,61 @@
-# RuinedFooocus development
+# RuinedFooocus
 
-## Start with current evidence
+Desktop app for local pictures, video, music, 3D and chat. Work happens on `tauri`; `main` is
+the older Gradio app and is not developed. [Architecture](docs/architecture.md) says which
+folder owns a feature, [development](docs/development.md) how to build, test and release,
+[integrations](docs/integrations/README.md) how the native runtimes behave. Open them when a
+task needs them.
 
-Confirm physical cwd, Git root/common directory, branch, HEAD and existing edits.
-Other chats may share this checkout. Follow the current request; an old plan or
-checkpoint grants no new authorization. Preserve unrelated edits, profiles,
-outputs and inputs. Model replacements, GPU use, installs and restarts require
-scope from the current conversation; do not infer it from this file.
+## Checks
 
-After resume, read global `CONTINUITY.md`, this file and the **current section of
-this chat's exact record** in `.codex/tasks/`. Read `.agents/continuity.md` if it
-exists. Revalidate the recorded revision and next action.
-Then read `docs/tauri-migration.md` (what the app is, what is verified, open work,
-working rules) and `docs/comfyui-native-design.md` (how models run on ComfyUI).
-Keep old evidence by reference instead of repeatedly loading checkpoint history.
-For a handoff, use a separate checkpoint for the receiving chat and cite the
-originating record. Verify tools, permissions and GPU scope in the current
-client and conversation.
+Use the checkout's interpreter, `venv/Scripts/python.exe` (Linux: `venv/bin/python`); a global
+Python lacks the pinned packages.
 
-## Source owners
+- `python tools/check_cpu.py test_<feature>.py`: the tests for what you changed, once.
+- `python tools/check_cpu.py`: all of them, once before pushing.
+- `python tools/check_types.py`: after backend changes. Read a finding before accepting it with
+  `--update`; a real crash once hid in the accepted list.
+- In `frontend/`: `npm run lint`, `npm test`, `npx tsc --noEmit -p .`.
 
-| Need                                          | Start here                                                                                                                                      |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Installation, device/Python/wheel eligibility | `ruinedfooocus/packaging/`, `app/bootstrap.py`                                                                                                  |
-| Native runtimes and ComfyUI adaptation        | `ruinedfooocus/backends/{comfy,llama,audiocpp}/`                                                                                                |
-| Worker, APIs, runtime state                   | `ruinedfooocus/app/{async_worker,api_runtime,state}.py`                                                                                         |
-| Models, registry, components, resource cards  | `ruinedfooocus/features/models/`                                                                                                                |
-| Chat, tools, vision, prompt enhancement       | `features/chat/`, `features/prompting/` under `ruinedfooocus/`                                                                                  |
-| Generation, editing, utilities, Library       | `features/{generation,image_editing,image_processing,gallery}/` under `ruinedfooocus/`                                                          |
-| ComfyUI templates (Create and Editor runs)    | `features/generation/comfy_templates.py`, `backends/comfy/template_classes.py`                                                                  |
-| Shared UI, Hardware/Settings, assets          | `ruinedfooocus/server/`, `frontend/src/`, `frontend/src-tauri/`, `ruinedfooocus/resources/assets/`; current status in `docs/tauri-migration.md` |
-| Paths, downloads, settings/profiles           | `ruinedfooocus/core/`; ownership detail in `docs/architecture.md`                                                                               |
+Don't benchmark or repeat passing checks unless asked. For a bug that is hard to reproduce or a
+risky change, check as much as it takes. Mocked tests say nothing about picture, sound or GPU
+results: say which of those you really ran.
 
-Read `docs/development.md` or a specific workflow/runtime guide on demand. Use
-scoped `rg` searches. Do not recursively read weights, caches, outputs, venvs,
-vendor repositories or prompt datasets to learn the app layout.
+## This computer is in use
 
-## Runtime and validation contracts
+- Other sessions and agents share this checkout and `tmp/`. Leave edits, files and processes you
+  did not make alone, and stage only your own files.
+- Run one heavy job at a time (generation, full tests, a build): together they make the PC
+  unusable for its owner. Beside a game, slow GPU work down instead of stopping it.
+- `models/`, `outputs/` and `settings/` belong to the user. Start test servers with their own
+  `RF_DATA_DIR`, as the `verify` skill does, and never use the user's browser session.
+- Downloads and installs that a task needs are fine from official sources, after checking free
+  space and the checksum. Accepting a licence is up to the user.
 
-- Use the verified project interpreter (`venv/Scripts/python.exe` on this Windows
-  checkout), not global Python. WSL uses its own explicit checkout and venv.
-  Package presence/version does not prove Python ABI or device compatibility.
-- Use the pinned `repositories/ComfyUI` revision recorded by bootstrap. Reuse
-  native functionality; do not duplicate samplers/device management speculatively.
-- Run focused checks with `python tools/check_cpu.py test_<feature>.py` using
-  that interpreter. It supplies isolated data and GPU guards. Add caller tests
-  for actual dependencies; broaden only for cross-cutting changes or failures.
-- UI checks use the built-in browser and a private profile. CPU launches use
-  `--cpu --offline --skip-dependency-install --settings <owned-profile>`.
-  Preserve unrelated servers. Actual browser zoom is not viewport resizing.
-- Keep source/CPU, UI, actual generation, visual quality, performance and GPU
-  stability evidence separate. Record exact source/dependency/artifact identities.
-  A provider list or installation canary does not certify real-model execution.
-- Shared compute state/cleanup is not thread-safe merely because an event has
-  a separate HTTP request or WebSocket handler. Review resource ownership before
-  adding concurrency.
+## What the code does not tell you
 
-## Agent context and completion
+- Importing RF modules parses `sys.argv`, and importing `ruinedfooocus.app.bootstrap` starts the app.
+- Some modules and callbacks are found by names built at runtime (`depth_utilities._module`,
+  ComfyUI's calls on the server stand-in). Search for those before deleting code as unused.
+- ComfyUI, llama.cpp and audio.cpp are pinned. Check an API against the pinned version, and use
+  what they offer before writing a sampler or memory manager of our own.
+- Cards with 3 GB count as much as those with 24 GB, so no feature may depend on one large model:
+  suggest what fits, and let the user choose another.
+- Every visible text exists in 16 languages ([localization](docs/localization.md)).
+- The repository is public. Keep out private prompts, tokens, full URLs with their query, and the
+  names of specific LoRAs or characters, also in tests and comments.
+- Guides and comments describe the present state and the reason for it, not how it used to be.
+  Update the guide a change makes wrong.
 
-Delegate only when requested or instructed, with the user's current model choice.
-Send a bounded task, revision, relevant paths, permissions and expected evidence;
-do not copy the full chat or ask every agent to rerun the same tests. Assign
-non-overlapping edit ownership. Require concise findings with source references.
-Each worker updates the guide for its change. Follow `docs/development.md`
-and use `docs/integrations/` for native API and platform contracts.
+## Commits and releases
 
-Use Context7 only for a specific API/version gap; reuse its resolved library ID.
-TokenEconomizer may provide useful facts, but check its actual status and verify
-facts against this checkout. Do not claim savings from enabled settings alone.
-Keep navigation here and task state and evidence in the exact checkpoint.
+- One finished change per commit, pushed to `tauri`, ending with exactly one trailer:
+  `Assisted-by: LLM (Coding - <model name>)`.
+- Let the GitHub checks finish before pushing again: a newer push cancels them.
+- Releases, tags and force-pushes only when the user asks for that one in the conversation.
 
-## Tooling reliability
+## Working with others
 
-Use a small `apply_patch` Update File for ordinary edits; do not delete and add
-the same path in one patch. For large generated evidence, use a short project-
-Python or normal Node script to write atomically; return only its path, size,
-hash and summary. Do not embed entire upstream responses in tool arguments.
-Keep calls bounded and report substantive progress at least every 60 seconds.
-
-Browser/Node REPL is not required for file editing. Diagnose an observed error
-before changing dependencies. If a task actually needs bundled document packages,
-discover their current paths with `load_workspace_dependencies`; REPL module
-configuration is per chat. Use normal Node for packages incompatible with that
-REPL. Do not install duplicates or alter security settings to repair a guessed
-problem. Formatting uses the repository's existing `tools/format` dependencies.
-
-Before publication: inspect scoped diff, run formatting and the smoke tests
-(`python tools/check_cpu.py`). Keep commits cohesive; keep installers separate. End every commit message with the single trailer
-`Assisted-by: LLM (Coding - <model name>)` and verify remote publication. Do not force-push without current authority.
-Remove only owned disposable fixtures/processes and retain useful evidence.
+Do what was asked; list other work worth doing at the end. Judge what another agent reports or
+objects to by the code, not by its confidence. Tell the user results in everyday words, with
+what was not checked.

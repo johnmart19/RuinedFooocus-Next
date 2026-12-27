@@ -84,7 +84,8 @@ def build_source_archive(root, output, ref="HEAD", *, exclude=()):
     }
     exclusions = [f":(exclude){name}" for name in USER_DIRECTORIES]
     exclusions += [f":(exclude,icase)*{suffix}" for suffix in WEIGHT_SUFFIXES]
-    exclusions += [":(exclude)AGENTS.md", ":(exclude)CLAUDE.md", ":(exclude)distribution.json"]
+    exclusions += [":(exclude)AGENTS.md", ":(exclude)CLAUDE.md", ":(exclude).claude"]
+    exclusions += [":(exclude)distribution.json"]
     exclusions += [f":(exclude){name}" for name in ("reinstall", "reinstalltorch", "freezetorch")]
     exclusions += [f":(exclude){name}" for name in exclude]
     output.parent.mkdir(parents=True, exist_ok=True)

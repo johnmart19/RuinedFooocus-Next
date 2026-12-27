@@ -1,8 +1,6 @@
 # Development and validation
 
-Start from the actual checkout, branch and existing edits. Preserve other work,
-original models, outputs and user data. Use the checkout's virtual environment
-and the backend pins in `ruinedfooocus/app/bootstrap.py`.
+Use the checkout's virtual environment and the backend pins in `ruinedfooocus/app/bootstrap.py`.
 
 The [architecture map](architecture.md) locates each feature's UI, service and
 native integration. Keep feature code beside its UI and data contracts. Shared
@@ -38,13 +36,8 @@ arguments) and gives each invocation private writable data (`RF_DATA_DIR`), Hugg
 Face offline mode and RF's own `--offline` flag, so background refreshes stay off
 the network; a test that needs online behaviour patches `state.models.offline` and
 mocks the external call. It does not install dependencies, start the app or run
-image generation. A test can still have its own side effects: inspect newly
-selected suites and mock external work.
-
-Use changed-feature tests plus direct callers. Record source revision or changed
-file hashes, dependency versions, command, test count and failures. Reuse earlier
-proof only when its relevant sources and dependencies still match. CPU mocks do
-not certify model semantics, GPU stability, or rendered browser behavior.
+image generation, so passing tests say nothing about model results, GPU stability or
+how a page looks.
 
 Many fixtures restore `sys.modules` with `patch.dict`, which also removes any
 module first imported while the patch was active. Import a module a test patches
@@ -70,38 +63,24 @@ run to attribute import cost.
 
 ## Documentation is part of a feature
 
-Each worker updates the guide owned by its feature, or records why the existing
-guide remains accurate. Do this alongside code and focused checks, not as an
-unowned final cleanup. Link technical backend contracts from
-[integrations](integrations/README.md); user actions belong in the user/settings
-guides and source ownership in architecture. Avoid duplicating the same status
-in a guide, plan, agent instructions and checkpoint.
+Update the guide a change makes wrong, in the same commit. Backend contracts go to
+[integrations](integrations/README.md), user actions to the user and settings guides, source
+ownership to architecture; a fact stands in one of them, the others link to it. Describe the
+present state, mark what is only planned as planned, and name the upstream version an
+integration was checked against. Keep developer details out of the help inside the app.
 
-A useful feature handoff documents:
-
-- UI entry point, source owner, request/data flow and exact native API used.
-- Persisted versus requested versus initialized state, apply/restart timing,
-  cancellation, concurrency ownership, recovery and compatibility migration.
-- Supported OS/device/Python/package closure, optional acquisition, offline and
-  explicit CPU behavior. Separate source support from hardware qualification.
-- Primary upstream source/release or API version, access date, relevant
-  Context7 library ID when used, and the decision to reuse, adapt or defer it.
-- Reproducible focused commands and evidence locations, including source/model/
-  artifact identities and what is still unverified. No secrets or huge logs.
-
-Summarize the APIs used rather than copying upstream documentation. Validate
-Context7 examples against the installed/pinned version. A missing library topic
-justifies a narrow lookup; it does not require each worker to repeat the whole
-research pass. Keep developer implementation details out of ordinary UI help.
-If behavior is only planned, label it as planned. Do not document it as shipped.
+When pages, supported models or runtimes change, edit the content in
+`tools/generate_readme_art.py`, run it and check that the SVGs in `.github/assets` show no
+overlapping text. After a change to the Images page add `--app http://127.0.0.1:<port>`: it
+redraws `workspace.svg` from that running RF.
 
 ## Commits
 
 Keep each commit to one feature and end it with the single trailer
 `Assisted-by: LLM (Coding - <model name>)`. Before pushing run
-`venv\Scripts\python.exe tools\check_cpu.py`, `tools\check_translations.py`,
-`tools\format_code.py --check`, and in `frontend\` `npm.cmd run lint` and
-`npm.cmd run build`. Push to the `tauri` branch; never force-push.
+`venv\Scripts\python.exe tools\check_cpu.py`, and in `frontend\` `npm.cmd run lint` and
+`npm.cmd run build`; `cargo check` in `frontend\src-tauri` when the shell changes. Push to the
+`tauri` branch; never force-push.
 
 Turn on the pre-commit hook once per checkout:
 `venv\Scripts\python.exe tools\format_code.py --install-hook`. Before each commit it
@@ -119,7 +98,7 @@ automated or embedded browser, never the user's own browser session:
 venv\Scripts\python.exe launch.py --backend-only --nobrowser --skip-dependency-install --settings <your-profile> --port 7884
 ```
 
-Ask before downloads over a few GB and long GPU runs. A run should not spill VRAM
+A run should not spill VRAM
 into system RAM: when a step is slow, check `\GPU Adapter Memory(*)\Shared Usage`
 (note that on Windows WDDM this counter also includes pinned host RAM `HostBuffer`
 allocations for intentionally offloaded weights, so compare against pinned memory or

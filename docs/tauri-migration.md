@@ -2,7 +2,7 @@
 
 This is the engineering handoff for the **`tauri` branch** of
 `https://github.com/johnmart19/RuinedFooocus-Next`: what the app is, what has been
-verified, what is still open, and the rules for working on it. `main` is the older
+verified and what is still open. The rules for working on it are in `AGENTS.md`. `main` is the older
 Gradio-based app and is not developed here.
 
 ### Download and local access behavior
@@ -602,35 +602,3 @@ Ordered by value. Each item names where to start.
     on a separate checklist.
 12. **Branches decided by non-literal logic** (a math expression or text match picks
     the branch) cannot be gated from the graph, so their settings always show.
-
-## Rules for working here
-
-- **Isolated testing.** Never open the app in the user's own browser. Start a private
-  backend and use an automated/embedded browser:
-  ```powershell
-  venv\Scripts\python.exe launch.py --backend-only --nobrowser --skip-dependency-install --settings <your-profile> --port 7884
-  ```
-  Delete your own profile folder afterwards. **Do not delete `settings\audit-claude`**:
-  it holds the user's Civitai API key. Never touch `models\`, `outputs\` or other
-  profiles beyond what a test needs.
-- **GPU etiquette.** Ask before downloads over a few GB and before long GPU runs. No VRAM
-  spill into system RAM; check `\GPU Adapter Memory(*)\Shared Usage` when a run is slow.
-- **Checks before each commit:** `venv\Scripts\python.exe tools\check_cpu.py` (smoke
-  tests, about 30 s), `tools\check_translations.py`, Ruff via `tools\format_code.py
---check`, and in `frontend\`: `npm.cmd run lint`, `npm.cmd run build`, plus
-  `cargo check` in `frontend\src-tauri` when the shell changes.
-- **Translations:** every new UI string goes into `en.json`, `legacy-keys.json` and all
-  15 other locales; keep each `t("…")` on one line so extraction finds it.
-- **Commits:** one per feature, pushed to `tauri`, ending with the single trailer
-  `Assisted-by: LLM (Coding - <model name>)`. Never force-push.
-- **Readme illustrations:** when pages, supported models, tasks, runtimes or the
-  architecture change, edit the content in `tools/generate_readme_art.py`, run
-  `venv\Scripts\python.exe tools\generate_readme_art.py` and check the five SVGs in
-  `.github/assets` render without overlapping text. After a change to the Images page add
-  `--app http://127.0.0.1:<port>`: it redraws `workspace.svg` from that running RF.
-- **Dead-code removal:** check for names built at runtime before deleting code that
-  looks unused; `depth_utilities._module` imports `utility_<kind>` by a computed name,
-  and ComfyUI calls `send_sync`, `queue_updated` and `send_progress_text` on RF's server
-  stand-in. Import every module afterwards and run the affected feature.
-- **Docs:** describe the current state only (what it is, how to use, test and update
-  it), never history. Update the doc for every change.
