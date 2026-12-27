@@ -186,6 +186,38 @@ class TurnTests(unittest.TestCase):
         ):
             self.assertEqual(small_model_action(text), action, text)
 
+    def test_a_typed_tool_call_is_asked_for_again(self):
+        from ruinedfooocus.features.chat.chat_tools import written_call
+
+        class Types(Model):
+            def handle_chat_completions(self, body, callback):
+                self.asked.append(body)
+                delta = {"content": '{"action": "dalle.text2im", "action_input": "{}"}'}
+                if body["tool_choice"] == "required":
+                    call = {
+                        "index": 0,
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "generate_image", "arguments": '{"prompt":"a fox"}'},
+                    }
+                    delta = {"tool_calls": [call]}
+                callback({"choices": [{"delta": delta, "finish_reason": "stop"}]})
+
+        model = Types()
+        _, continuation = self.tool_turn(
+            "Draw a fox", small=False, model=model, review_results=False
+        )
+        self.assertEqual([body["tool_choice"] for body in model.asked], ["auto", "required"])
+        self.assertEqual(continuation.request.name, "generate_image")
+        self.assertTrue(written_call('<audio src="https://example.test/a.mp3" /> (Note: ...)'))
+        self.assertFalse(written_call('{"title": "A fox"}'))
+        self.assertFalse(written_call("Use <audio src=...> in HTML."))
+        # An answer that only contains JSON, or was asked for as JSON, stays an answer.
+        for small, text in ((False, "Give me an example of an agent call"), (True, "Draw a fox")):
+            model = Types()
+            self.tool_turn(text, small=small, model=model)
+            self.assertEqual(len(model.asked), 1)
+
     def test_a_request_is_understood_in_every_language(self):
         from ruinedfooocus.features.chat.image_tool_requests import (
             asks_about_picture,

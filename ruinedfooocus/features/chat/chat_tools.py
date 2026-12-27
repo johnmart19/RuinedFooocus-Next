@@ -1,5 +1,6 @@
 """Shared image-tool guidance for local chat and API clients."""
 
+import json
 import re
 
 from ruinedfooocus.features.chat.image_tool_requests import (
@@ -34,6 +35,7 @@ __all__ = [
     "public_image_tool_result",
     "small_model_action",
     "validate_image_tool_call",
+    "written_call",
 ]
 
 # Every word here is sent with every turn that offers the tools (cached after the
@@ -111,6 +113,23 @@ _DIRECT = {
         re.I,
     ),
 }
+
+
+def written_call(text):
+    """Whether a whole answer is a tool call typed as text, for a tool that does not exist:
+    Gemma 4 wrote {"action": "dalle.text2im", "action_input": ...} about once in twelve."""
+    body = re.sub(r"^```\w*\s*|\s*```$", "", str(text or "").strip())
+    if re.match(r"<(?:audio|video|img)\b[^>]*\bsrc=|!\[[^\]]*\]\(", body, re.I):
+        return True  # Or the file it says it made.
+    if not body.startswith("{"):
+        return False
+    try:
+        call = json.loads(body)
+    except ValueError:
+        return False
+    return bool({"action", "name", "tool", "function", "tool_name"} & set(call)) and bool(
+        {"action_input", "arguments", "parameters", "input", "args", "tool_input"} & set(call)
+    )
 
 
 def small_model_action(message):

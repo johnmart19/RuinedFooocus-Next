@@ -18,7 +18,11 @@ from ruinedfooocus.app.state import path_manager, settings
 from ruinedfooocus.backends.llama.llama_server import Server as NativeServer
 from ruinedfooocus.core.util import TimeIt
 from ruinedfooocus.features.chat import context_usage, media_tools, memories
-from ruinedfooocus.features.chat.chat_tools import image_tool_guidance, small_model_action
+from ruinedfooocus.features.chat.chat_tools import (
+    image_tool_guidance,
+    small_model_action,
+    written_call,
+)
 from ruinedfooocus.features.chat.image_tool_requests import (
     ImageToolCallBuffer,
     ImageToolContinuation,
@@ -1680,6 +1684,19 @@ class pipeline:
             while not app_looks:
                 try:
                     self.llm.handle_chat_completions(request_body, callback)
+                    if (
+                        not asked_again
+                        and not small
+                        and not tool_calls.seen
+                        and request_body.get("tools")
+                        and asks_for_media(self._user_message(gen_data))
+                        and written_call(result["text"])
+                    ):
+                        print("[Chat] The model typed a tool call as text: asking for a real one.")
+                        asked_again, result["finish_reason"], result["text"] = True, None, ""
+                        thought_before = len(result["reasoning"])
+                        request_body = {**request_body, "tool_choice": "required"}
+                        continue
                     if asked_again or not _only_thought(result, tool_calls):
                         break
                     # gpt-oss thought about a phone's battery up to the limit, without a
