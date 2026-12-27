@@ -1155,7 +1155,7 @@ class AudioCppContractTests(unittest.TestCase):
             audiocpp_pipeline.pipeline().process(data)
             request = run.call_args.args[1]
             self.assertNotIn("text", request)
-            self.assertEqual(request["options"]["style"], data["prompt"])
+            self.assertEqual(request["options"]["style"], f"{data['prompt']}, no vocals")
             self.assertEqual(request["options"]["num_inference_steps"], 12)
         [said] = [args[2] for args, _ in report.call_args_list if args[:2] == ("semantic", "text")]
         name, folder = said.removeprefix("Saved ").split(" in ", 1)

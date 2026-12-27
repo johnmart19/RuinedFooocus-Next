@@ -563,6 +563,15 @@ OPTION_TEXT = {
         info="Score file of the reference singing (JSON)."
     ),
     ("soulx_singer", "target_metadata_file"): dict(info="Score file of the song to sing (JSON)."),
+    ("yue2", "cot"): dict(
+        label="Melody plan",
+        info="",
+        advanced=False,
+        choice_labels={"full": "Melody and chords", "melody": "Melody only", "off": "No plan"},
+    ),
+    ("yue2", "semantic_max_tokens"): dict(
+        label="Longest song in tokens", info="25 tokens are one second of music."
+    ),
     ("mulacover", "tags"): dict(info="Music style, comma-separated."),
     ("sense_asr", "enable_itn"): dict(label="Write numbers as digits", info=""),
     ("fun_asr_nano", "enable_itn"): dict(label="Write numbers as digits", info=""),
@@ -1052,6 +1061,22 @@ REQUEST_DEFAULTS = {
     # the FSQ tokenizer it kept both.
     ("ace_step", "edit"): {"route": "cover-nofsq"},
     ("stable_audio", "edit"): {"init_noise_level": 0.45},
+}
+# RS-FTW ships the settings file of YuE2 3B, but its makers give it values of its own
+# (INFERENCE.md, "Our preset"); audio.cpp reads the file. Steps are midpoint steps.
+YUE2_STEPS = 32
+FTW_DEFAULTS = {
+    "num_inference_steps": 48,
+    "guidance_scale": 1.6,
+    "abc_temperature": 0.98,
+    "abc_top_p": 0.95,
+    "abc_top_k": 50,
+    "abc_max_tokens": 6144,
+    "semantic_temperature": 0.92,
+    "semantic_repetition_penalty": 1.3,
+    "semantic_penalty_window": 100,
+    "semantic_min_tokens": 750,
+    "semantic_max_tokens": 12000,
 }
 # A length that follows the source recording when none is given (Stable Audio: 120 s
 # whatever the clip's length).
@@ -1997,10 +2022,10 @@ def model_settings(package_id: str) -> dict | None:
                     info="Leave blank to use the prompt as style. With an override, the prompt supplies any missing lyrics.",
                 )
             if option["name"] == "num_inference_steps":
-                # v0.9.9 falls back to 8 midpoint steps even on the larger RS models.
-                steps = 48 if clean_id.startswith("yue2_rs_ftw_") else 32
-                if (option["min"] or 1) <= steps <= (option["max"] or steps):
-                    option.update(default=steps, send_default=True, label="Audio rendering steps")
+                # audio.cpp itself takes 8, for a quick draft.
+                option.update(default=YUE2_STEPS, send_default=True, label="Audio rendering steps")
+            if clean_id.startswith("yue2_rs_ftw_") and option["name"] in FTW_DEFAULTS:
+                option.update(default=FTW_DEFAULTS[option["name"]], send_default=True)
         unusable = HIDDEN_CHOICES.get((spec["family"], task, option["name"]))
         if unusable:
             option["choices"] = [item for item in option["choices"] if item not in unusable]

@@ -84,6 +84,11 @@ def request_options(gen_data, settings) -> dict:
     for option in settings["options"]:
         if option.get("send_default") and options.get(option["name"]) in (None, ""):
             options[option["name"]] = option["default"]
+    # A longest length the user set below RF's own shortest one.
+    for name, longest in options.items():
+        least = name.replace("_max_", "_min_")
+        if least != name and isinstance(longest, int) and options.get(least, 0) > longest:
+            options[least] = longest
     # An export switch becomes the path the model writes to (outputs/<date>/...).
     for name, value in list(options.items()):
         option = known[name]
@@ -633,7 +638,10 @@ class pipeline:
                 if not str(options.get("style") or "").strip():
                     if not prompt_text:
                         raise ValueError("Describe the music in the prompt or supply a YuE2 style.")
-                    options["style"] = prompt_text
+                    from ruinedfooocus.backends.comfy.song_plan import has_words, instrumental
+
+                    sings = has_words(options.get("lyrics"))
+                    options["style"] = prompt_text if sings else instrumental(prompt_text)
                 elif prompt_text and "lyrics" not in options:
                     request["text"] = prompt_text
             elif prompt_text and settings.get("prompt_option"):
