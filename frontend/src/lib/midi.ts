@@ -127,10 +127,11 @@ export function scheduleSong(
   ctx: BaseAudioContext,
   song: MidiSong,
   { start = ctx.currentTime, offset = 0, volume = 0.25 } = {},
+  destination: AudioNode = ctx.destination,
 ): () => void {
   const master = ctx.createGain();
   master.gain.value = volume;
-  master.connect(ctx.destination);
+  master.connect(destination);
   const sources: AudioScheduledSourceNode[] = [];
   let noise: AudioBuffer | null = null;
   for (const note of song.notes) {

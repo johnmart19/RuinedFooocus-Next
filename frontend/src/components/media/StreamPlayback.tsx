@@ -1,4 +1,5 @@
 import { Radio, Square } from "lucide-react";
+import { PlaybackVolume } from "./PlaybackVolume";
 import { useI18n } from "@/i18n/useI18n";
 import { streamPlayer, useStreamState } from "@/lib/streamPlayer";
 
@@ -37,12 +38,13 @@ export function StreamingStatus({ jobId }: { jobId: number | null | undefined })
   return (
     <div
       role="status"
-      className="flex items-center justify-between gap-2 text-xs text-[var(--rf-text-muted)]"
+      className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--rf-text-muted)]"
     >
       <span className="flex items-center gap-1.5">
         <Radio className="w-3.5 h-3.5 text-[var(--rf-accent-text)] animate-pulse" />
         {t("Playing as it generates")}
       </span>
+      <PlaybackVolume />
       <button
         type="button"
         onClick={() => streamPlayer.stop(jobId)}

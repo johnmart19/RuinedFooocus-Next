@@ -3656,5 +3656,10 @@
   "The first time, this downloads a model.": "Första gången laddas en modell ned.",
   "A smaller version suits your graphics card better.": "En mindre version passar ditt grafikkort bättre.",
   "Use the smaller version": "Använd den mindre versionen",
-  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Det finns redan en annan fil med det här namnet, eller så är den skadad. Flytta eller ta bort den och ladda sedan ned igen."
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Det finns redan en annan fil med det här namnet, eller så är den skadad. Flytta eller ta bort den och ladda sedan ned igen.",
+  "Volume": "Volym",
+  "Mute": "Stäng av ljud",
+  "Unmute": "Slå på ljud",
+  "Repeat": "Upprepa",
+  "Seek": "Uppspelningsposition"
 }

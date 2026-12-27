@@ -3656,5 +3656,10 @@
   "The first time, this downloads a model.": "初回はモデルをダウンロードします。",
   "A smaller version suits your graphics card better.": "お使いのグラフィックカードには小さいバージョンのほうが合っています。",
   "Use the smaller version": "小さいバージョンを使う",
-  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "同じ名前の別のファイルがすでにあるか、ファイルが壊れています。移動または削除してから、もう一度ダウンロードしてください。"
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "同じ名前の別のファイルがすでにあるか、ファイルが壊れています。移動または削除してから、もう一度ダウンロードしてください。",
+  "Volume": "音量",
+  "Mute": "ミュート",
+  "Unmute": "ミュート解除",
+  "Repeat": "リピート",
+  "Seek": "再生位置"
 }

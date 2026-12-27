@@ -3644,5 +3644,10 @@
   "The first time, this downloads a model.": "The first time, this downloads a model.",
   "A smaller version suits your graphics card better.": "A smaller version suits your graphics card better.",
   "Use the smaller version": "Use the smaller version",
-  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Another file with this name is already there, or it is damaged. Move or delete it, then download again."
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Another file with this name is already there, or it is damaged. Move or delete it, then download again.",
+  "Volume": "Volume",
+  "Mute": "Mute",
+  "Unmute": "Unmute",
+  "Repeat": "Repeat",
+  "Seek": "Seek"
 }

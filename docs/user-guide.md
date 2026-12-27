@@ -659,8 +659,11 @@ video models take a prompt, size, length, frame rate and an optional start image
 models that can also end on a given picture show an optional **End image** beside it
 once there is a start image;
 audio models a description, duration, lyrics (ACE Step) and an optional input clip;
-3D models an input image and no prompt. Audio plays in a waveform player with seek
-and zoom; 3D models (glTF, OBJ, STL, PLY, 3MF and Gaussian splats) open in a viewer you
+3D models an input image and no prompt. In the waveform player you can drag to seek,
+jump ten seconds in either direction, restart, repeat, change speed and zoom.
+Volume and mute also apply to streamed previews and MIDI playback. RF remembers
+them on this device. Downloaded audio and WAV exports keep their original levels.
+3D models (glTF, OBJ, STL, PLY, 3MF and Gaussian splats) open in a viewer you
 can orbit and zoom.
 
 While a video generates, the stage shows the first frame as it forms, with the step,

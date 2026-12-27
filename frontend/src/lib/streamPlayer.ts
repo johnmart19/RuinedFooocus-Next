@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { playbackGain, subscribeVolume } from "./playbackVolume.ts";
 
 /** What the page shows about speech playing while it generates. */
 interface StreamState {
@@ -16,7 +17,8 @@ const IDLE: StreamState = { jobId: null, chunks: 0, playing: false };
 export type AudioContextLike = Pick<
   AudioContext,
   "state" | "currentTime" | "destination" | "resume" | "decodeAudioData" | "createBufferSource"
->;
+> &
+  Partial<Pick<AudioContext, "createGain">>;
 
 /**
  * Plays audio.cpp's streamed speech: each chunk is a small WAV, decoded and
@@ -34,6 +36,11 @@ export class StreamPlayer {
   }
 
   private ctx: AudioContextLike | null = null;
+  private gain: GainNode | null = null;
+  setVolume = () => {
+    if (this.gain && this.ctx)
+      this.gain.gain.setTargetAtTime(playbackGain(), this.ctx.currentTime, 0.01);
+  };
   private silenced = new Set<number>();
   private played = new Set<number>();
   private next = 0;
@@ -86,7 +93,12 @@ export class StreamPlayer {
       if (this.state.jobId !== jobId) return;
       const source = ctx.createBufferSource();
       source.buffer = buffer;
-      source.connect(ctx.destination);
+      if (!this.gain && ctx.createGain) {
+        this.gain = ctx.createGain();
+        this.gain.gain.value = playbackGain();
+        this.gain.connect(ctx.destination);
+      }
+      source.connect(this.gain ?? ctx.destination);
       const start = Math.max(ctx.currentTime + 0.05, this.next);
       source.start(start);
       this.next = start + buffer.duration;
@@ -127,6 +139,7 @@ export class StreamPlayer {
 }
 
 export const streamPlayer = new StreamPlayer();
+subscribeVolume(streamPlayer.setVolume);
 
 export function useStreamState(): StreamState {
   return useSyncExternalStore(streamPlayer.subscribe, streamPlayer.snapshot, streamPlayer.snapshot);

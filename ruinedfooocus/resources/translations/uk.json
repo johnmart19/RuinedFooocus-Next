@@ -3656,5 +3656,10 @@
   "The first time, this downloads a model.": "Під час першого використання завантажується модель.",
   "A smaller version suits your graphics card better.": "Вашій відеокарті краще підійде менша версія.",
   "Use the smaller version": "Використати меншу версію",
-  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Інший файл із такою назвою вже є, або він пошкоджений. Перемістіть чи видаліть його, а потім завантажте знову."
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Інший файл із такою назвою вже є, або він пошкоджений. Перемістіть чи видаліть його, а потім завантажте знову.",
+  "Volume": "Гучність",
+  "Mute": "Вимкнути звук",
+  "Unmute": "Увімкнути звук",
+  "Repeat": "Повтор",
+  "Seek": "Позиція відтворення"
 }

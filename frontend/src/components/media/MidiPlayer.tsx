@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FileMusic, Play, Square, Download } from "lucide-react";
 import { mediaUrl } from "@/api/client";
+import { PlaybackVolume } from "./PlaybackVolume";
+import { playbackGain, subscribeVolume } from "@/lib/playbackVolume";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import { parseMidi, renderWav, scheduleSong, type MidiSong } from "@/lib/midi";
@@ -59,7 +61,22 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
     stop();
     const ctx = new AudioContext();
     const startedAt = ctx.currentTime + 0.05;
-    audio.current = { ctx, stop: scheduleSong(ctx, current, { start: startedAt }), startedAt };
+    const gain = ctx.createGain();
+    gain.gain.value = playbackGain();
+    gain.connect(ctx.destination);
+    const cancel = scheduleSong(ctx, current, { start: startedAt }, gain);
+    const unsubscribe = subscribeVolume(() =>
+      gain.gain.setTargetAtTime(playbackGain(), ctx.currentTime, 0.01),
+    );
+    audio.current = {
+      ctx,
+      stop: () => {
+        unsubscribe();
+        cancel();
+        gain.disconnect();
+      },
+      startedAt,
+    };
     setPosition(0);
     setPlaying(true);
   };
@@ -115,7 +132,7 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
               style={{ width: `${current.duration ? (position / current.duration) * 100 : 0}%` }}
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={playing ? stop : play}
@@ -127,6 +144,7 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
             <span className="font-mono text-[var(--rf-text-muted)]">
               {clock(position)} / {clock(current.duration)}
             </span>
+            <PlaybackVolume />
             <button
               type="button"
               onClick={() => void saveWav()}

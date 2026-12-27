@@ -3656,5 +3656,10 @@
   "The first time, this downloads a model.": "При первом использовании загружается модель.",
   "A smaller version suits your graphics card better.": "Вашей видеокарте лучше подойдёт уменьшенная версия.",
   "Use the smaller version": "Использовать уменьшенную версию",
-  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Другой файл с таким именем уже есть, или он повреждён. Переместите или удалите его, затем загрузите снова."
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Другой файл с таким именем уже есть, или он повреждён. Переместите или удалите его, затем загрузите снова.",
+  "Volume": "Громкость",
+  "Mute": "Выключить звук",
+  "Unmute": "Включить звук",
+  "Repeat": "Повтор",
+  "Seek": "Позиция воспроизведения"
 }

@@ -3656,5 +3656,10 @@
   "The first time, this downloads a model.": "首次使用時會下載一個模型。",
   "A smaller version suits your graphics card better.": "較小的版本更適合你的顯示卡。",
   "Use the smaller version": "使用較小的版本",
-  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "已有另一個同名檔案，或該檔案已損毀。請移動或刪除它，然後重新下載。"
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "已有另一個同名檔案，或該檔案已損毀。請移動或刪除它，然後重新下載。",
+  "Volume": "音量",
+  "Mute": "靜音",
+  "Unmute": "取消靜音",
+  "Repeat": "循環播放",
+  "Seek": "播放位置"
 }

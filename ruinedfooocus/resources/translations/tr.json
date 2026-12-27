@@ -3656,5 +3656,10 @@
   "The first time, this downloads a model.": "İlk seferde bir model indirilir.",
   "A smaller version suits your graphics card better.": "Daha küçük bir sürüm ekran kartınıza daha uygun.",
   "Use the smaller version": "Daha küçük sürümü kullan",
-  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Bu adda başka bir dosya zaten var veya dosya bozuk. Dosyayı taşıyın ya da silin, sonra yeniden indirin."
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Bu adda başka bir dosya zaten var veya dosya bozuk. Dosyayı taşıyın ya da silin, sonra yeniden indirin.",
+  "Volume": "Ses seviyesi",
+  "Mute": "Sesi kapat",
+  "Unmute": "Sesi aç",
+  "Repeat": "Tekrarla",
+  "Seek": "Oynatma konumu"
 }

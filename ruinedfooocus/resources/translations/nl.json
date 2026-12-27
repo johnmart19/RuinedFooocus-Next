@@ -3656,5 +3656,10 @@
   "The first time, this downloads a model.": "De eerste keer wordt hiervoor een model gedownload.",
   "A smaller version suits your graphics card better.": "Een kleinere versie past beter bij je grafische kaart.",
   "Use the smaller version": "De kleinere versie gebruiken",
-  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Er staat al een ander bestand met deze naam, of het is beschadigd. Verplaats of verwijder het en download daarna opnieuw."
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Er staat al een ander bestand met deze naam, of het is beschadigd. Verplaats of verwijder het en download daarna opnieuw.",
+  "Volume": "Volume",
+  "Mute": "Dempen",
+  "Unmute": "Geluid aan",
+  "Repeat": "Herhalen",
+  "Seek": "Afspeelpositie"
 }
