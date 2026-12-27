@@ -647,6 +647,12 @@ already installed. In Offline mode, install those files before running the job.
 - **Timed results:** transcripts, aligned words, speaker turns and voice activity
   are listed as rows with their time range and, for speakers, a speaker label.
 
+For **YuE2 in audio.cpp**, describe the language, genre, instruments and mood
+in the prompt. Leave Lyrics blank for instrumental music. Older jobs with a
+**Style override** use the prompt as lyrics if no lyrics were supplied.
+Audio rendering starts at 32 steps for 3B or 48 for RS-FTW. Lower this for
+a faster preview. The second stage of ACE Music with YuE2 uses the same defaults.
+
 Results play in the waveform player and keep their settings for Reuse. MIDI
 results are in the Gallery under **Music & audio**. They play in the window with a simple
 built-in synth, and **Save as WAV** renders them to audio; the MIDI file keeps every

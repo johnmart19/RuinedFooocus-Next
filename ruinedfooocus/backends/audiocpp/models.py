@@ -213,6 +213,12 @@ EXTRA_TASKS = {
     # FireRedAudio's edits read the instruction from "instruct" ("edit requires
     # instruction"); the prompt box gives it.
     "firered_audio": {"edit": dict(route="gen", prompt_option="instruct")},
+    "yue2": {
+        "music": dict(
+            route="gen",
+            prompt_hint="Describe the music: language or Instrumental, genre, instruments, voice and mood. Put the words to sing in Lyrics.",
+        )
+    },
     # HeartMuLa "requires non-empty tags": the prompt box gives them (lyrics stay an
     # option).
     "heartmula": {
@@ -1981,6 +1987,20 @@ def model_settings(package_id: str) -> dict | None:
     ]
     for option in options:
         option.update(OPTION_TEXT.get((spec["family"], option["name"]), {}))
+        if spec["family"] == "yue2" and task == "music":
+            if option["name"] == "style":
+                # Legacy jobs supplied style here and used the main text as lyrics.
+                option.update(
+                    required=False,
+                    advanced=True,
+                    label="Style override",
+                    info="Leave blank to use the prompt as style. With an override, the prompt supplies any missing lyrics.",
+                )
+            if option["name"] == "num_inference_steps":
+                # v0.9.9 falls back to 8 midpoint steps even on the larger RS models.
+                steps = 48 if clean_id.startswith("yue2_rs_ftw_") else 32
+                if (option["min"] or 1) <= steps <= (option["max"] or steps):
+                    option.update(default=steps, send_default=True, label="Audio rendering steps")
         unusable = HIDDEN_CHOICES.get((spec["family"], task, option["name"]))
         if unusable:
             option["choices"] = [item for item in option["choices"] if item not in unusable]

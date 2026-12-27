@@ -69,6 +69,8 @@ YUE2 = {
     "options": {
         "request": [
             {"name": "style", "type": "string", "required": True},
+            {"name": "lyrics", "type": "string"},
+            {"name": "num_inference_steps", "type": "int", "min": 1, "default": 8},
             {"name": "stop_after", "type": "enum", "values": ["abc", "semantic", "audio"]},
         ],
         "session": [
@@ -485,7 +487,11 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertEqual(groups["lora"], "audiocpp_adapters")
         self.assertEqual(groups["lora_scale"], "audiocpp_adapters")
         yue = models.model_settings("yue2_rs_ftw_4_6b_q8_0@music")
-        self.assertEqual(yue["required"], ["style"])
+        self.assertEqual(yue["required"], [])
+        self.assertTrue(yue["needs_prompt"])
+        self.assertEqual(audiocpp_pipeline.request_options({}, yue)["num_inference_steps"], 48)
+        main = models.model_settings("yue2_main_bf16@music")
+        self.assertEqual(audiocpp_pipeline.request_options({}, main)["num_inference_steps"], 32)
         self.assertEqual([s["part"] for s in yue["adapters"]], ["AR", "NAR"])
         midi = models.model_settings("muscriptor_q8_0@midi")
         words = next(o for o in midi["options"] if o["name"] == "words_file")
@@ -494,7 +500,7 @@ class AudioCppContractTests(unittest.TestCase):
     def test_validation_rejects_missing_required_and_out_of_range(self):
         self.install(f"{YUE2_RS}/yue2-rs-ftw-4.6b-q8_0.gguf", "Qwen3-TTS-Design/design.gguf")
         ref = "yue2_rs_ftw_4_6b_q8_0@music"
-        self.assertEqual(models.validate(ref, {}), ["'style' is required for this model."])
+        self.assertEqual(models.validate(ref, {}), [])
         self.assertEqual(models.validate(ref, {"style": "pop"}), [])
         self.assertEqual(
             models.validate("qwen3_tts_1_7b_voicedesign_q8_0@design", {"temperature": 3}),
@@ -1135,9 +1141,22 @@ class AudioCppContractTests(unittest.TestCase):
                 sys.modules, {"ruinedfooocus.app.async_worker": SimpleNamespace(add_result=report)}
             ),
             patch.object(audiocpp_pipeline, "_unload_comfy"),
-            patch.object(server, "run_task", return_value=result),
+            patch.object(server, "run_task", return_value=result) as run,
         ):
             self.assertEqual(audiocpp_pipeline.pipeline().process(data), [])
+            self.assertEqual(run.call_args.args[1]["text"], "Short verse")
+            self.assertEqual(run.call_args.args[1]["options"]["style"], "folk")
+            data["comfy_template_options"]["audiocpp"] = {
+                "stop_after": "semantic",
+                "num_inference_steps": 12,
+            }
+            data["prompt"] = "Instrumental, ambient, strings"
+            report.reset_mock()
+            audiocpp_pipeline.pipeline().process(data)
+            request = run.call_args.args[1]
+            self.assertNotIn("text", request)
+            self.assertEqual(request["options"]["style"], data["prompt"])
+            self.assertEqual(request["options"]["num_inference_steps"], 12)
         [said] = [args[2] for args, _ in report.call_args_list if args[:2] == ("semantic", "text")]
         name, folder = said.removeprefix("Saved ").split(" in ", 1)
         self.assertEqual((Path(folder) / name).read_text(), "[1,2,3]")

@@ -50,7 +50,16 @@ class SecondModelTests(unittest.TestCase):
             _spec("cloner", "clone", [SEED]),
             _spec("wespeaker", "speaker"),
             _spec("ace_music", "music", [SEED, stop, {"name": "lyrics", "type": "string"}]),
-            _spec("yue2", "music", [SEED, STYLE, {"name": "lyrics", "type": "string"}]),
+            _spec(
+                "yue2",
+                "music",
+                [
+                    SEED,
+                    STYLE,
+                    {"name": "lyrics", "type": "string"},
+                    {"name": "num_inference_steps", "type": "int", "default": 8, "min": 1},
+                ],
+            ),
         ]
         for item in (
             patch("ruinedfooocus.app.state.path_manager", manager, create=True),
@@ -134,6 +143,8 @@ class SecondModelTests(unittest.TestCase):
         self.assertEqual(composed["options"], {"lyrics": "[Verse]\nla", "stop_after": "semantic"})
         self.assertEqual(renderer, "yue2_q8_0@music")
         self.assertEqual(song["codes"], [1, 2, 3])
+        self.assertNotIn("text", song)
+        self.assertEqual(song["options"]["num_inference_steps"], 32)
         self.assertEqual(
             (song["options"]["lyrics"], song["options"]["style"]), ("[Verse]\nla", "hello")
         )

@@ -279,7 +279,7 @@ def _closest_take(server_id, request, first, takes, seed, infer, stopped, cache)
 
 def _render_song(renderer, request, composed, infer, stopped, cache):
     """YuE2's recording of the song ACE Music composed, from its semantic codes."""
-    from ruinedfooocus.backends.audiocpp import server
+    from ruinedfooocus.backends.audiocpp import models, server
 
     paths = server.save_data_artifacts(composed, cache, "song")
     codes = next((path for path in paths if path.suffix == ".json"), None)
@@ -287,9 +287,10 @@ def _render_song(renderer, request, composed, infer, stopped, cache):
         if codes is None:
             raise RuntimeError("ACE Music returned no song for YuE2 to render.")
         style = request.get("text") or ""
+        settings = models.model_settings(renderer)
         song = {
-            "text": style,
             "options": {
+                **(request_options({}, settings) if settings else {}),
                 "style": style,
                 "lyrics": (request.get("options") or {}).get("lyrics") or "",
                 "semantic_codes_file": str(codes.resolve()),
@@ -626,7 +627,16 @@ class pipeline:
                 raise ValueError(f"{settings['task_label']} needs an audio or video source.")
             request: dict = {} if seed is None else {"seed": seed}
             request.update(fields)
-            if prompt_text and settings.get("prompt_option"):
+            if settings["family_id"] == "yue2" and task == "music":
+                # The native server uses request.text as fallback *lyrics*. Keep a
+                # style-only request instrumental, including when singing is optional.
+                if not str(options.get("style") or "").strip():
+                    if not prompt_text:
+                        raise ValueError("Describe the music in the prompt or supply a YuE2 style.")
+                    options["style"] = prompt_text
+                elif prompt_text and "lyrics" not in options:
+                    request["text"] = prompt_text
+            elif prompt_text and settings.get("prompt_option"):
                 # The family reads this task's prompt from a request option
                 # (FireRedTTS3's edit instruction).
                 options[settings["prompt_option"]] = prompt_text
