@@ -5,8 +5,6 @@ repeats a few syllables from start to end. Such a plan is thrown away and writte
 
 import re
 
-# A whole song of 4 to 5 minutes took under 3000; one in a loop goes on to any limit.
-MOST_TOKENS = 5000
 TRIES = 3
 # So many bars, and fewer than this share of them different: a loop as well.
 BARS, DIFFERENT = 64, 0.12
@@ -29,17 +27,17 @@ def broken(plan, tokens, limit):
 
 
 def written(write, seed, limit):
-    """The first whole plan of a few tries. ``write(seed)``: (plan, its tokens). When every
-    try loops, the most varied one."""
-    tries = []
+    """Retry a truncated or repetitive score before starting expensive synthesis."""
     for number in range(TRIES):
         plan, tokens = write((seed + 1009 * number) % 2**64)
         print(f"[Music] Plan: {tokens} tokens, {variety(plan):.0%} different bars", flush=True)
-        if not broken(plan, tokens, limit):
+        if plan.strip() and not broken(plan, tokens, limit):
             return plan
         print(f"[Music] The song's plan ran in a loop: try {number + 1} of {TRIES}", flush=True)
-        tries.append(plan)
-    return max(tries, key=variety)
+    raise ValueError(
+        "YuE2 could not finish a usable score after three attempts. "
+        "Try a different seed, shorter lyrics or a higher ABC token limit."
+    )
 
 
 class RFSongPlan:
@@ -58,7 +56,7 @@ class RFSongPlan:
         return {"required": {**given.get("required", {}), **given.get("optional", {})}}
 
     def plan(self, clip, style, lyrics, seed, mode, max_abc_tokens, penalty_window=100, **values):
-        limit = min(int(max_abc_tokens), MOST_TOKENS)
+        limit = int(max_abc_tokens)
 
         def write(seed):
             tokens = clip.tokenize(

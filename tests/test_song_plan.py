@@ -29,9 +29,20 @@ class SongPlanTests(unittest.TestCase):
         self.assertEqual(song_plan.written(write, 7, 5000), SONG)
         self.assertEqual(len(set(seeds)), 2)
 
-    def test_when_all_loop_the_most_varied_is_used(self):
+    def test_when_all_loop_do_not_render_a_broken_score(self):
         plans = iter([(LOOP, 5000), (SONG, 5000), (LOOP, 5000)])
-        self.assertEqual(song_plan.written(lambda _seed: next(plans), 7, 5000), SONG)
+        with self.assertRaisesRegex(ValueError, "ABC token limit"):
+            song_plan.written(lambda _seed: next(plans), 7, 5000)
+
+    def test_long_score_respects_the_requested_limit(self):
+        from unittest.mock import Mock
+
+        clip = Mock()
+        clip.generate.return_value = [1] * 5100
+        clip.decode.return_value = SONG
+        song_plan.RFSongPlan().plan(clip, "folk", "", 3, "full", 8192)
+        self.assertEqual(clip.generate.call_count, 1)
+        self.assertEqual(clip.generate.call_args.kwargs["max_length"], 8192)
 
     def test_the_workflows_node_is_replaced(self):
         prompt = {"1": {"class_type": "YuE2GenerateABC", "inputs": {"seed": 1}}}
