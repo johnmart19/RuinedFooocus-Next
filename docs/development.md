@@ -27,6 +27,7 @@ To check a change without running the whole suite (about 1,900 tests), select th
 
 ```sh
 python tools/check_cpu.py # all smoke tests
+python tools/check_cpu.py --jobs 2 # all of them in parts, two at a time, at low priority
 python tools/check_cpu.py test_<feature>.py # one file
 ```
 

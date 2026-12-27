@@ -1,12 +1,13 @@
 ---
 name: verify
-description: Check a RuinedFooocus change in the running app, on the processor and with throwaway data. Use before committing a change to the page, the server or the desktop shell, or when asked to try something in the app.
+description: Check a RuinedFooocus change in the running app, on the processor and with throwaway data. Use once for a finished change that the user can see or click, or when asked to try something in the app; not for every commit.
 ---
 
 # Try a change in the running app
 
 Go through the part that changed, once, then try one thing there that should fail (a missing
-model, an empty field, a stopped job). Skip this for changes to guides, tests or tools only.
+model, an empty field, a stopped job). Several commits of one change need
+this once, at the end. Skip it for guides, tests, tools and code whose effect the tests show.
 
 ## Start
 

@@ -6,31 +6,44 @@ folder owns a feature, [development](docs/development.md) how to build, test and
 [integrations](docs/integrations/README.md) how the native runtimes behave. Open them when a
 task needs them.
 
+## How to work
+
+Finish the task, including the faults you find in what you touch, and decide reversible things
+yourself. Ask only when the answer changes what you build, or for something that cannot be undone.
+Larger work that you notice elsewhere goes in the final report.
+
+Report in everyday words what changed for the user and what was not checked. Judge what another
+agent reports or objects to by the code, not by its confidence.
+
 ## Checks
 
-Use the checkout's interpreter, `venv/Scripts/python.exe` (Linux: `venv/bin/python`); a global
-Python lacks the pinned packages.
+Match the check to the change:
 
-- `python tools/check_cpu.py test_<feature>.py`: the tests for what you changed, once.
-- `python tools/check_cpu.py`: all of them, once before pushing.
-- `python tools/check_types.py`: after backend changes. Read a finding before accepting it with
-  `--update`: accepted findings are not reported again, so a real error among them stays hidden.
-- In `frontend/`: `npm run lint`, `npm test`, `npx tsc --noEmit -p .`.
+| Change                         | Check                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| Python                         | `python tools/check_cpu.py test_<feature>.py`, `tools/check_types.py`    |
+| Page                           | in `frontend/`: `npm run lint`, `npm test`, `npx tsc --noEmit -p .`      |
+| Something the user sees        | the `verify` skill, once for the finished change                         |
+| Speed, quality, model prompts  | measure before and after on a real model; tests with stand-ins show none |
+| Before pushing code            | `python tools/check_cpu.py --jobs 2`: all tests, about three minutes     |
+| Guides, comments, instructions | the pre-commit hook is enough                                            |
 
-Don't benchmark or repeat passing checks unless asked. For a bug that is hard to reproduce or a
-risky change, check as much as it takes. Mocked tests say nothing about picture, sound or GPU
-results: say which of those you really ran.
+Use `venv/Scripts/python.exe` (Linux: `venv/bin/python`); a global Python lacks the pinned
+packages. A result stays valid until its code changes, so do not repeat it. Read a type finding
+before accepting it with `--update`: accepted findings are not reported again, so a real error
+among them stays hidden.
 
 ## This computer is in use
 
-- Other sessions and agents share this checkout and `tmp/`. Leave edits, files and processes you
-  did not make alone, and stage only your own files.
-- Run one heavy job at a time (generation, full tests, a build): together they make the PC
-  unusable for its owner. Beside a game, slow GPU work down instead of stopping it.
-- `models/`, `outputs/` and `settings/` belong to the user. Start test servers with their own
-  `RF_DATA_DIR`, as the `verify` skill does, and never use the user's browser session.
-- Downloads and installs that a task needs are fine from official sources, after checking free
-  space and the checksum. Accepting a licence is up to the user.
+- Other sessions share this checkout and `tmp/`: stage only your own files, and leave edits, files
+  and processes of others alone.
+- One heavy job at a time (generation, all tests, a build), since together they make the PC
+  unusable for its owner. Read, write and run small checks meanwhile. Beside a game, slow GPU work
+  down instead of stopping it.
+- `models/`, `outputs/` and `settings/` belong to the user. A test server gets its own
+  `RF_DATA_DIR`; use the installed models read-only when a check needs them.
+- Download and install what a task needs from official sources, after checking free space and the
+  checksum. Accepting a licence is up to the user.
 
 ## What the code does not tell you
 
@@ -41,6 +54,9 @@ results: say which of those you really ran.
   what they offer before writing a sampler or memory manager of our own.
 - Cards with 3 GB count as much as those with 24 GB, so no feature may depend on one large model:
   suggest what fits, and let the user choose another.
+- The default chat model was trained on the wording of Chat's tools and their rules
+  (`features/chat/chat_tools.py`, `image_tool_requests.py`, `media_tools.py`): reword them only for
+  a fault, and compare its tool choices before and after.
 - Every visible text exists in 16 languages ([localization](docs/localization.md)).
 - The repository is public. Keep out private prompts, tokens, full URLs with their query, and the
   names of specific LoRAs or characters, also in tests and comments.
@@ -49,13 +65,8 @@ results: say which of those you really ran.
 
 ## Commits and releases
 
-- One finished change per commit, pushed to `tauri`, ending with exactly one trailer:
+- One finished change per commit, ending with exactly one trailer:
   `Assisted-by: LLM (Coding - <model name>)`.
-- Let the GitHub checks finish before pushing again: a newer push cancels them.
+- Commit as you go and push to `tauri` when the work is done. Only the last push needs a look at
+  its GitHub checks: they cover the whole tree, and a newer push cancels older runs.
 - Releases, tags and force-pushes only when the user asks for that one in the conversation.
-
-## Working with others
-
-Do what was asked; list other work worth doing at the end. Judge what another agent reports or
-objects to by the code, not by its confidence. Tell the user results in everyday words, with
-what was not checked.
