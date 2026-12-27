@@ -168,6 +168,39 @@ class TurnTests(unittest.TestCase):
         body, _ = self.tool_turn("Make a video", force_image=True)
         self.assertEqual(body["tool_choice"]["function"]["name"], "generate_image")
 
+    def test_never_execute_an_unoffered_memory_call_even_on_retry(self):
+        class Replay(Model):
+            def handle_chat_completions(self, body, callback):
+                self.asked.append(body)
+                if len(self.asked) == 1 and "tools" in body:
+                    callback(
+                        {
+                            "choices": [
+                                {
+                                    "delta": {"reasoning_content": "thinking"},
+                                    "finish_reason": "length",
+                                }
+                            ]
+                        }
+                    )
+                    return
+                call = {
+                    "index": 0,
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {"name": "memory", "arguments": '{"action":"read"}'},
+                }
+                callback(
+                    {"choices": [{"delta": {"tool_calls": [call]}, "finish_reason": "tool_calls"}]}
+                )
+
+        for memory in (False, True):
+            with patch.object(self.module.pipeline, "_memory_step") as apply:
+                body, reply = self.tool_turn("Hi", memory=memory, model=Replay())
+                self.assertNotIn("tools", body)
+                apply.assert_not_called()
+                self.assertIn("rejected", reply)
+
     @staticmethod
     def long_chat(exchanges):
         found = []

@@ -1722,6 +1722,14 @@ class pipeline:
                 text = media_tools.answered(text)
             media_call = tool_calls.call["function"]["name"]
             media_after = None
+            # A template can replay an old call, including after _answer_now withdrew
+            # the tools. Only dispatch functions actually offered on this request.
+            if (
+                tool_calls.seen
+                and not tool_calls.error
+                and (not request_body.get("tools") or media_call not in offered)
+            ):
+                return text + "\n\nTool call rejected: this action was not available for this turn."
             if tool_calls.seen and not tool_calls.error and media_call == "memory":
                 return self._memory_step(gen_data, tool_calls.call["function"]["arguments"])
             if tool_calls.seen and not tool_calls.error and tools:
