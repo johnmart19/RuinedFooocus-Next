@@ -208,7 +208,6 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             };
           } else if (section === "extras") {
             patch = {
-              autoNegative: false,
               outputFormat: "png",
               outputBitDepth: "",
               outputColorSpace: "",

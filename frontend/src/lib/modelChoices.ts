@@ -15,6 +15,8 @@ export interface Choice {
   /** Runs on Generate; not one that only changes something given. */
   can_create?: boolean;
   edit_only?: boolean;
+  /** What the Editor changes with it ("image"): it works on something given. */
+  editor_kind?: string | null;
   /** The model to start with, where the card holds it. */
   suggested?: boolean;
   missing_bytes: number | null;
@@ -41,8 +43,9 @@ const MAKES: Record<string, RegExp> = {
 };
 
 /** Makes this kind of thing from words or a picture: not a depth map, a cover or a motion
- * transfer, which are no way to begin. */
+ * transfer, which are no way to begin. ComfyUI tags a depth map of a picture "Text to Image". */
 const startsSimply = (item: Choice) =>
+  !(item.kind === "image" && item.editor_kind) &&
   Boolean(item.tasks?.some((task) => MAKES[item.kind ?? ""]?.test(task)));
 
 /** How widely a model is used, in powers of two: a few runs more or less say nothing. */

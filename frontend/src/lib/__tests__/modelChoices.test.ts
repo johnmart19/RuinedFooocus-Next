@@ -29,6 +29,16 @@ describe("models a page without one offers", () => {
   const names = (gpu: number | null) =>
     firstChoices(items, gpu === null ? null : gpu * GB).map((item) => [item.template, item.fits]);
 
+  it("does not begin with a tool that is only tagged as making pictures", () => {
+    const tagged = { kind: "image", tasks: ["Text to Image"] };
+    const depth = model("depth", 1, 2, { ...tagged, editor_kind: "image" });
+    const found = firstChoices([depth, model("draws", 5, 6, tagged)], 8 * GB);
+    assert.deepEqual(
+      found.map((item) => item.template),
+      ["draws"],
+    );
+  });
+
   it("puts what the card holds first and names the rest honestly", () => {
     assert.deepEqual(names(8), [
       ["small", true],

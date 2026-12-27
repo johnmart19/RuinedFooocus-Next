@@ -20,14 +20,12 @@ import { useToolDownloads } from "@/hooks/useToolDownloads";
 import { useI18n } from "@/i18n/useI18n";
 import { GUIDES, activeGuide } from "@/lib/controlGuides";
 import { hasWords } from "@/lib/hasWords";
-import { startersFor, type Purpose, type Starters } from "@/lib/purposes";
 import { loraMatchesFamily } from "@/lib/resourceHelpers";
 import { REVEAL_FIELD } from "@/lib/revealField";
 import { savedExtras } from "@/lib/savedDefaults";
 import { onSegmentedKeyDown } from "@/lib/segmented";
 import { downloadLabel } from "@/lib/toolDownloads";
 import {
-  hasImageModel,
   activeReader,
   countSectionOverrides,
   generateModels,
@@ -166,20 +164,7 @@ export const ImageInspector = memo(function ImageInspector({
   const activeConfig =
     !caps.isConfigStale && config?.checkpoint === draft.checkpoint ? config : null;
   const models = generateModels(bootstrap?.checkpoints, "images", "comfyui");
-  // Without any image model: a few to start with, that this card holds. With one, the list
-  // of models says more than a button "Photo", which could load one far too large.
-  const [starters, setStarters] = useState<Starters | null>(null);
-  const [startersFailed, setStartersFailed] = useState(false);
-  const [offer, setOffer] = useState<Purpose | null>(null);
   const isGuest = Boolean(bootstrap?.health?.guest);
-  const lacksModel = Boolean(bootstrap) && !hasImageModel(bootstrap!.checkpoints);
-  useEffect(() => {
-    if (!lacksModel || isGuest) return;
-    apiFetch<Starters>("/api/v1/models/starters")
-      .then(setStarters)
-      .catch(() => setStartersFailed(true)); // Only an offer: the Models page has them all.
-  }, [lacksModel, isGuest]);
-  const purposes = lacksModel && starters ? startersFor(starters) : [];
   const counts = countSectionOverrides(draft, activeConfig);
 
   const resolutions = activeConfig?.resolutions || bootstrap?.resolutions || [];
@@ -533,11 +518,6 @@ export const ImageInspector = memo(function ImageInspector({
             lastSeed={lastSeed}
             isGuest={isGuest}
             models={models}
-            purposes={purposes}
-            loadingStarters={lacksModel && !isGuest && !starters && !startersFailed}
-            starters={starters}
-            offer={offer}
-            setOffer={setOffer}
             counts={counts}
             resolutions={resolutions}
             hiresChoices={hiresChoices}

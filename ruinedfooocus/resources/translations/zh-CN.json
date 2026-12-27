@@ -3650,5 +3650,11 @@
   "Write lyrics": "写歌词",
   "Describe the music or write an idea first.": "请先描述音乐或写下想法。",
   "Use this": "使用",
-  "Larger models write better.": "模型越大，写得越好。"
+  "Larger models write better.": "模型越大，写得越好。",
+  "Names the character and series.": "说出角色和作品的名称。",
+  "The first time, this downloads up to {size}.": "首次使用时最多下载 {size}。",
+  "The first time, this downloads a model.": "首次使用时会下载一个模型。",
+  "A smaller version suits your graphics card better.": "较小的版本更适合你的显卡。",
+  "Use the smaller version": "使用较小的版本",
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "已有另一个同名文件，或该文件已损坏。请移动或删除它，然后重新下载。"
 }

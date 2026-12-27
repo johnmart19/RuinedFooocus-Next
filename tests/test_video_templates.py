@@ -376,6 +376,17 @@ class VramTests(unittest.TestCase):
         self.assertLess(still, short)
         self.assertLess(short, long)
 
+    def test_a_text_encoder_is_done_before_the_frames_need_memory(self):
+        gib = 1024**3
+        files = [
+            {"folder": "diffusion_models", "bytes": 2 * gib},
+            {"folder": "clip", "bytes": 6 * gib},
+        ]
+        # A short clip of a small model: the encoder is the peak, not both together.
+        need = model_tasks.vram_estimate(files, (832, 480, 33))
+        self.assertEqual(need, 6 * gib + model_tasks.ENCODING_BYTES)
+        self.assertGreater(model_tasks.vram_estimate(files, (832, 480, 121)), need)
+
 
 class SelectionTests(unittest.TestCase):
     def test_automatic_shows_inputs_that_only_work_together(self):

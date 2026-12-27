@@ -3650,5 +3650,11 @@
   "Write lyrics": "Write lyrics",
   "Describe the music or write an idea first.": "Describe the music or write an idea first.",
   "Use this": "Use this",
-  "Larger models write better.": "Larger models write better."
+  "Larger models write better.": "Larger models write better.",
+  "Names the character and series.": "Names the character and series.",
+  "The first time, this downloads up to {size}.": "The first time, this downloads up to {size}.",
+  "The first time, this downloads a model.": "The first time, this downloads a model.",
+  "A smaller version suits your graphics card better.": "A smaller version suits your graphics card better.",
+  "Use the smaller version": "Use the smaller version",
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Another file with this name is already there, or it is damaged. Move or delete it, then download again."
 }

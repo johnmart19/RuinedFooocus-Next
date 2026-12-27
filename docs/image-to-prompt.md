@@ -9,7 +9,7 @@ tick **Describe the current image**. Edit the result, then **Apply to prompt** o
 | Prompt style               | Tags, detailed, concise, cinematic or FLUX. Each model starts with the one it reads best.                                            |
 | Engine                     | Auto uses the anime tagger for drawn characters and a local vision model for the rest. Florence-2 answers when no vision model does. |
 | Vision model               | Auto picks the best installed one that fits the graphics card.                                                                       |
-| Recognize anime characters | Names the character and series (PixAI tagger, 1.3 GB, downloaded on first use).                                                      |
+| Recognize anime characters | Names the character and series (PixAI tagger, 1.3 GB). When something still has to be downloaded, the panel says how much.           |
 
 ## Models it writes for
 

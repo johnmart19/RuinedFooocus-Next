@@ -4,6 +4,7 @@ import { apiFetch, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { useI18n } from "@/i18n/useI18n";
+import { formatSize } from "@/lib/formatSize";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface CaptionOptions {
@@ -11,6 +12,8 @@ interface CaptionOptions {
   styles: Array<{ value: string; label: string }>;
   targets: Array<{ value: string; label: string; families: string[]; style: string }>;
   vision_models: Array<{ value: string; label: string }>;
+  /** Engines not on this PC yet: what their first use downloads (null: not known). */
+  downloads: Record<string, number | null>;
 }
 
 /** Engines that can name the character with the anime tagger. */
@@ -98,6 +101,11 @@ export const ImageToPromptPanel: React.FC<{
   };
 
   const usesVision = engine === "auto" || engine === "vlm";
+  // Auto without a vision model describes with Florence-2; the names come from the tagger.
+  const describes = engine === "auto" && !options?.vision_models.length ? "florence" : engine;
+  const naming = names && NAMES_CHARACTERS.includes(engine) ? ["anime"] : [];
+  const downloads = [describes, ...naming].filter((key) => key in (options?.downloads ?? {}));
+  const downloadBytes = downloads.reduce((sum, key) => sum + (options?.downloads[key] ?? 0), 0);
   return (
     <CollapsibleSection title={t("Image to prompt")}>
       <label className="block space-y-1">
@@ -217,13 +225,16 @@ export const ImageToPromptPanel: React.FC<{
           />
           <span>
             {t("Recognize anime characters")}
-            <span className="rf-hint block">
-              {t(
-                "Names the character and series with the PixAI anime tagger (1.3 GB, downloaded once).",
-              )}
-            </span>
+            <span className="rf-hint block">{t("Names the character and series.")}</span>
           </span>
         </label>
+      )}
+      {downloads.length > 0 && (
+        <p className="rf-hint">
+          {downloadBytes > 0
+            ? t("The first time, this downloads up to {size}.", { size: formatSize(downloadBytes) })
+            : t("The first time, this downloads a model.")}
+        </p>
       )}
       {busy && (
         <p role="status" className="text-xs text-[var(--rf-text-muted)]">

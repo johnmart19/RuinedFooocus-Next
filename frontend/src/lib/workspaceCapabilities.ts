@@ -1477,8 +1477,7 @@ export function countSectionOverrides(
     Object.keys(draft.guidanceValues).length;
 
   const extrasCount =
-    (draft.autoNegative ? 1 : 0) +
-    (draft.outputFormat !== "png" || draft.outputBitDepth || draft.outputColorSpace ? 1 : 0);
+    draft.outputFormat !== "png" || draft.outputBitDepth || draft.outputColorSpace ? 1 : 0;
 
   return {
     sampling: samplingOverrides,

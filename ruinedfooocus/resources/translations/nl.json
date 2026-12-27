@@ -3650,5 +3650,11 @@
   "Write lyrics": "Songtekst schrijven",
   "Describe the music or write an idea first.": "Beschrijf eerst de muziek of een idee.",
   "Use this": "Dit gebruiken",
-  "Larger models write better.": "Grotere modellen schrijven beter."
+  "Larger models write better.": "Grotere modellen schrijven beter.",
+  "Names the character and series.": "Noemt het personage en de serie.",
+  "The first time, this downloads up to {size}.": "De eerste keer wordt hiervoor tot {size} gedownload.",
+  "The first time, this downloads a model.": "De eerste keer wordt hiervoor een model gedownload.",
+  "A smaller version suits your graphics card better.": "Een kleinere versie past beter bij je grafische kaart.",
+  "Use the smaller version": "De kleinere versie gebruiken",
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Er staat al een ander bestand met deze naam, of het is beschadigd. Verplaats of verwijder het en download daarna opnieuw."
 }

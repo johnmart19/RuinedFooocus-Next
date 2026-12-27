@@ -864,14 +864,13 @@ describe("validation helpers", () => {
     draft.refinerModel = "sdxl_refiner.safetensors";
     draft.hypernetworkModel = "hn.pt";
     draft.gligenModel = "gligen.safetensors";
-    draft.autoNegative = true;
     draft.outputFormat = "webp";
     const counts = countSectionOverrides(draft, makeBaseConfig({ is_sdxl: true }));
     assert.equal(counts.hires, 1);
     assert.equal(counts.guidance, 1);
     assert.equal(counts.models, 3);
     assert.equal(counts.conditioning, 1);
-    assert.equal(counts.extras, 2);
+    assert.equal(counts.extras, 1);
   });
 });
 

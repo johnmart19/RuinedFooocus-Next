@@ -271,6 +271,13 @@ export interface ModelConfigPayload {
     files: Array<{ name: string; folder: string; bytes: number | null }>;
     missing_bytes: number | null;
     vram_bytes: number | null;
+    /** The same model in smaller files, for a card that does not hold the full ones. */
+    small?: {
+      purpose: string;
+      model: string;
+      missing_bytes: number;
+      vram_bytes: number | null;
+    } | null;
   } | null;
   /** A video model's settings; null for image models. */
   media?: MediaSettings | null;

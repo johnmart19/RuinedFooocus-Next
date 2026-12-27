@@ -1,4 +1,4 @@
-import { Download, Loader2, X } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { apiFetch } from "@/api/client";
 import { ToolToggle } from "@/components/editor/ToolField";
@@ -14,16 +14,7 @@ import { useAppStore } from "@/stores/useAppStore";
 
 /** A purpose without an installed model: what would be downloaded, how large it is and under
  * which licence. Nothing starts before the click on Download. */
-export function StarterOffer({
-  purpose,
-  starters,
-  onClose,
-}: {
-  purpose: Purpose;
-  starters: Starters;
-  /** Without it the offer stays: nothing else can be done here. */
-  onClose?: () => void;
-}) {
+export function StarterOffer({ purpose, starters }: { purpose: Purpose; starters: Starters }) {
   const { t } = useI18n();
   const downloads = useAppStore((s) => s.downloads);
   const pushToast = useAppStore((s) => s.pushToast);
@@ -57,19 +48,7 @@ export function StarterOffer({
 
   return (
     <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
-      <div className="flex items-start justify-between gap-2">
-        <div className="font-semibold">{starter.name}</div>
-        {onClose && (
-          <button
-            type="button"
-            aria-label={t("Close")}
-            onClick={onClose}
-            className="cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
+      <div className="font-semibold">{starter.name}</div>
       {running !== null ? (
         <p className="text-[var(--rf-text-muted)]">
           {t("Downloading: {percent}%. You can use it when it is done.", { percent: running })}

@@ -37,28 +37,6 @@ GB = 1024**3
 # sizes in GB (the model first), and the licence, which the page shows before the download.
 # "small": smaller files that stand in for these, for a card that does not hold the full ones.
 STARTERS = {
-    "text": {
-        "name": "MiniMax H3 Image",
-        "template": "image_minimax_h3_image_t2i",
-        "files": {
-            "minimax_h3_image_pruned_int8_convrot.safetensors": 19.5,
-            "qwen3vl_32b_minimax_h3_int8_convrot.safetensors": 25.3,
-            "minimax_h3_image_vae_fp16.safetensors": 1.1,
-        },
-        "license": "MiniMax H3 Image Community License",
-        "license_url": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE",
-    },
-    "photo": {
-        "name": "Krea 2 Turbo",
-        "template": "image_krea2_turbo_t2i_int8",
-        "files": {
-            "krea2_turbo_int8_convrot.safetensors": 12.6,
-            "qwen3vl_4b_fp8_scaled.safetensors": 4.9,
-            "qwen_image_vae.safetensors": 0.2,
-        },
-        "license": "Krea 2 Community License",
-        "license_url": "https://huggingface.co/krea/Krea-2-Turbo/blob/main/LICENSE.pdf",
-    },
     "anime": {
         "name": "Anima",
         "template": "image_anima_base_v1",

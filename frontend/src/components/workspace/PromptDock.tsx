@@ -57,6 +57,9 @@ export const PromptDock: React.FC<{
   negativePrompt: string;
   onPromptChange: (value: string) => void;
   onNegativePromptChange: (value: string) => void;
+  /** RF adds words to the negative prompt itself; without onAutoNegative it is not offered. */
+  autoNegative?: boolean;
+  onAutoNegative?: (value: boolean) => void;
   validationIssues: ValidationIssue[];
   isRunning: boolean;
   submitting: boolean;
@@ -82,6 +85,8 @@ export const PromptDock: React.FC<{
   negativePrompt,
   onPromptChange,
   onNegativePromptChange,
+  autoNegative = false,
+  onAutoNegative,
   validationIssues,
   isRunning,
   submitting,
@@ -102,8 +107,9 @@ export const PromptDock: React.FC<{
   const [negativeOpen, setNegativeOpen] = useState(
     () => localStorage.getItem(NEGATIVE_OPEN) === "1",
   );
-  // A negative prompt that is set always shows: it changes the result.
-  const showNegative = caps.supportsNegative && (negativeOpen || Boolean(negativePrompt));
+  // What is set always shows: it changes the result.
+  const negativeCounts = Boolean(negativePrompt) || (autoNegative && Boolean(onAutoNegative));
+  const showNegative = caps.supportsNegative && (negativeOpen || negativeCounts);
   const toggleNegative = () => {
     localStorage.setItem(NEGATIVE_OPEN, showNegative ? "0" : "1");
     setNegativeOpen(!showNegative);
@@ -229,6 +235,18 @@ export const PromptDock: React.FC<{
               className="rf-input block w-full resize-y px-3 py-1.5 text-[0.8125rem] leading-5"
             />
           )}
+          {showNegative && onAutoNegative && (
+            <label className="flex min-h-6 w-fit cursor-pointer items-center gap-2 text-[0.8125rem]">
+              <input
+                type="checkbox"
+                checked={autoNegative}
+                onChange={(e) => onAutoNegative(e.target.checked)}
+              />
+              <span title={t("Adds words against what does not suit your prompt.")}>
+                {t("Automatic negative prompt")}
+              </span>
+            </label>
+          )}
         </>
       )}
 
@@ -238,11 +256,11 @@ export const PromptDock: React.FC<{
             type="button"
             aria-expanded={showNegative}
             // With text in it, it stays: closing would hide something that counts.
-            disabled={Boolean(negativePrompt)}
+            disabled={negativeCounts}
             onClick={toggleNegative}
             className="rf-btn-ghost -ml-1 flex min-h-8 cursor-pointer items-center gap-1.5 px-2 text-[0.8125rem] disabled:!opacity-100"
           >
-            {!negativePrompt &&
+            {!negativeCounts &&
               (showNegative ? (
                 <Minus aria-hidden className="h-3.5 w-3.5" />
               ) : (

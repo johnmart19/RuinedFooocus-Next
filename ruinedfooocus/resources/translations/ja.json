@@ -3650,5 +3650,11 @@
   "Write lyrics": "歌詞を書く",
   "Describe the music or write an idea first.": "先に音楽の説明かアイデアを書いてください。",
   "Use this": "これを使う",
-  "Larger models write better.": "大きいモデルほど上手に書きます。"
+  "Larger models write better.": "大きいモデルほど上手に書きます。",
+  "Names the character and series.": "キャラクター名と作品名を示します。",
+  "The first time, this downloads up to {size}.": "初回は最大 {size} をダウンロードします。",
+  "The first time, this downloads a model.": "初回はモデルをダウンロードします。",
+  "A smaller version suits your graphics card better.": "お使いのグラフィックカードには小さいバージョンのほうが合っています。",
+  "Use the smaller version": "小さいバージョンを使う",
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "同じ名前の別のファイルがすでにあるか、ファイルが壊れています。移動または削除してから、もう一度ダウンロードしてください。"
 }

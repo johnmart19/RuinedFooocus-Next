@@ -3650,5 +3650,11 @@
   "Write lyrics": "Escrever a letra",
   "Describe the music or write an idea first.": "Primeiro descreva a música ou uma ideia.",
   "Use this": "Usar isto",
-  "Larger models write better.": "Modelos maiores escrevem melhor."
+  "Larger models write better.": "Modelos maiores escrevem melhor.",
+  "Names the character and series.": "Diz o nome do personagem e da série.",
+  "The first time, this downloads up to {size}.": "Na primeira vez, baixa até {size}.",
+  "The first time, this downloads a model.": "Na primeira vez, baixa um modelo.",
+  "A smaller version suits your graphics card better.": "Uma versão menor combina melhor com sua placa de vídeo.",
+  "Use the smaller version": "Usar a versão menor",
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Já existe outro arquivo com este nome, ou ele está danificado. Mova ou exclua o arquivo e baixe novamente."
 }

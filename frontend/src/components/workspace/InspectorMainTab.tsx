@@ -1,5 +1,5 @@
-import { Fragment, useState } from "react";
-import { Boxes, ChevronRight, Download, RotateCcw, Save, Search } from "lucide-react";
+import { useState } from "react";
+import { Boxes, ChevronRight, RotateCcw, Save, Search } from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
 import { OutputSizeHint } from "@/components/ui/OutputSizeHint";
@@ -16,20 +16,19 @@ import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { ViewToggle } from "@/components/ui/ViewToggle";
+import { SmallerVersion } from "@/components/workspace/SmallerVersion";
 import { RouteStatus } from "@/components/workspace/RouteStatus";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
 import { SavedSizeRow } from "@/components/workspace/SavedSizeRow";
 import { SeedField } from "@/components/workspace/SeedField";
 import { SettingsList } from "@/components/workspace/SettingsList";
 import { SizeFields } from "@/components/workspace/SizeFields";
-import { StarterOffer } from "@/components/workspace/StarterOffer";
 import { WorkflowPicker } from "@/components/workspace/WorkflowPicker";
 import { CFG_LABELS, embeddingStem } from "@/components/workspace/inspectorHelpers";
 import { useI18n } from "@/i18n/useI18n";
 import { familyLabel } from "@/lib/familyLabel";
 import { formatSize } from "@/lib/formatSize";
 import { LATENT_DENOISE, UPSCALER_DENOISE, hiresStart, withHiresUpscaler } from "@/lib/hiresStart";
-import { gigabytes, offered, type Purpose, type startersFor, type Starters } from "@/lib/purposes";
 import {
   draftValueOf,
   getTemplateOptionValue,
@@ -52,12 +51,7 @@ export interface InspectorMainTabProps {
   lastSeed: number | null;
   isGuest: boolean;
   models: Array<{ value: string; label: string }>;
-  purposes: ReturnType<typeof startersFor>;
   /** No image model is installed and the ones to start with are still being read. */
-  loadingStarters: boolean;
-  starters: Starters | null;
-  offer: Purpose | null;
-  setOffer: (next: Purpose | null) => void;
   counts: ReturnType<typeof import("@/lib/workspaceCapabilities").countSectionOverrides>;
   resolutions: string[];
   hiresChoices: string[];
@@ -106,11 +100,6 @@ export function InspectorMainTab({
   lastSeed,
   isGuest,
   models,
-  purposes,
-  loadingStarters,
-  starters,
-  offer,
-  setOffer,
   counts,
   resolutions,
   hiresChoices,
@@ -172,43 +161,6 @@ export function InspectorMainTab({
             </button>
           )}
         </div>
-        {loadingStarters && <p className="rf-hint">{t("Loading...")}</p>}
-        {starters && purposes.length > 0 && (
-          <div className="space-y-1.5">
-            <p className="rf-hint">
-              {t("No image model yet. Each of these is a good start for your PC:")}
-            </p>
-            {purposes.map((purpose) => (
-              <Fragment key={purpose.id}>
-                <button
-                  type="button"
-                  aria-expanded={offer === purpose.id}
-                  onClick={() => setOffer(offer === purpose.id ? null : purpose.id)}
-                  className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--rf-border-strong)] bg-[var(--rf-bg-input)] px-2.5 py-1 text-left text-[0.8125rem] hover:border-[var(--rf-edge)]"
-                >
-                  <span className="min-w-0">
-                    <span className="block font-medium">{starters.items[purpose.id].name}</span>
-                    <span className="block text-xs text-[var(--rf-text-dim)]">
-                      {t(purpose.hint)}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--rf-text-muted)]">
-                    <Download className="h-3 w-3" />
-                    {gigabytes(offered(starters.items[purpose.id]).bytes)}
-                  </span>
-                </button>
-                {offer === purpose.id && (
-                  <StarterOffer
-                    key={purpose.id}
-                    purpose={purpose.id}
-                    starters={starters}
-                    onClose={() => setOffer(null)}
-                  />
-                )}
-              </Fragment>
-            ))}
-          </div>
-        )}
         {!bootstrap || models.length > 0 ? (
           <RfSelect
             ariaLabel={t("Image model")}
@@ -225,8 +177,15 @@ export function InspectorMainTab({
           />
         ) : (
           // An empty list to open would lead nowhere.
-          !loadingStarters &&
-          purposes.length === 0 && <p className="rf-hint">{t("No image models installed")}</p>
+          <p className="rf-hint">{t("No image models installed")}</p>
+        )}
+        {activeConfig?.first_use?.small && !isGuest && (
+          <SmallerVersion
+            key={activeConfig.first_use.template}
+            small={activeConfig.first_use.small}
+            models={models}
+            onSelect={onSelectCheckpoint}
+          />
         )}
         {(activeConfig?.first_use?.files.length ?? 0) > 0 && (
           // A new install's default (or any model not downloaded yet): say what
@@ -904,22 +863,6 @@ export function InspectorMainTab({
           badgeCount={counts.extras}
           onReset={() => onResetSection("extras")}
         >
-          {caps.supportsNegative && (
-            <label className="flex items-center gap-2 text-[0.8125rem] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={draft.autoNegative}
-                onChange={(e) => onUpdateDraft({ autoNegative: e.target.checked })}
-              />
-              <span>
-                {t("Automatic negative prompt")}
-                <span className="rf-hint block">
-                  {t("Adds words against what does not suit your prompt.")}
-                </span>
-              </span>
-            </label>
-          )}
-
           <label className="block">
             <span className="rf-label mb-1.5 block">{t("Output format")}</span>
             <RfSelect

@@ -416,7 +416,13 @@ class PreparationService:
             with self.artifact_lease(destination, write=True, cancelled=job.cancelled):
                 if destination.exists():
                     self._report(job, 0, request.expected_size, 0)
-                    verify_file(destination, request, job.cancelled)
+                    try:
+                        verify_file(destination, request, job.cancelled)
+                    except OSError as error:
+                        if error.errno is not None:
+                            raise  # The disk's own error: it could not be read.
+                        # Trying again would find it again: only the user can move it.
+                        raise DownloadRefused(other_file_there(destination)) from error
                 else:
                     if request.model_root is not None:
                         from ruinedfooocus.core.model_folders import ensure_model_root
@@ -829,6 +835,16 @@ def damaged_download(name=""):
         "The downloaded file is damaged: its SHA-256 is not the published one. Try again."
     )
     return f"{text}\n{name}" if name else text
+
+
+def other_file_there(path):
+    from ruinedfooocus.core.translation_manager import localize
+
+    text = localize(
+        "Another file with this name is already there, or it is damaged. Move or delete it, "
+        "then download again."
+    )
+    return f"{text}\n{path}"
 
 
 class DownloadRefused(OSError):

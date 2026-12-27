@@ -586,6 +586,12 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                   promptUndo.typed({ negativePrompt });
                   updateDraft(workspace, { negativePrompt });
                 }}
+                autoNegative={draft.autoNegative}
+                onAutoNegative={
+                  caps.isImage
+                    ? (autoNegative) => updateDraft(workspace, { autoNegative })
+                    : undefined
+                }
                 validationIssues={validationIssues}
                 isRunning={isRunning}
                 submitting={submitting}

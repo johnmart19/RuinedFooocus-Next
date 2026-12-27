@@ -18,6 +18,9 @@ DESCRIPTIVE_TAGS = frozenset(
 )
 # Working memory on top of the loaded weights at about one megapixel.
 WORKING_BYTES = 2 * 1024**3
+# What a text encoder needs on top of its weights: it reads the prompt before sampling
+# starts, so neither the picture's nor the frames' memory comes on top of it.
+ENCODING_BYTES = 512 * 1024**2
 # Model folders whose largest file is the diffusion model loaded while sampling.
 DIFFUSION_FOLDERS = ("diffusion_models", "checkpoints", "unet")
 
@@ -124,7 +127,7 @@ def vram_estimate(files, canvas=None):
     )
     vae = sum(row["bytes"] for row in files if row["folder"] == "vae")
     encoders = max((row["bytes"] for row in files if row["folder"] == "clip"), default=0)
-    return max(diffusion + vae, encoders) + working_bytes(canvas)
+    return max(diffusion + vae + working_bytes(canvas), encoders and encoders + ENCODING_BYTES)
 
 
 def first_use(template, manager, cache_dir, *, fetch=False):

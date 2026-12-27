@@ -3650,5 +3650,11 @@
   "Write lyrics": "Написать текст",
   "Describe the music or write an idea first.": "Сначала опишите музыку или идею.",
   "Use this": "Использовать",
-  "Larger models write better.": "Более крупные модели пишут лучше."
+  "Larger models write better.": "Более крупные модели пишут лучше.",
+  "Names the character and series.": "Называет персонажа и серию.",
+  "The first time, this downloads up to {size}.": "При первом использовании загружается до {size}.",
+  "The first time, this downloads a model.": "При первом использовании загружается модель.",
+  "A smaller version suits your graphics card better.": "Вашей видеокарте лучше подойдёт уменьшенная версия.",
+  "Use the smaller version": "Использовать уменьшенную версию",
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Другой файл с таким именем уже есть, или он повреждён. Переместите или удалите его, затем загрузите снова."
 }

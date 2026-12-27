@@ -9,6 +9,23 @@ from unittest import mock
 from ruinedfooocus.core import preparation
 
 
+class OtherFileThereTests(unittest.TestCase):
+    def test_another_file_of_that_name_is_named_and_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            there = Path(folder).resolve() / "model.safetensors"
+            there.write_bytes(b"mine")
+            service = preparation.PreparationService()
+            self.addCleanup(service.close)
+            for expected in ({"expected_size": 9}, {"expected_size": 4, "sha256": "0" * 64}):
+                request = preparation.PreparationRequest(
+                    "https://example.test/model.safetensors", there, **expected
+                )
+                with self.assertRaises(preparation.DownloadRefused) as caught:
+                    service.submit(request).result(timeout=20)
+                self.assertIn(str(there), str(caught.exception))
+                self.assertEqual(there.read_bytes(), b"mine")
+
+
 class FlushBeforePublishTests(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())

@@ -1328,6 +1328,7 @@ def _small_version(template):
             _, files, missing = _starter(purpose, small=True)
             return {
                 "purpose": purpose,
+                "model": files[0]["name"],
                 "missing_bytes": sum(item["bytes"] for item in missing),
                 "vram_bytes": model_tasks.vram_estimate(files),
             }

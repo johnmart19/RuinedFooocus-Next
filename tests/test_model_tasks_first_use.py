@@ -57,6 +57,38 @@ class FirstUseTests(unittest.TestCase):
         cached = model_tasks.first_use("image_demo", None, self.cache)
         self.assertEqual(cached["missing_bytes"], online["missing_bytes"])
 
+    def test_a_small_card_is_offered_the_smaller_files(self):
+        from types import SimpleNamespace
+
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.backends.comfy import template_classes
+        from ruinedfooocus.server.routes import generation
+
+        def small(card, template="image_anima_base_v1"):
+            needs = {
+                "template": template,
+                "files": [],
+                "missing_bytes": 5 * GB,
+                "vram_bytes": 6 * GB,
+            }
+            with (
+                patch.object(template_classes, "template_for_file", return_value=template),
+                patch.object(model_tasks, "first_use", return_value=needs),
+                patch.object(model_tasks, "card_bytes", return_value=card),
+            ):
+                app = SimpleNamespace(
+                    path_manager=shared.path_manager, models=SimpleNamespace(offline=True)
+                )
+                return generation._first_use(app, "a.safetensors").get("small")
+
+        found = small(4 * GB)
+        self.assertEqual(found["purpose"], "anime")
+        self.assertIn("int8", found["model"])
+        self.assertLess(found["vram_bytes"], 6 * GB)
+        self.assertIsNone(small(24 * GB))  # It holds the full files.
+        self.assertIsNone(small(None))
+        self.assertIsNone(small(4 * GB, "image_moss_image_t2i"))  # Has none.
+
     def test_a_model_is_suggested_only_where_the_card_holds_it(self):
         def suggested(card, mark=True, sizes=SIZES):
             with (

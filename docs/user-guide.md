@@ -53,7 +53,7 @@ them: assistants, wildcard lists and saved PNG settings.
 
 The right inspector of **Images → Generate** has four tabs:
 
-- **Main**: what you set most often comes first: **Image model**, **Size**, **Number of images**, **Seed** and **Model options** (the model's own switches, such as Turbo mode). Below are sections to open when you need them; closed, several show what is set: **Styles**, **Upscale**, **More detail and faces (Hires Fix)**, **Advanced model options**, **Sampling**, **Workflow**, **Expert settings** (CFG guidance, sampling shift and tiled VAE; for SDXL also PAG and FreeU), **Saved settings (PNG)** and **Output format & defaults** with **Save current defaults**. **Qwen Layered** appears for layered models.
+- **Main**: what you set most often comes first: **Image model**, **Size**, **Number of images**, **Seed** and **Model options** (the model's own switches, such as Turbo mode). A model marked **not installed** says what **Generate** downloads first; where your graphics card is too small for it, a smaller version is offered when there is one. Below are sections to open when you need them; closed, several show what is set: **LoRAs** (opens the **Models** tab), **Styles**, **Upscale**, **More detail and faces (Hires Fix)**, **Advanced model options**, **Sampling**, **Workflow**, **Expert settings** (CFG guidance, sampling shift and tiled VAE; for SDXL also PAG and FreeU), **Saved settings (PNG)** and **Output format & defaults** with **Save current defaults**. **Qwen Layered** appears for layered models.
 - **Models**: installed **Models**, **LoRAs** (with **Only LoRAs that fit this model** and **Scheduled LoRA**), **Embeddings** and **Components** (the model's text encoders and VAE, **Download missing**, and for SDXL a local YAML recipe, **SDXL Refiner** and **Hypernetwork**). The two buttons beside the search show the list as **Cards** or **Compact**.
 - **From image**: **Reference images**, **Image to image & ControlNet**, **Reference adapter** and **GLIGEN Grounded Layout**.
 - **Prompt tools**: **One Button Prompt**, **Prompt variations**, **Qwen Image 2.1 prompt enhancement**, **Rewrite with chat model**, **Image to prompt** and **Wildcards**.
@@ -238,7 +238,7 @@ Point at a control to read its hint.
 - **Several LoRAs of one character** together overdo it at full strength: **Share the strength** lowers them.
 - **Prompt tools → One Button Prompt → New random prompt for every image** lets One Button write each image's
   prompt instead of the typed one. **One Button Prompt options → Save preset** keeps your options as a preset.
-- Put `---` on its own line to queue several prompts. **Automatic negative prompt** is under **Output format & defaults**.
+- Put `---` on its own line to queue several prompts. **Automatic negative prompt** is under **Negative prompt**, below the prompt.
 - **Images → Models → LoRAs → Change a LoRA while drawing (Scheduled LoRA)** adds up to eight local LoRAs or
   checkpoints whose effect changes during the drawing: **At chosen moments (keyframes)** (each start from 0, the first
   step, to 1, the last, with its strength), as **A smooth change (interpolated)** or from a **List of strengths**. It

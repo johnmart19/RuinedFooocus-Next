@@ -201,5 +201,25 @@ class ResidentModelTests(unittest.TestCase):
         self.assertIsNone(pipe.llm)
 
 
+class DownloadTests(unittest.TestCase):
+    def test_the_panel_knows_what_an_engine_would_download(self):
+        from unittest.mock import patch
+
+        from ruinedfooocus.features.image_processing import caption_downloads
+        from ruinedfooocus.server.routes import prompting
+
+        costs = {
+            "florence": {"installed": False, "bytes": 500},
+            "anime": {"installed": True, "bytes": 900},
+            "clip": {"installed": False, "bytes": None},
+        }
+        with (
+            patch.object(caption_downloads, "caption_downloads", return_value=costs),
+            patch.object(itp, "installed_vision_models", return_value=[]),
+        ):
+            found = prompting.caption_options()
+        self.assertEqual(found["downloads"], {"florence": 500, "clip": None})
+
+
 if __name__ == "__main__":
     unittest.main()

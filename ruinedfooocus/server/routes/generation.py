@@ -227,17 +227,22 @@ def _first_use(shared, checkpoint):
     try:
         from ruinedfooocus.backends.comfy.template_classes import template_for_file
         from ruinedfooocus.core.cache_contract import configured_cache_root
-        from ruinedfooocus.features.models.model_tasks import first_use
+        from ruinedfooocus.features.models.model_tasks import card_bytes, first_use, holds
+        from ruinedfooocus.server.routes.models import _small_version
 
         template = template_for_file(checkpoint)
         if template is None:
             return None
-        return first_use(
+        needs = first_use(
             template,
             shared.path_manager,
             configured_cache_root(shared.path_manager) / "popular",
             fetch=not shared.models.offline,
         )
+        # A card that does not hold it: the same model in smaller files, where there is one.
+        if needs and holds(card_bytes(), needs["vram_bytes"]) is False:
+            needs["small"] = _small_version(template)
+        return needs
     except Exception:  # Sizes are guidance; the run still decides what it needs.
         return None
 

@@ -3650,5 +3650,11 @@
   "Write lyrics": "Söz yaz",
   "Describe the music or write an idea first.": "Önce müziği anlatın veya bir fikir yazın.",
   "Use this": "Bunu kullan",
-  "Larger models write better.": "Büyük modeller daha iyi yazar."
+  "Larger models write better.": "Büyük modeller daha iyi yazar.",
+  "Names the character and series.": "Karakteri ve diziyi adlandırır.",
+  "The first time, this downloads up to {size}.": "İlk seferde en fazla {size} indirilir.",
+  "The first time, this downloads a model.": "İlk seferde bir model indirilir.",
+  "A smaller version suits your graphics card better.": "Daha küçük bir sürüm ekran kartınıza daha uygun.",
+  "Use the smaller version": "Daha küçük sürümü kullan",
+  "Another file with this name is already there, or it is damaged. Move or delete it, then download again.": "Bu adda başka bir dosya zaten var veya dosya bozuk. Dosyayı taşıyın ya da silin, sonra yeniden indirin."
 }

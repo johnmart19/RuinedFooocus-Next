@@ -1,13 +1,6 @@
 /** What a first image model is for. */
 export type Purpose = "text" | "photo" | "anime" | "quick";
 
-const PURPOSES: Array<{ id: Purpose; hint: string }> = [
-  { id: "quick", hint: "A first try in seconds." },
-  { id: "anime", hint: "Drawn, in anime style." },
-  { id: "photo", hint: "Looks like a real photo." },
-  { id: "text", hint: "Best at writing the words you ask for." },
-];
-
 /** A size's shape in one word, or null for a text that names no size. */
 export function sizeShape(label: string): string | null {
   const size = /^(\d+)x(\d+)/.exec(label);
@@ -53,10 +46,6 @@ export const gigabytes = (bytes: number): string => {
 export const smallFirst = (starter: Starter): boolean =>
   starter.fits === false && Boolean(starter.small);
 
-/** The files that are offered at first. */
-export const offered = (starter: Starter): Version =>
-  smallFirst(starter) && starter.small ? starter.small : starter;
-
 /** How far a starter's download is, in percent, or null when none runs. */
 export function starterProgress(
   starter: Version,
@@ -67,14 +56,4 @@ export function starterProgress(
   if (!own.some((item) => item.status === "downloading")) return null;
   const received = own.reduce((sum, item) => sum + (item.received_bytes || 0), 0);
   return Math.min(99, Math.floor((received / Math.max(1, starter.bytes)) * 100));
-}
-
-/** The first models to offer, smallest first: those the graphics card holds, else the
- * smallest alone. A model it cannot hold takes minutes for every picture. */
-export function startersFor(starters: Starters) {
-  const sorted = PURPOSES.filter(({ id }) => starters.items[id]).sort(
-    (a, b) => offered(starters.items[a.id]).bytes - offered(starters.items[b.id]).bytes,
-  );
-  const fitting = sorted.filter(({ id }) => offered(starters.items[id]).fits !== false);
-  return fitting.length ? fitting : sorted.slice(0, 1);
 }

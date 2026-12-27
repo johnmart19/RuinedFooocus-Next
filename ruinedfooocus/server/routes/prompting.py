@@ -249,10 +249,22 @@ def qwen_rewrite(payload: QwenRewriteRequest):
 @router.get("/caption-options", dependencies=[Depends(require_owner_mode)])
 def caption_options():
     """What Image to prompt can use: engines, prompt styles and installed vision models."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.image_processing.caption_downloads import caption_downloads
     from ruinedfooocus.features.prompting import image_to_prompt as itp, prompt_targets
 
     models = itp.installed_vision_models()
+    costs = caption_downloads(
+        configured_cache_root(shared.path_manager) / "popular",
+        Path(shared.path_manager.model_paths["cache_path"]) / "clip-interrogator",
+        fetch=not shared.models.offline,
+    )
     return {
+        # What an engine's first use still downloads; the size is null until it is known.
+        "downloads": {
+            engine: cost["bytes"] for engine, cost in costs.items() if not cost["installed"]
+        },
         "engines": [{"value": value, "label": label} for label, value in itp.ENGINE_CHOICES],
         "styles": [{"value": value, "label": label} for label, value in itp.PROMPT_STYLES],
         "targets": [
