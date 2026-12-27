@@ -3,8 +3,11 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
+import ruinedfooocus.app.state  # noqa: F401 - the pipeline expects the package loaded
 from ruinedfooocus.features.generation import song_text
 from ruinedfooocus.features.prompting import song_helper
+
+from tests.test_chat_turns import pipeline_module
 
 RUN = "ruinedfooocus.features.prompting.local_model.run_prompt"
 LYRICS = "[Verse 1]\nWalking down the empty road\nCounting every light\n[Chorus]\nDnB all night"
@@ -48,8 +51,6 @@ class WritingTests(unittest.TestCase):
     """The chat model writes a text of its own; a rewrite of a prompt only adds words."""
 
     def _run(self, reply, reason="stop"):
-        from tests.test_chat_turns import pipeline_module
-
         llama_pipeline = pipeline_module()
         stopped = type("InterruptProcessingException", (Exception,), {})
 
@@ -71,7 +72,7 @@ class WritingTests(unittest.TestCase):
                 MagicMock(InterruptProcessingException=stopped),
             ),
         ):
-            text = llama_pipeline.run_llama(
+            text = llama_pipeline.run_llama.__wrapped__(
                 None, "rain", instruction="Write.", write=6000, prepared=prepared
             )
         return text, asked

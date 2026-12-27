@@ -7,6 +7,11 @@ from unittest.mock import patch
 
 import numpy as np
 
+# Loaded here, not in a test: another file's tests put sys.modules back, and a module loaded
+# meanwhile would then exist twice, the patched one and the one that is used.
+from ruinedfooocus.core import mesh_export
+from ruinedfooocus.features.chat import media_review
+
 
 def cube():
     from ruinedfooocus.core.mesh_export import Document, Material, Primitive
@@ -28,9 +33,6 @@ def cube():
 
 class MeshViewTests(unittest.TestCase):
     def test_a_model_is_drawn_from_four_sides_in_its_colour(self):
-        from ruinedfooocus.core import mesh_export
-        from ruinedfooocus.features.chat import media_review
-
         with patch.object(mesh_export, "read", return_value=cube()):
             grid = media_review.mesh_views("cube.glb")
         side = media_review.VIEW
@@ -47,7 +49,6 @@ class MeshViewTests(unittest.TestCase):
         self.assertLess(pixels[5, 5].max(), 40)
 
     def test_other_files_are_refused(self):
-        from ruinedfooocus.features.chat import media_review
 
         with self.assertRaises(ValueError):
             media_review.preview(Path("song.wav"), tempfile.mkdtemp())
@@ -58,7 +59,6 @@ class VideoStripTests(unittest.TestCase):
         import av
 
         from ruinedfooocus.core import media_files
-        from ruinedfooocus.features.chat import media_review
 
         with tempfile.TemporaryDirectory() as folder:
             clip = Path(folder) / "clip.mp4"
@@ -81,8 +81,6 @@ class VideoStripTests(unittest.TestCase):
 
     def test_three_frames_side_by_side(self):
         import av
-
-        from ruinedfooocus.features.chat import media_review
 
         path = Path(tempfile.mkdtemp()) / "clip.mp4"
         with av.open(str(path), "w") as container:
