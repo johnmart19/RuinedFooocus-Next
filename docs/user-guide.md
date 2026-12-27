@@ -581,14 +581,17 @@ already installed. In Offline mode, install those files before running the job.
   installed): speaks the text 2, 3 or 5 times and keeps the recording that sounds most
   like the voice. The result says how similar it is.
 - **Songs** (**Music & sound**, with a model that sings): describe the sound in the prompt
-  and put the words into **Lyrics**. Empty lyrics give music without singing.
-  - **Lyrics:** put `[Verse]`, `[Chorus]`, `[Bridge]`, `[Instrumental]` or `[Solo]` on a
-    line of its own. Notes such as "(bass drops, 20 s)" are not sung: they become an
-    instrumental part. Write abbreviations as they are spoken ("drum and bass", not
-    "DnB"). `[Instrumental]` between the verses gives the song its breaks.
-  - **Song length** is the longest a song may get, 4 minutes to begin with and up to 10
-    where the model can; most songs end with their words. Songs are saved as 24-bit FLAC,
-    without loss.
+  and put the words into **Lyrics**. Instrumental support depends on the model.
+  - Generate keeps your lyrics, including numbered sections and backing vocals.
+    Put `[Verse]`, `[Chorus]` or `[Bridge]` on separate lines. Keep production notes
+    in the prompt to avoid singing them. For ACE-Step 1.5 instrumentals, use
+    `[Instrumental]` in Lyrics. For MiniMax Music 3, describe the arrangement,
+    instruments, mood and vocal delivery in the caption.
+  - **Song length** caps generation for models that can end early. ComfyUI starts
+    at four minutes for MiniMax and ACE Music Flash, six for YuE2 3B and covers,
+    and eight for YuE2 RS-FTW. Shorten this for quick checks. ACE-Step uses a
+    target duration for both the text encoder and audio. ComfyUI songs are saved
+    as 24-bit FLAC.
   - **Styles this model knows** lists the genres a model learned most, to add with a
     click. RF reads them from the pages of the model's makers, so new models need no
     update of RF; a model whose makers publish nothing has no list. When your description

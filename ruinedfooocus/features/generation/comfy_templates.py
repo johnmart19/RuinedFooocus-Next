@@ -3980,7 +3980,7 @@ def roles(flow):
             for widget in widgets
             if widget in node["inputs"]
             and (
-                role in ("seed", "width", "height", "length", "duration")
+                role in ("seed", "width", "height", "length")
                 or (role in ("steps", "cfg") and role in linked_defaults)
                 or not isinstance(node["inputs"][widget], list)
             )
@@ -4425,7 +4425,7 @@ def options(template_id):
         found = copy.deepcopy(kept) if kept is not None else _options(template_id)
         from ruinedfooocus.features.generation import mesh_picture, song_text
 
-        found = song_text.plain_options(found)
+        found = song_text.plain_options(found, template_id)
         return mesh_picture.with_installed(found)  # Read live: models come and go.
     except Exception:  # No template data or ComfyUI not initialised: no options.
         return []
@@ -5076,8 +5076,12 @@ def _advanced_options(flow):
     promoted = {(control.node, control.widget): control.name for control in flow.controls}
     # Inputs a main Create control already sets: the prompt (ACE Step's tags), a
     # video's length and every frame rate.
-    bound = {(control.node, control.widget) for control in roles(flow).values()}
+    assigned = roles(flow)
+    bound = {(control.node, control.widget) for control in assigned.values()}
     bound.update(frame_rate_controls(flow.prompt))
+    if "duration" in assigned:
+        # ACE-Step's text encoder and latent must use the same duration.
+        bound.update(audio_duration_controls(flow.prompt))
     result = []
     for key, node in flow.prompt.items():
         kind_name = node["class_type"]

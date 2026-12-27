@@ -561,6 +561,10 @@ class AudioAnd3DTests(unittest.TestCase):
         self.assertEqual(
             ct.audio_duration_controls(flow.prompt), [("2", "duration"), ("3", "seconds")]
         )
+        # Music models like YuE2 supply the actual length of their generated
+        # conditioning. An old audio_duration in a replay must not break the link.
+        flow.prompt["3"]["inputs"]["seconds"] = ["2", 1]
+        self.assertNotIn("duration", ct.roles(flow))
 
     def test_audio_and_3d_sidecar_metadata(self):
         import struct

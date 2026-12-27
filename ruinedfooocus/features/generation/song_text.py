@@ -125,8 +125,8 @@ def directions(text):
 
 
 # A song of this length fits most lyrics; the models that write one end it with its words.
-LENGTH, SHORTEST, LONGEST = 240, 10, 600
-LENGTH_HINT = "The longest it may get, in seconds: a song ends with its words. 240 is 4 minutes."
+LENGTH = 240
+LENGTH_HINT = "Maximum length in seconds. The model may finish earlier."
 LYRICS_HINT = (
     "The words to sing. Put [Verse], [Chorus], [Bridge] or [Instrumental] on a line of its own."
 )
@@ -150,32 +150,47 @@ def _parts(options):
     return words, length
 
 
-def plain_options(options):
+def plain_options(options, template_id=""):
     """The same two controls for every model that sings: empty lyrics instead of the author's
     sample song, and a length under one name that starts at a whole song."""
     if found := _parts(options):
         words, length = found
         words.update(label="Lyrics", default="", info=LYRICS_HINT, multiline=True)
         if length is not None:
-            longest = min(LONGEST, length.get("max") or LONGEST)
+            # The Flash template promotes an unconstrained integer, but its encoder
+            # accepts at most 600 seconds. Preserve the native limits of other nodes.
+            longest = length.get("max") or 600
+            if longest > 86400:
+                longest = 600
+            preferred = {
+                "rf_audio_yue2_ftw_text2music": 480,
+                "audio_yue2_music_cover": 360,
+                "audio_yue2_text2music": 360,
+            }.get(template_id, LENGTH)
             length.update(
                 label="Song length",
-                default=min(LENGTH, longest),
+                default=min(preferred, longest),
                 info=LENGTH_HINT,
-                min=SHORTEST,
+                min=max(length.get("min") or 0, 1),
                 max=longest,
-                step=1,
+                step=length.get("step") or 1,
             )
     return options
 
 
 def with_song(options, chosen):
-    """``chosen`` as the workflow gets it: plain lyrics, and RF's length where none was set."""
+    """Fill omitted controls without rewriting words or masking an API label."""
     found = _parts(options)
     if not found:
         return chosen
     words, length = found
-    result = {**chosen, words["name"]: plain_lyrics(chosen.get(words["name"]))}
-    if length is not None:
-        result.setdefault(length["name"], length["default"])
+    result = dict(chosen)
+    for option in (words, length):
+        if option is None or option["name"] in result:
+            continue
+        if not any(
+            str(key).split("(")[0].strip().casefold() == option["label"].casefold()
+            for key in chosen
+        ):
+            result[option["name"]] = option["default"]
     return result

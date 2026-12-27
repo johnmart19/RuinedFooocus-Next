@@ -99,14 +99,31 @@ class ControlTests(unittest.TestCase):
         words, length, other = self.options()
         self.assertEqual((words["default"], words["multiline"]), ("", True))
         self.assertEqual((length["label"], length["default"]), ("Song length", 240))
-        self.assertEqual((length["min"], length["max"]), (10, 600))
+        self.assertEqual((length["min"], length["max"]), (1, 600))
         self.assertEqual(other["label"], "Text: duration")
 
     def test_a_job_gets_them_also_when_nothing_was_set(self):
         options = self.options()
         self.assertEqual(song_text.with_song(options, {}), {"w": "", "d": 240})
         given = {"w": "[Hook]\nHey", "d": 90}
-        self.assertEqual(song_text.with_song(options, given), {"w": "[Chorus]\nHey", "d": 90})
+        self.assertEqual(song_text.with_song(options, given), given)
+
+    def test_api_labels_and_backing_vocals_survive(self):
+        given = {"Lyrics": "[Verse 2]\n(Stay here)\n[Drop]", "Song length": 121}
+        self.assertEqual(song_text.with_song(self.options(), given), given)
+
+    def test_native_ranges_and_model_specific_song_lengths(self):
+        for name, maximum, default in (
+            ("audio_yue2_music_cover", 900, 360),
+            ("rf_audio_yue2_ftw_text2music", 900, 480),
+            ("audio_minimax_music_3", 360, 240),
+        ):
+            options = self.options()
+            options[1].update(max=maximum, step=0.04)
+            length = song_text.plain_options(options, name)[1]
+            self.assertEqual(
+                (length["max"], length["default"], length["step"]), (maximum, default, 0.04)
+            )
 
     def test_a_model_that_does_not_sing_is_left_alone(self):
         options = [{"name": "d", "label": "Duration", "kind": "FLOAT", "default": 5}]
