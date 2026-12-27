@@ -133,7 +133,9 @@ export const WorkspaceStage: React.FC<{
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-2">
+    <div
+      className={`flex-1 min-h-56 flex flex-col gap-2 ${!isRunning && !activeItem ? "max-lg:flex-auto max-lg:min-h-max" : ""}`}
+    >
       <section
         aria-label={t("Preview")}
         className="flex-1 min-h-[14rem] rf-panel rounded-xl flex flex-col overflow-hidden"
@@ -187,7 +189,7 @@ export const WorkspaceStage: React.FC<{
             />
           </div>
         )}
-        <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-3">
+        <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-3 lg:[container:preview/size]">
           {!isRunning && activeItem?.kind === "video" ? (
             <video
               key={activeItem.path}

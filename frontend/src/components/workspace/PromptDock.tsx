@@ -191,7 +191,7 @@ export const PromptDock: React.FC<{
   );
 
   return (
-    <div className="rf-panel shrink-0 space-y-2 rounded-xl p-3">
+    <div className="rf-panel @container shrink-0 space-y-2 rounded-xl p-3">
       {caps.supportsPrompt && (
         <>
           <textarea
@@ -280,8 +280,12 @@ export const PromptDock: React.FC<{
           </button>
         )}
         <div
-          className={`flex min-w-0 flex-1 text-xs text-[var(--rf-text-muted)] ${
+          className={`flex min-w-0 flex-1 text-xs text-[var(--rf-text-muted)] [overflow-wrap:anywhere] ${
             caps.supportsPrompt ? "justify-end" : ""
+          } ${
+            !isRunning && (issue || configLoading || configProblem || !caps.supportsPrompt)
+              ? "@max-2xl:order-first @max-2xl:basis-full @max-2xl:justify-start @2xl:min-w-48"
+              : "@max-2xl:hidden"
           }`}
         >
           {isRunning ? (
@@ -330,7 +334,7 @@ export const PromptDock: React.FC<{
                   ? t(issue.message, issue.vars)
                   : t("Generate (Ctrl+Enter)")
             }
-            className={`rf-btn-primary flex min-h-10 min-w-36 cursor-pointer items-center justify-center gap-2 px-5 text-sm ${
+            className={`rf-btn-primary ml-auto flex min-h-10 min-w-36 cursor-pointer items-center justify-center gap-2 px-5 text-sm ${
               canGenerate ? "" : "opacity-50"
             }`}
           >

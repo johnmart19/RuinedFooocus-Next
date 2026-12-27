@@ -417,21 +417,39 @@ html[data-scheme="light"] .rf-segmented {
   background-color: var(--rf-bg-hover);
 }
 
-/* One row that shares the width (the inspector's tabs): never wraps. */
+/* Share the row, wrapping before enlarged or translated labels get clipped. */
 .rf-segmented-fill {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.125rem;
   width: 100%;
 }
 
 .rf-segmented-fill > .rf-segmented-btn {
-  flex: 1 1 auto;
+  flex: 1 1 max-content;
   min-width: 0;
+  max-width: 100%;
   padding: 0 0.25rem;
   font-size: 0.75rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.rf-segmented-fill:has(> :nth-child(4)) {
+  container-type: inline-size;
+}
+
+@container (width < 17rem) {
+  .rf-segmented-fill:has(> :nth-child(4)) > .rf-segmented-btn {
+    flex-basis: 45%;
+  }
+}
+
+/* Keep room for the starter prompts when the desktop preview is short. */
+@container preview (height < 23rem) {
+  .rf-stage-logo {
+    display: none;
+  }
 }
 
 /* A control the user was sent to (a blocked Generate): a brief highlight. */

@@ -176,7 +176,11 @@ export function StageStart({
     <div className="m-auto w-full max-w-3xl space-y-5 py-4" data-rf-field="media">
       <div className="-my-6">
         {workspace === "images" && picture && (
-          <img src={picture} alt="" className="mx-auto mt-4 -mb-6 h-24 w-24 rounded-2xl" />
+          <img
+            src={picture}
+            alt=""
+            className="rf-stage-logo mx-auto mt-4 -mb-6 h-14 w-14 rounded-xl lg:h-24 lg:w-24 lg:rounded-2xl"
+          />
         )}
         <EmptyState
           icon={workspace === "images" && picture ? undefined : icon}
