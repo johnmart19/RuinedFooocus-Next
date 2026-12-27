@@ -81,7 +81,9 @@ class TurnTests(unittest.TestCase):
             {"task_id": 1, "model": "m.gguf", "system": "Be brief.", "history": history, **data}
         )
 
-    def tool_turn(self, text, *, small=True, memory=False, model=None, **kwargs):
+    def tool_turn(
+        self, text, *, small=True, memory=False, model=None, source="img_example", **kwargs
+    ):
         from ruinedfooocus.features.chat import image_tool_requests as image
         from tests.test_chat_media_tools import _installed
 
@@ -92,9 +94,9 @@ class TurnTests(unittest.TestCase):
             "run",
             {},
             permissions=policy,
-            session_id="session1",
-            source_id="img_example",
-            revision=1,
+            session_id="session1" if source else None,
+            source_id=source,
+            revision=1 if source else None,
             edit_operations=("edit",),
             process_operations=("upscale", "remove_background"),
         )
@@ -159,6 +161,69 @@ class TurnTests(unittest.TestCase):
                 {"generate_image", "edit_image", "process_image", "generate_video"},
             )
             self.assertEqual(body["tool_choice"], "auto")
+
+    def test_a_picture_named_after_another_medium_stays_a_picture(self):
+        from ruinedfooocus.features.chat.chat_tools import small_model_action
+
+        for text in (
+            "Make a video game character with a sword",
+            "Make an animation style picture of a cat",
+            "Create a music box in a snowy window",
+            "Generate a podcast studio interior",
+            "Produce a clip-on tie, product photo",
+            "Upscale this video",
+        ):
+            self.assertIsNone(small_model_action(text), text)
+        for text, action in (
+            ("Create a video of waves", "generate_video"),
+            ("make a video", "generate_video"),
+            ("Создай видео с волнами", "generate_video"),
+            ("Animate this picture", "generate_video"),
+            ("Create music for a quiet morning", "generate_audio"),
+            ("Read it aloud", "generate_audio"),
+            ("Upscale this", "process_image"),
+            ("Hi.", "text"),
+        ):
+            self.assertEqual(small_model_action(text), action, text)
+
+    def test_a_request_is_understood_in_every_language(self):
+        from ruinedfooocus.features.chat.image_tool_requests import (
+            asks_about_picture,
+            asks_for_media,
+        )
+
+        for text in (
+            "Entferne den Hintergrund",
+            "Lies das vor",
+            "Crée une vidéo de vagues",
+            "Enlève l'arrière-plan",
+            "Haz un vídeo de olas",
+            "Rimuovi lo sfondo",
+            "Remova o fundo",
+            "Lees het voor",
+            "Zrób piosenkę",
+            "Ta bort bakgrunden",
+            "Arka planı kaldır",
+            "背景を消して",
+            "배경을 지워 줘",
+            "做一个海浪的视频",
+        ):
+            self.assertTrue(asks_for_media(text), text)
+        for text in (
+            "Quelle est la capitale de la France ?",
+            "Wie spät ist es?",
+            "Explícame la fotosíntesis",
+            "Écris un poème sur la mer",
+            "日本の首都はどこですか",
+            "中国的首都是哪里?",
+        ):
+            self.assertFalse(asks_for_media(text), text)
+        # Still a question about the picture, not a wish to change it.
+        self.assertTrue(asks_about_picture("Was ist im Hintergrund des Bildes?"))
+
+    def test_a_utility_without_a_picture_keeps_the_other_tools(self):
+        body, _ = self.tool_turn("Upscale this", source=None)
+        self.assertIn("generate_image", [t["function"]["name"] for t in body["tools"]])
 
     def test_memory_only_and_forced_image_turns(self):
         body, _ = self.tool_turn("Hi", memory=True)

@@ -1384,6 +1384,8 @@ class pipeline:
         action = (
             small_model_action(request) if small and not force_image and reference is None else None
         )
+        if action == "process_image" and action not in image_names:
+            action = None  # "Upscale this" without a picture: the model says what is missing.
         lacking = ""
         # Video, 3D and audio jobs: with the same permissions as image tools.
         if (

@@ -81,15 +81,27 @@ def image_tool_guidance(names, picture=False) -> str:
 # and a follow-up like "another one" need the ordinary model decision.
 _POLITE = r"^\s*(?:(?:can|could|would) you\s+)?(?:please[,\s]+)?"
 _CREATE = r"(?:make|create|generate|produce|render)\s+(?:(?:me|a|an|the|short|new)\s+)*"
+# The medium itself, not a picture named after it: "a video game character", "a music box".
+_ITSELF = (
+    r"(?=\s*(?:$|[.,!?:;\n]|(?:of|about|with|without|for|from|in|on|at|to|where|that|which|showing|"
+    r"featuring|using|based|с|со|о|об|про|где|из|в|на|для|з|зі|із|де|у)\b))"
+)
 _DIRECT = {
     "generate_video": re.compile(
-        _POLITE + r"(?:" + _CREATE + r"(?:music video|video|clip|animation)|animate|"
-        r"(?:создай|сделай|сгенерируй)\s+видео|(?:створи|зроби|згенеруй)\s+відео)\b",
+        _POLITE
+        + r"(?:"
+        + _CREATE
+        + r"(?:music video|video|clip|animation)"
+        + _ITSELF
+        + r"|animate\b|"
+        r"(?:(?:создай|сделай|сгенерируй)\s+видео|(?:створи|зроби|згенеруй)\s+відео)"
+        + _ITSELF
+        + r")",
         re.I,
     ),
     "generate_audio": re.compile(
-        _POLITE + r"(?:" + _CREATE + r"(?:audio|speech|music(?! video)|song|podcast)|"
-        r"read (?:this |it )?(?:aloud|out loud)|narrate|озвучь?|прочитай (?:вслух|вголос))\b",
+        _POLITE + r"(?:" + _CREATE + r"(?:audio|speech|music|song|podcast)" + _ITSELF + r"|"
+        r"(?:read (?:this |it )?(?:aloud|out loud)|narrate|озвучь?|прочитай (?:вслух|вголос))\b)",
         re.I,
     ),
     "process_image": re.compile(
@@ -113,6 +125,8 @@ def small_model_action(message):
             return "text"
     for name, pattern in _DIRECT.items():
         if pattern.search(text):
+            if name == "process_image" and re.search(r"\b(?:video|clip|видео|відео)\b", text, re.I):
+                return None
             if re.search(
                 r"\b(?:poster|cover|thumbnail|lyrics|script|prompt|logo|art)\b", text, re.I
             ):

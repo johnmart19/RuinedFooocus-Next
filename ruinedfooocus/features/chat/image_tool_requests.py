@@ -380,7 +380,7 @@ MAX_IMAGE_COUNT = 4
 
 
 _PICTURE = (
-    r"picture|image|photo|drawing|картин|изображен|рисун|фото|зображен|малюн|bild|foto|imagen|"
+    r"picture|image|photo|drawing|картин|изображен|рисун|фото|зображен|малюн|bild|foto(?!s[ií]nt)|imagen|"
     r"dessin|immagine|obraz|zdjęci|imagem|afbeelding|resim|画像|写真|사진|그림|图|圖|照片"
 )
 _LOOK = re.compile(
@@ -397,7 +397,10 @@ _MAKE = re.compile(
     r"ще раз|нарису|рисуй|создай|"
     r"сделай|сгенерир|измени|добав|убери|намалю|малюй|створи|зроби|згенеру|зміни|додай|прибери|"
     r"zeichne|male|erstell|dibuja|crea|dessine|disegna|narysuj|stwórz|desenh|crie|teken|maak|rita|"
-    r"skapa|çiz|描いて|作って|그려|만들어|画|畫|生成",
+    r"skapa|çiz|描いて|作って|그려|만들어|画|畫|生成|"
+    r"entfern|ersetz|\bmache?\b|enlève|supprime|ajoute|\brends\b|cré[eé]|\bhaz(?:me)?\b|\bquita|"
+    r"\bpon\b|añade|elimina|rimuovi|aggiungi|faça|remova|adicione|verwijder|usuń|zrób|zmień|dodaj|"
+    r"ta bort|lägg till|oluştur|kaldır|消して|지워|去掉|去除|制作|製作|做一",
     re.I,
 )
 
@@ -414,6 +417,11 @@ _OTHER_MEDIA = (
     r"voice ?over|песн|пісн|музык|музик|аудио|аудіо|озвуч|вслух|вголос|звук|musik|lied|vorles|"
     r"música|canción|musique|chanson|musica|canzone|音楽|音声|音频|音樂|音乐|음악|음성|muzyk|muziek|müzik|ses"
     r"(?:li| dosya)"
+    r"|vidéo|vídeo|wideo|動画|视频|影片|視頻|영상|비디오|piosenk|노래|首歌|\blies\b.{0,30}\bvor\b|"
+    r"voix haute|voz alta|alta voce|\blees\b.{0,30}\bvoor\b|na głos|läs upp|sesle oku|読み上げ|읽어|"
+    r"读出来|朗读|讀出來|朗讀"
+    r"|hintergrund|arrière-plan|\bfondo\b|sfondo|\bfundo\b|achtergrond|\btło\b|bakgrund|arka plan|"
+    r"背景|배경"
 )
 
 
