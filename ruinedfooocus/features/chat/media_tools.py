@@ -63,12 +63,20 @@ def _frames(clip, seconds):
     return low + round((wanted - low) / step) * step
 
 
+def _lyrics(options):
+    """The option a music model takes the words to sing in, or None."""
+    return next(
+        (one["name"] for one in options or () if str(one.get("label")).lower() == "lyrics"), None
+    )
+
+
 def installed(media):
     """[{value, label, needs, accepts, from_prompt}] for the installed models of media."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.generation.comfy_templates import (
         media_settings,
         model_kind,
+        options,
         template_for,
     )
 
@@ -98,7 +106,9 @@ def installed(media):
             settings = media_settings(path) or {}
             if set(settings.get("needs") or ()) - {"image"}:
                 continue  # A video upscaler: Chat has no video to give it.
-            about = _brief(_template_about(template_for(path)))
+            template = template_for(path)
+            about = _brief(_template_about(template))
+            words = _lyrics(options(template)) if media == "audio" else None
         except Exception:
             continue
         found.append(
@@ -112,6 +122,7 @@ def installed(media):
                 "detailed": bool(settings.get("detailed")),
                 "suggested": settings.get("template") in suggested,
                 "kind": media,
+                "lyrics": (template, words) if words else None,
                 "length": _clip_length(settings) if media == "video" else None,
             }
         )
@@ -121,12 +132,16 @@ def installed(media):
         try:
             from ruinedfooocus.backends.audiocpp import models as audiocpp_models
             from ruinedfooocus.backends.audiocpp import server as audiocpp_server
-            from ruinedfooocus.features.generation.audiocpp_pipeline import PREFIX
+            from ruinedfooocus.features.generation.audiocpp_pipeline import PREFIX, REQUEST_GROUP
 
             for entry in audiocpp_models.installed_models(audiocpp_models.CREATE_TASKS):
                 if audiocpp_server.too_large(entry["package_id"]):
                     continue  # Larger than this GPU: it would be refused.
                 speakers = _speakers(entry["id"])
+                words = None
+                if entry["task"] == "music":
+                    settings = audiocpp_models.model_settings(entry["id"]) or {}
+                    words = _lyrics(settings.get("options"))
                 found.append(
                     {
                         # A model with a language option speaks the language it is
@@ -147,6 +162,7 @@ def installed(media):
                         "from_prompt": True,
                         # audio.cpp's own summary names the language (Irodori: Japanese).
                         "speakers": speakers,
+                        "lyrics": (REQUEST_GROUP, words) if words else None,
                         "about": " ".join(
                             part
                             for part in (
@@ -381,6 +397,14 @@ def schemas(media_allowed=None):
             properties["language"] = {
                 "type": ["string", "null"],
                 "description": "Language of the text (en, ru...); null for the default.",
+            }
+        if any(m.get("lyrics") for m in models):
+            properties["lyrics"] = {
+                "type": ["string", "null"],
+                "maxLength": 12000,
+                "description": "Songs only: the words to sing, with [Verse] and [Chorus] on "
+                "lines of their own (the prompt then says how it sounds); null for speech, "
+                "sounds and music without singing.",
             }
         clips = [m["length"]["seconds"] for m in models if m.get("length")]
         if clips:
@@ -625,6 +649,18 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
         from ruinedfooocus.features.generation.audiocpp_pipeline import REQUEST_GROUP
 
         options.setdefault(REQUEST_GROUP, {})["language"] = match or language
+    words = str(args.get("lyrics") or "").strip()[:12000]
+    if words:
+        if not model.get("lyrics"):
+            singers = [one["label"] for one in models.values() if one.get("lyrics")]
+            raise MediaToolError(
+                f"{model['label']} does not sing; models that do: {', '.join(singers)}."
+            )
+        # Chat models write "[Verse] words"; the music models want the tag on its own line.
+        words = re.sub(r"[ \t]*(\[[^\]\n]+\])[ \t]*", r"\n\1\n", words)
+        words = re.sub(r"\n{2,}(?!\[)", "\n", words).strip()
+        group, option = model["lyrics"]
+        options.setdefault(group, {})[option] = words
     if media == "3d":
         from ruinedfooocus.features.generation.comfy_templates import (
             MESH_QUALITIES,

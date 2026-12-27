@@ -155,6 +155,36 @@ class MediaToolTests(unittest.TestCase):
         self.assertEqual(owner, ("ui", "local"))
         self.assertEqual(media_tools.marker(7), "[[rf-job:7]]")
 
+    def test_a_song_gets_its_words_and_speech_does_not(self):
+        base = {"needs": [], "accepts": [], "from_prompt": True}
+        singer = {**base, "value": "yue2.safetensors", "label": "YuE2", "lyrics": ("song", "w")}
+        speaker = {**base, "value": "audiocpp:kokoro", "label": "Kokoro", "lyrics": None}
+        submit = "ruinedfooocus.server.routes.generation.submit_job"
+        with (
+            mock.patch.object(media_tools, "installed", return_value=[singer, speaker]),
+            mock.patch(submit, return_value={"job_id": 4}) as job,
+        ):
+            [tool] = media_tools.schemas(["audio"])
+            self.assertIn("lyrics", tool["function"]["parameters"]["properties"])
+            call = {
+                "model": "yue2.safetensors",
+                "prompt": "folk",
+                "lyrics": "[Verse] Hey (hey) [Chorus] Ho",
+            }
+            media_tools.start("generate_audio", call)
+            request = job.call_args.args[0]
+            self.assertEqual(request.prompt, "folk")
+            self.assertEqual(
+                request.comfy_template_options, {"song": {"w": "[Verse]\nHey (hey)\n[Chorus]\nHo"}}
+            )
+            media_tools.start("generate_audio", {**call, "lyrics": None})
+            self.assertEqual(job.call_args.args[0].comfy_template_options, {})
+            with self.assertRaisesRegex(media_tools.MediaToolError, "does not sing.*YuE2"):
+                media_tools.start("generate_audio", {**call, "model": "audiocpp:kokoro"})
+        with mock.patch.object(media_tools, "installed", return_value=[speaker]):
+            [tool] = media_tools.schemas(["audio"])
+            self.assertNotIn("lyrics", tool["function"]["parameters"]["properties"])
+
     def test_prompt_only_video_needs_no_picture(self):
         with mock.patch(
             "ruinedfooocus.server.routes.generation.submit_job", return_value={"job_id": 3}
