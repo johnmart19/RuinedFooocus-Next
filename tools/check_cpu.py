@@ -122,6 +122,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--jobs", type=int, default=0, help="run in parts, so many at a time")
     args = parser.parse_args()
+    # A failure report may hold letters the console cannot show.
+    sys.stdout.reconfigure(errors="replace")
     try:
         if args.jobs > 0:
             return run_parts(args.patterns, args.jobs, timeout=args.timeout)

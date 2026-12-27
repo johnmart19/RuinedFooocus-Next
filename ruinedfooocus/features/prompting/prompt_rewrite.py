@@ -35,10 +35,12 @@ def _tidy(text):
     return "\n".join(line for line in lines if line).strip()
 
 
-def _with_quotes(original, proposed):
+def _with_quotes(original, proposed, fill):
     """The rewrite with the quoted text of the original: put back where the model wrote other
     words in quotes, else at the end. Small models translate, recase or drop it."""
     wanted = [m.group() for m in REWRITE_LITERALS.finditer(original) if m.group()[0] not in "<_"]
+    if fill:  # A placeholder in quotes is filled like any other.
+        wanted = [text for text in wanted if "__" not in text]
     lost = [text for text in dict.fromkeys(wanted) if text not in proposed]
 
     def put_back(match):
@@ -73,7 +75,7 @@ def safe_rewrite(original, proposed, *, fill=False):
         proposed = "\n".join(line for line in lines if re.search(r"\w", line))
         proposed = re.sub(r"[ \t]{2,}", " ", proposed).strip()
     if proposed.strip():
-        proposed = _with_quotes(original, proposed)
+        proposed = _with_quotes(original, proposed, fill)
     missing = [
         literal
         for literal in (match.group() for match in REWRITE_LITERALS.finditer(original))

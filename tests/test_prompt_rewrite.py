@@ -36,6 +36,8 @@ class SafeRewriteTests(unittest.TestCase):
         filled = "a capybara on a piano"
         self.assertEqual(safe_rewrite(prompt, filled, fill=True), filled + " <lora:neon:0.6>")
         self.assertIn("__animal__", safe_rewrite(prompt, filled))
+        for reply in ('a sign "HELLO"', 'a "HELLO" sign'):
+            self.assertEqual(safe_rewrite('a sign "__word__"', reply, fill=True), reply)
 
     def test_presets_do_not_forbid_the_quotes_they_have_to_keep(self):
         from ruinedfooocus.features.prompting.presets import rewrite_presets
