@@ -1,3 +1,25 @@
+### 28.12.2026
+
+**Fixed**
+
+- **Model Library works again.** In 27.12.2026 every scan ended with an error.
+- Rewriting a prompt with a small chat model rarely ends in an error now. **Fill placeholders** fills them, and text in quotes stays as you wrote it.
+- The Windows icon is no longer stretched.
+
+**Music**
+
+- **Songs follow what you ask for.** ACE-Step 1.5 made every song in one tempo, one key and English. Now tempo, key, language and length come from your description, from the new controls, or from the model. In our tests speech recognition understood more than 80 % of the words, instead of about 25 %.
+- ACE models fit the length to the words on their own; **Song length** sets it yourself.
+- YuE2 keeps the tempo and key you name, and a song with much repetition no longer ends in an error.
+- Music without words stays without a voice in most models; YuE2 3B still hums in some pieces.
+- **Improve with chat model** writes in the form each music model was trained on. Your text stays beside the new one until you choose.
+- A new player: starts at once, plays one sound at a time, and has volume, speed, repeat and keyboard control.
+- Chat, MCP and the API can make songs with your lyrics.
+
+**Look**
+
+- A new logo, sharp at every size.
+
 ### 27.12.2026
 
 **Chat**
