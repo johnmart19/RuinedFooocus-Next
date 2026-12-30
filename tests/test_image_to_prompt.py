@@ -220,6 +220,77 @@ class DownloadTests(unittest.TestCase):
             found = prompting.caption_options()
         self.assertEqual(found["downloads"], {"florence": 500, "clip": None})
 
+    def fetch(self, engine, cached, child):
+        from unittest.mock import patch
+
+        from ruinedfooocus.core import hub_download
+        from ruinedfooocus.features.image_processing import caption_downloads
+
+        with (
+            patch.object(
+                caption_downloads, "_is_cached", lambda repo, _rev, name: (repo, name) in cached
+            ),
+            patch.object(caption_downloads, "_repository_bytes", return_value=1000),
+            patch.object(hub_download, "_download_in_child", child),
+        ):
+            caption_downloads.fetch_engine(engine)
+
+    def test_a_download_that_was_cut_off_is_not_installed_and_goes_on(self):
+        repository = "florence-community/Florence-2-base"
+        cached = {(repository, "config.json"), (repository, "tokenizer.json")}
+        fetched = []
+        self.fetch("florence", cached, lambda _repo, name, *_rest: fetched.append(name))
+        self.assertIn("model.safetensors", fetched)
+        self.assertNotIn("config.json", fetched)
+
+    def test_brainblip_leaves_the_base_models_weights_alone(self):
+        fetched = []
+        self.fetch("brainblip", set(), lambda repo, name, *_rest: fetched.append((repo, name)))
+        weights = [repo for repo, name in fetched if name.endswith((".bin", ".safetensors"))]
+        self.assertEqual(weights, ["braintacles/brainblip"])
+
+    def test_the_download_shows_its_progress_and_stops(self):
+        from concurrent.futures import CancelledError
+
+        from ruinedfooocus.features.image_processing import caption_downloads
+
+        seen = []
+
+        def child(_repo, _name, _revision, _staging, progress, cancelled):
+            progress(total=1000, disable=True).update(250)
+            seen.append(caption_downloads.active_download())
+            self.assertTrue(caption_downloads.stop_download())
+            if cancelled.is_set():
+                raise CancelledError
+
+        with self.assertRaises(CancelledError):
+            self.fetch("florence", set(), child)
+        self.assertEqual(seen, [{"name": "Florence-2-base", "percent": 25}])
+        self.assertIsNone(caption_downloads.active_download())
+        self.assertFalse(caption_downloads.stop_download())
+
+    def test_a_stopped_download_never_reaches_the_image_queue(self):
+        from concurrent.futures import CancelledError
+        from unittest.mock import patch
+
+        from PIL import Image
+
+        from ruinedfooocus.app import api_runtime
+        from ruinedfooocus.features.image_processing import (
+            anime_tagger,
+            caption_downloads,
+            interrogate,
+        )
+
+        with (
+            patch.object(anime_tagger, "_offline", return_value=False),
+            patch.object(caption_downloads, "fetch_engine", side_effect=CancelledError),
+            patch.object(api_runtime, "submit") as submit,
+            self.assertRaises(CancelledError),
+        ):
+            interrogate.queued_caption(Image.new("RGB", (8, 8)), "florence", style="concise")
+        submit.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

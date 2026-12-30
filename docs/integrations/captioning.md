@@ -10,7 +10,10 @@ releases models to CPU afterward and retries GPU out-of-memory failures on CPU.
 CLIP's precomputed artist, flavor and other text-vector tables belong in
 `cache/clip-interrogator`, under the configured app cache root. They are not text
 encoder weights and must not be written into `models/images/text_encoders`. Actual model
-weights continue to use their native Hugging Face cache. Existing files in an old
+weights continue to use their native Hugging Face cache: `caption_downloads.py` fetches
+Florence, BrainBLIP and the anime tagger before the job enters the image lane, so pictures do
+not wait for a download, and the panel shows its progress with a Stop button
+(`/api/v1/prompting/caption-download`). CLIP interrogation downloads its own models. Existing files in an old
 model folder are not automatically moved or deleted by a source update.
 
 **Anime tagger.** `anime_tagger.py` runs the PixAI tagger v0.9 ONNX export

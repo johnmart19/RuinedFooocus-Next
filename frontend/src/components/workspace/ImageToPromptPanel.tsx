@@ -44,18 +44,31 @@ export const ImageToPromptPanel: React.FC<{
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   const [seconds, setSeconds] = useState(0);
+  /** The model this caption downloads first. */
+  const [loading, setLoading] = useState<{ name: string; percent: number } | null>(null);
 
   useEffect(() => {
     if (!busy) return;
     const started = Date.now();
-    const timer = window.setInterval(
-      () => setSeconds(Math.round((Date.now() - started) / 1000)),
-      1000,
-    );
-    return () => window.clearInterval(timer);
+    let live = true;
+    const timer = window.setInterval(() => {
+      setSeconds(Math.round((Date.now() - started) / 1000));
+      apiFetch<{ download: typeof loading }>("/api/v1/prompting/caption-download")
+        .then((now) => {
+          if (live) setLoading(now.download);
+        })
+        .catch(() => {});
+    }, 1000);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      setLoading(null);
+    };
   }, [busy]);
 
+  // Again after each picture: its model is downloaded now.
   useEffect(() => {
+    if (busy) return;
     let live = true;
     apiFetch<CaptionOptions>("/api/v1/prompting/caption-options")
       .then((found) => {
@@ -65,7 +78,7 @@ export const ImageToPromptPanel: React.FC<{
     return () => {
       live = false;
     };
-  }, []);
+  }, [busy]);
 
   const targets = options?.targets ?? [];
   const current = targets.find((item) =>
@@ -79,7 +92,7 @@ export const ImageToPromptPanel: React.FC<{
     setBusy(true);
     try {
       const path = typeof picture === "string" ? picture : (await uploadMedia(picture)).path;
-      const res = await apiFetch<{ caption: string }>("/api/v1/prompting/caption", {
+      const res = await apiFetch<{ caption: string; stopped?: boolean }>("/api/v1/prompting/caption", {
         method: "POST",
         body: JSON.stringify({
           image_path: path,
@@ -92,7 +105,7 @@ export const ImageToPromptPanel: React.FC<{
           target: target?.value ?? "",
         }),
       });
-      setResult(res.caption);
+      if (!res.stopped) setResult(res.caption);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Caption failed"));
     } finally {
@@ -236,7 +249,25 @@ export const ImageToPromptPanel: React.FC<{
             : t("The first time, this downloads a model.")}
         </p>
       )}
-      {busy && (
+      {busy && loading && (
+        <div className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
+          <p role="status" className="min-w-0 flex-1">
+            {t("Downloading {name}: {percent}%", loading)}
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              void apiFetch("/api/v1/prompting/caption-download/stop", { method: "POST" }).catch(
+                () => {},
+              )
+            }
+            className="rf-btn-secondary min-h-8 px-2.5 py-1 text-[0.8125rem] cursor-pointer"
+          >
+            {t("Stop")}
+          </button>
+        </div>
+      )}
+      {busy && !loading && (
         <p role="status" className="text-xs text-[var(--rf-text-muted)]">
           {t("Reading the picture: {n} s.", { n: seconds })}
           {usesVision && seconds > 5 && (

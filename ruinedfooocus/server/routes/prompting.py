@@ -1,5 +1,6 @@
 """Prompt styles, wildcards, One Button Prompt, variations, rewrite, and captioning routes."""
 
+from concurrent.futures import CancelledError
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -282,11 +283,27 @@ def caption_options():
     }
 
 
+@router.get("/caption-download", dependencies=[Depends(require_owner_mode)])
+def caption_download():
+    """The caption model that is downloading now: {name, percent}, or null."""
+    from ruinedfooocus.features.image_processing.caption_downloads import active_download
+
+    return {"download": active_download()}
+
+
+@router.post("/caption-download/stop", dependencies=[Depends(require_owner_mode)])
+def stop_caption_download():
+    from ruinedfooocus.features.image_processing.caption_downloads import stop_download
+
+    return {"stopped": stop_download()}
+
+
 @router.post("/caption", dependencies=[Depends(require_owner_mode)])
 def caption_image(payload: CaptionRequest):
     """A prompt for a picture: Danbooru tags for drawn characters, else words from the
     best installed vision model."""
     from PIL import Image, ImageOps, UnidentifiedImageError
+    from ruinedfooocus.core.preparation import plain_error
     from ruinedfooocus.features.image_processing import interrogate
     from ruinedfooocus.features.prompting import image_to_prompt, prompt_targets
 
@@ -316,7 +333,10 @@ def caption_image(payload: CaptionRequest):
             detail=payload.detail,
             anime_tagger=payload.anime_tagger,
         )
-    except (ValueError, RuntimeError) as error:
+    except CancelledError:  # The user stopped the model's download.
+        return {"caption": "", "stopped": True}
+    except (OSError, ValueError, RuntimeError) as error:
+        error = plain_error(error)  # A lost connection or a full disk in plain words.
         raise HTTPException(400, str(error) or "The picture could not be described.") from error
     if not (text or "").strip():
         raise HTTPException(400, "The picture could not be described.")

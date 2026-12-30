@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+from concurrent.futures import CancelledError
 import json
 import re
 from pathlib import Path
@@ -661,7 +662,10 @@ def _caption_image_fallback(image_path: Path, engine: str) -> str:
     kind = engine if engine in _CAPTION_KEYS else "florence"
     with Image.open(image_path) as img:
         prepared = transparency.flatten(ImageOps.exif_transpose(img))
-        text = interrogate.queued_caption(prepared, kind, style="descriptive")
+        try:
+            text = interrogate.queued_caption(prepared, kind, style="descriptive")
+        except CancelledError:  # The user stopped the model's download.
+            text = ""
     return (text or "").strip()
 
 

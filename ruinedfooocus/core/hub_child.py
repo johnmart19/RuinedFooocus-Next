@@ -3,7 +3,8 @@
 The Xet downloader runs on its own threads and ignores errors raised from its progress
 callback, so Pause and Stop could not end it inside the app's process. The parent
 reads one line per update on stdout: ``P <bar> <done> <total>``, then ``D <path>`` or
-``E <json>``. The token arrives in the ``RF_HF_TOKEN`` environment variable.
+``E <json>``. The token arrives in the ``RF_HF_TOKEN`` environment variable. An empty
+staging folder downloads into the shared Hugging Face cache.
 """
 
 import json
@@ -58,7 +59,7 @@ def main(argv) -> int:
             repo_id=repository,
             filename=filename,
             revision=revision,
-            local_dir=staging,
+            local_dir=staging or None,
             tqdm_class=Progress,
             token=os.environ.get("RF_HF_TOKEN") or None,
         )

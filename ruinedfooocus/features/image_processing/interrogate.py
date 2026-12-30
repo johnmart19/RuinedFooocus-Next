@@ -336,6 +336,30 @@ looks = {
 }
 
 
+def _fetch_models(kind, *, uses_vlm, anime_tagger):
+    """Download the models this caption needs, before it takes its place in the queue."""
+    from concurrent.futures import CancelledError
+
+    from ruinedfooocus.features.image_processing import anime_tagger as tagger
+    from ruinedfooocus.features.image_processing.caption_downloads import fetch_engine
+
+    if tagger._offline():
+        return  # The engine itself says what is missing.
+    if kind == "auto":
+        engines = [] if uses_vlm else ["florence"]
+    else:
+        engines = [kind]
+    for engine in engines:
+        fetch_engine(engine)
+    if anime_tagger and kind in ("auto", "vlm", "florence", "florence-large"):
+        try:
+            fetch_engine("anime")
+        except CancelledError:
+            raise
+        except Exception as error:  # Names are an extra: the picture is described without.
+            logging.warning("Anime tagger unavailable, describing without it: %s", error)
+
+
 def queued_caption(
     image,
     kind,
@@ -357,7 +381,6 @@ def queued_caption(
         "brainblip": "BrainBLIP",
         "clip": "CLIP",
     }.get(kind, kind.title())
-    print(f"{label} is creating your prompt. Waiting for the image worker.", flush=True)
     uses_vlm = kind == "vlm"
     if kind == "auto":
         try:
@@ -428,6 +451,8 @@ def queued_caption(
             return clean_prompt_output(result, style=style)
         return result
 
+    _fetch_models(kind, uses_vlm=uses_vlm, anime_tagger=anime_tagger)
+    print(f"{label} is creating your prompt. Waiting for the image worker.", flush=True)
     operation.resource_group = "chat" if uses_vlm else "caption"
     # Upload callbacks otherwise race generation and its GPU memory controller.
     job = submit(operation)
