@@ -207,6 +207,10 @@ Point at a control to read its hint.
   Styles come from `settings/styles.csv` and the bundled catalog.
   Category headings are never styles. Custom rows override bundled styles by name; loading styles
   does not rewrite your file, and empty templates keep your prompt intact.
+- **Pose**, below the prompt in **Images**, **Video** and **3D**, shows poses and camera views as pictures and writes the chosen ones into the prompt
+  ("standing with both hands on the hips, ..."). The words stay visible and can be changed; another pose replaces them,
+  the same one takes them out. It needs no ControlNet and works with every model that reads a prompt. **Video** also has
+  movements; small video models follow them only in part (Wan 2.2 5B waved, but did not turn around). Most 3D models start from a picture: make it in **Images** with the A-pose or T-pose, which a skeleton needs.
 - Wildcards: type `__name__` to insert a random line from your `wildcards/name.txt`. For a bundled example, use `__words__` from the [packaged word list](../ruinedfooocus/resources/wildcards/words.txt). Official choices ship in `ruinedfooocus/resources/wildcards/`; custom files take precedence. They work in the negative prompt too.
 - Change words while the picture is made: `[cat:dog:0.5]` paints a cat for the first half of the steps and a dog after it, `[snow:0.3]` adds snow after 30%, `[fog::0.7]` drops fog after 70%. A number of 1 or more counts steps. It works in the negative prompt too; Ideogram's magic prompt rewrites the whole text and uses the final words.
 - **Prompt tools → Prompt variations** makes 1–8 variations of your prompt. Choose the **Variation method**

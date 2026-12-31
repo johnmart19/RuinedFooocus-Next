@@ -12,6 +12,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { PastedSetupBar } from "@/components/workspace/PastedSetupBar";
+import { PosePicker } from "@/components/workspace/PosePicker";
 import { useI18n } from "@/i18n/useI18n";
 import { revealField } from "@/lib/revealField";
 import { isStopShortcut } from "@/lib/shortcuts";
@@ -76,6 +77,8 @@ export const PromptDock: React.FC<{
   onStopRandomPrompt?: () => void;
   /** A tool replaced the prompt; this brings the one before it back. */
   onUndoPrompt?: () => void;
+  /** The prompt with a pose written in or taken out; without it poses are not offered. */
+  onPose?: (prompt: string) => void;
 }> = ({
   caps,
   audioTask,
@@ -98,6 +101,7 @@ export const PromptDock: React.FC<{
   onPauseToggle,
   onStopRandomPrompt,
   onUndoPrompt,
+  onPose,
 }) => {
   const { t } = useI18n();
   const issue = validationIssues[0] || null;
@@ -268,6 +272,9 @@ export const PromptDock: React.FC<{
               ))}
             {t("Negative prompt")}
           </button>
+        )}
+        {caps.supportsPrompt && onPose && !onStopRandomPrompt && (
+          <PosePicker workspace={caps.workspace} prompt={prompt} onChange={onPose} />
         )}
         {caps.supportsPrompt && onUndoPrompt && (
           <button
