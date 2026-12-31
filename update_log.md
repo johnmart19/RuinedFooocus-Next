@@ -1,3 +1,22 @@
+### 31.12.2026
+
+**NVIDIA cards**
+
+- **Audio on older cards:** GTX 10 and older, and GTX 16 and RTX 20 with a driver before 610, got a build of audio.cpp that cannot run on them. They now get one that fits, or the Vulkan one. If audio did not work on your card, install or update audio.cpp once under **Models**.
+- Drivers 525 to 559 now get a current PyTorch on cards up to RTX 40. Images ran on the processor before, or on a much older PyTorch.
+- RTX 30, 40 and 50 can use the CUDA build for Chat from driver 580 on.
+- Audio uses an NVIDIA card also when images are set to the processor.
+
+These NVIDIA changes follow NVIDIA's rules and were tested with simulated cards, not on real ones. Please report what you see.
+
+**Image to prompt**
+
+- The first download of a model shows its progress and has a **Stop** button. Other jobs no longer wait for it.
+
+**Other**
+
+- The search library txtai is updated to 9.16.0.
+
 ### 28.12.2026
 
 **Fixed**
