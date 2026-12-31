@@ -1254,6 +1254,21 @@ class AudioCppContractTests(unittest.TestCase):
         with patch("ruinedfooocus.packaging.hardware_inventory.detect_gpus", return_value=[]):
             self.assertEqual(runtime.backend(), "cpu")
 
+    def test_nvidia_card_beside_cpu_pytorch(self):
+        from ruinedfooocus.backends.audiocpp import runtime
+
+        card = [{"vendor": "nvidia", "pci_id": "10de:2504", "name": "RTX 3060"}]
+        for found, expected in ((((8.6,), (13, 0)), "cuda"), (((), None), "cpu")):
+            runtime.cuda_build.cache_clear()
+            self.addCleanup(runtime.cuda_build.cache_clear)
+            with (
+                self.subTest(expected=expected),
+                patch("platform.system", return_value="Windows"),
+                patch("ruinedfooocus.packaging.hardware_inventory.detect_gpus", return_value=card),
+                patch("ruinedfooocus.packaging.cuda_selection.nvidia_devices", return_value=found),
+            ):
+                self.assertEqual(runtime.backend(), expected)
+
 
 if __name__ == "__main__":
     unittest.main()

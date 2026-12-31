@@ -151,8 +151,9 @@ not (`ruinedfooocus/backends/audiocpp/`):
 - **Runtime:** **Models → Download → Audio → audio.cpp → Install** downloads audio.cpp's latest
   official release for the PC (Vulkan build for AMD and Intel GPUs, found in the
   PCI scan even when PyTorch runs on the CPU, CUDA build with its CUDA runtime
-  for NVIDIA: CUDA 13.3 from driver 580, CUDA 12.4 before it; on Linux audio.cpp has no CUDA build, so NVIDIA
-  GPUs run the Vulkan one; otherwise CPU),
+  for NVIDIA: CUDA 13.3 for RTX 30, 40 and 50 from driver 580 and for GTX 16 and RTX 20 from
+  driver 610, else CUDA 12.4, and Vulkan when neither fits; on Linux audio.cpp has no CUDA
+  build, so NVIDIA GPUs run the Vulkan one; otherwise CPU),
   checks each archive against
   GitHub's SHA-256 digest, and unpacks it under `repositories/audio.cpp/<tag>/`.
   **Update** installs a newer release the same way. On AMD the release's ROCm

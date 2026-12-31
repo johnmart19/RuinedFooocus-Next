@@ -200,6 +200,29 @@ class AudioCppTests(unittest.TestCase):
     def tearDown(self):
         self.folder.cleanup()
 
+    def test_the_cuda_build_fits_the_card_and_its_driver(self):
+        for card, capability, driver, expected in (
+            ("GTX 1060, driver 582", 6.1, (13, 0), "12.4"),
+            ("RTX 2060, driver 582", 7.5, (13, 0), "12.4"),
+            ("RTX 2060, driver 610", 7.5, (13, 3), "13.3"),
+            ("RTX 3060, driver 582", 8.6, (13, 0), "13.3"),
+            ("RTX 4090, driver 566", 8.9, (12, 7), "12.4"),
+            ("RTX 5090, driver 582", 12.0, (13, 0), "13.3"),
+            ("RTX 5090, driver 572", 12.0, (12, 8), None),
+            ("GTX 1060, driver 537", 6.1, (12, 2), None),
+            ("no answer", None, None, None),
+        ):
+            found = ((capability,) if capability else (), driver)
+            runtime.cuda_build.cache_clear()
+            self.addCleanup(runtime.cuda_build.cache_clear)
+            with (
+                self.subTest(card),
+                patch("ruinedfooocus.packaging.cuda_selection.nvidia_devices", return_value=found),
+                patch.object(runtime.platform, "system", return_value="Windows"),
+            ):
+                self.assertEqual(runtime.cuda_build(), expected)
+                self.assertEqual(runtime._nvidia_backend(), "cuda" if expected else "vulkan")
+
     def test_release_assets_follow_the_gpu(self):
         with patch.object(runtime.platform, "system", return_value="Windows"):
             self.assertEqual(
@@ -213,15 +236,13 @@ class AudioCppTests(unittest.TestCase):
                     "audio-v1-cudart-windows-x64-cuda13.3.zip",
                 ],
             )
-            # A driver before the 580 series cannot run CUDA 13 builds.
             self.assertEqual(
-                runtime.asset_names("v1", "cuda", driver=566),
+                runtime.asset_names("v1", "cuda", "12.4"),
                 [
                     "audio-v1-bin-windows-x64-cuda12.4.zip",
                     "audio-v1-cudart-windows-x64-cuda12.4.zip",
                 ],
             )
-            self.assertIn("cuda13.3", runtime.asset_names("v1", "cuda", driver=581)[0])
         with patch.object(runtime.platform, "system", return_value="Linux"):
             self.assertEqual(
                 runtime.asset_names("v1", "cpu"), ["audio-v1-bin-ubuntu-x64-cpu-portable.tar.gz"]

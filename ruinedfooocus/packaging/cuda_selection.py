@@ -17,6 +17,7 @@ from packaging.utils import InvalidWheelFilename, parse_wheel_filename
 from ruinedfooocus.packaging.runtime_bundles import BUNDLES, bundle_for
 
 
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 CUDA_PACKAGES = {
     runtime: (bundle.torch, bundle.vision)
     for runtime in BUNDLES
@@ -155,7 +156,11 @@ def nvidia_devices():
         executable = next((str(path) for path in candidates if path.is_file()), "nvidia-smi")
     try:
         output = subprocess.check_output(
-            [executable], text=True, timeout=15, stderr=subprocess.DEVNULL
+            [executable],
+            text=True,
+            timeout=15,
+            stderr=subprocess.DEVNULL,
+            creationflags=_NO_WINDOW,
         )
     except (OSError, subprocess.SubprocessError):
         return (), None
@@ -167,6 +172,7 @@ def nvidia_devices():
             text=True,
             timeout=15,
             stderr=subprocess.DEVNULL,
+            creationflags=_NO_WINDOW,
         )
         devices = []
         for row in csv.reader(output.splitlines()):
@@ -221,6 +227,7 @@ def nvidia_devices():
                 text=True,
                 timeout=15,
                 stderr=subprocess.DEVNULL,
+                creationflags=_NO_WINDOW,
             )
             return tuple(
                 0.0 for line in identities.splitlines() if line.strip().startswith("GPU-")
@@ -242,8 +249,34 @@ def cuda_candidates(capability, driver_cuda=None):
             "cu130",
         ]  # Includes GB10/Spark; Python tags decide ARM wheel availability.
     if driver_cuda:
-        candidates = [c for c in candidates if (int(c[2:-1]), int(c[-1])) <= driver_cuda]
+        # NVIDIA runs every CUDA 12 program from driver 525 (CUDA 12.0) on when it holds
+        # finished code for the card, as PyTorch's wheels do.
+        any_12 = ("cu126", "cu124") if driver_cuda[0] == 12 else ()
+        candidates = [
+            c for c in candidates if c in any_12 or (int(c[2:-1]), int(c[-1])) <= driver_cuda
+        ]
     return candidates
+
+
+# Cards for which ggml's CUDA builds (llama.cpp, audio.cpp) hold finished code: RTX 30, 40
+# and 50. The others get PTX, which the driver compiles.
+_GGML_FINISHED = (8.6, 8.9, 12.0)
+
+
+def ggml_cuda_problem(toolkit, capability, driver):
+    """Why a ggml build made with CUDA ``toolkit`` cannot run here: "gpu", "driver" or None.
+
+    Finished code runs on every driver of the same CUDA generation; PTX needs a driver at
+    least as new as the toolkit. CUDA 13 dropped the cards before Turing.
+    """
+    if (
+        capability < 5
+        or (toolkit[0] >= 13 and capability < 7.5)
+        or (toolkit < (12, 8) and capability >= 10)
+    ):
+        return "gpu"
+    needed = (toolkit[0], 0) if capability in _GGML_FINISHED else toolkit
+    return "driver" if driver < needed else None
 
 
 def validate_cuda_runtime(runtime, nightly=False):

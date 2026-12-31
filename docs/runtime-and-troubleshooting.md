@@ -152,7 +152,11 @@ Runtime** (or `--cpu` from a command line).
 | No supported GPU                                                                                | CPU                            | or `--cpu`                                                                               |
 
 Maxwell and Pascal cards (including GTX 1050/1060) get CUDA 12.6/12.4 automatically;
-`--legacy` forces that profile from a command line.
+`--legacy` forces that profile from a command line. Drivers 525 to 559 also get CUDA 12.6 on
+cards up to RTX 40: NVIDIA runs every CUDA 12 program on them.
+llama.cpp's and audio.cpp's CUDA builds hold finished code for RTX 30, 40 and 50, which any
+driver of the same CUDA generation runs. GTX 16 and RTX 20 need a driver at least as new as
+the build's CUDA version, and CUDA 13 no longer runs older cards.
 CPU, XPU and modern CUDA 13.2/13.4 use Torch 2.15 / torchvision 0.29.2 on Python 3.11+.
 Python 3.10 retains CPU/CUDA 13.2 Torch 2.14.1; CUDA 12.6/13.0 retain their latest published 2.14.1 pair and CUDA 12.8 retains 2.11.0.
 Sources: the [PyTorch 2.15 release](https://pytorch.org/blog/pytorch-2-15-release-blog/) and the official wheel indexes.

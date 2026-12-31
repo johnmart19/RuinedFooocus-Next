@@ -96,7 +96,7 @@ def validate_cuda_backend(backend):
     backend = canonical_backend(backend)
     if not backend.startswith("CUDA "):
         return
-    from ruinedfooocus.packaging.cuda_selection import nvidia_devices
+    from ruinedfooocus.packaging.cuda_selection import ggml_cuda_problem, nvidia_devices
 
     capabilities, driver = nvidia_devices()
     required = tuple(int(part) for part in backend.split()[1].split("."))
@@ -104,18 +104,14 @@ def validate_cuda_backend(backend):
         raise RuntimeError(
             "Cannot validate the NVIDIA GPU/driver. Check nvidia-smi or select Vulkan/CPU."
         )
-    if driver < required:
-        raise RuntimeError(
-            f"{backend} requires a newer NVIDIA driver; select Vulkan or update the driver."
-        )
-    if any(
-        capability < 5
-        or (required[0] >= 13 and capability < 7.5)
-        or (required == (12, 4) and capability >= 10)
-        for capability in capabilities
-    ):
+    problems = {ggml_cuda_problem(required, capability, driver) for capability in capabilities}
+    if "gpu" in problems:
         raise RuntimeError(
             f"{backend} does not support this GPU architecture. Select a compatible CUDA backend or Vulkan."
+        )
+    if "driver" in problems:
+        raise RuntimeError(
+            f"{backend} requires a newer NVIDIA driver; select Vulkan or update the driver."
         )
 
 

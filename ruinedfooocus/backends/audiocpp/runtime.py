@@ -2,8 +2,8 @@
 
 The build comes from the project's latest GitHub release; GitHub's SHA-256 digest
 for each asset is checked before anything is unpacked. AMD and Intel GPUs use the
-Vulkan build, NVIDIA GPUs the CUDA build (with its CUDA runtime archive), other
-PCs the CPU build.
+Vulkan build, NVIDIA GPUs the CUDA build that fits the card and its driver (with its
+CUDA runtime archive; else Vulkan), other PCs the CPU build.
 """
 
 import json
@@ -13,6 +13,7 @@ import shutil
 import tarfile
 import threading
 import zipfile
+from functools import lru_cache
 from pathlib import Path
 from tempfile import mkdtemp
 
@@ -69,17 +70,24 @@ def backend() -> str:
         import torch
 
         if torch.cuda.is_available() and not getattr(torch.version, "hip", None):
-            return "cuda"
+            return _nvidia_backend()
         if torch.cuda.is_available() or (hasattr(torch, "xpu") and torch.xpu.is_available()):
             return "vulkan"  # AMD (ROCm) and Intel GPUs.
     except Exception:  # No Torch here: the portable CPU build always runs.
         pass
-    # CPU PyTorch (an Intel iGPU without XPU, or an image-only CPU choice) says
-    # nothing about Vulkan: an AMD or Intel GPU in the PCI scan still has a driver.
+    # CPU PyTorch (an Intel iGPU without XPU, or an image-only CPU choice) says nothing
+    # about audio.cpp: a GPU in the PCI scan still has a driver. NVIDIA's is asked,
+    # because these cards can also run without NVIDIA's driver, where CUDA fails.
     try:
         from ruinedfooocus.packaging.hardware_inventory import detect_gpus
 
-        if any(gpu.get("vendor") in ("amd", "intel") for gpu in detect_gpus()):
+        vendors = {gpu.get("vendor") for gpu in detect_gpus()}
+        if "nvidia" in vendors:
+            from ruinedfooocus.packaging.cuda_selection import nvidia_devices
+
+            if nvidia_devices()[0]:
+                return _nvidia_backend()
+        if vendors & {"amd", "intel"}:
             return "vulkan"
     except Exception:  # Detection is best effort; the CPU build always runs.
         pass
@@ -106,38 +114,43 @@ def gpu_vendor() -> str | None:
     return next((vendor for vendor in ("nvidia", "amd", "intel") if vendor in found), None)
 
 
-# CUDA 13 builds need an NVIDIA driver from the 580 series on; older drivers get the
-# CUDA 12.4 build, which runs on drivers from 527.
-CUDA13_DRIVER = 580
+# audio.cpp's CUDA builds for Windows, the preferred one first.
+CUDA_BUILDS = ("13.3", "12.4")
 
 
-def nvidia_driver_major() -> int | None:
-    """The installed NVIDIA driver's major version (nvidia-smi), or None."""
-    import subprocess
+@lru_cache(maxsize=1)
+def cuda_build() -> str | None:
+    """The CUDA build that runs on every NVIDIA card of this PC with its driver, or None:
+    then the Vulkan build does. Asked once per start, since nvidia-smi takes a moment."""
+    from ruinedfooocus.packaging.cuda_selection import ggml_cuda_problem, nvidia_devices
 
     try:
-        output = subprocess.run(
-            ["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        ).stdout
-        return int(output.strip().splitlines()[0].split(".")[0])
-    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        capabilities, driver = nvidia_devices()
+    except RuntimeError:  # CUDA_VISIBLE_DEVICES names no card.
         return None
+    if not capabilities or driver is None:
+        return None
+    for build in CUDA_BUILDS:
+        toolkit = tuple(int(part) for part in build.split("."))
+        if not any(ggml_cuda_problem(toolkit, value, driver) for value in capabilities):
+            return build
+    return None
 
 
-def asset_names(tag: str, kind: str, driver: int | None = None) -> list[str]:
+def _nvidia_backend():
+    # Linux has no CUDA build; build_kind turns its "cuda" into Vulkan.
+    return "cuda" if platform.system() == "Linux" or cuda_build() else "vulkan"
+
+
+def asset_names(tag: str, kind: str, cuda: str = CUDA_BUILDS[0]) -> list[str]:
     """The release archives to install for ``kind`` (cuda, vulkan, cpu).
-    ``driver``: the NVIDIA driver's major version, when known."""
+    ``cuda``: which CUDA build, from ``cuda_build``."""
     prefix = f"audio-{tag}"
     if platform.system() == "Windows":
         if kind == "cuda":
-            cuda = "cuda12.4" if driver is not None and driver < CUDA13_DRIVER else "cuda13.3"
             return [
-                f"{prefix}-bin-windows-x64-{cuda}.zip",
-                f"{prefix}-cudart-windows-x64-{cuda}.zip",
+                f"{prefix}-bin-windows-x64-cuda{cuda}.zip",
+                f"{prefix}-cudart-windows-x64-cuda{cuda}.zip",
             ]
         flavour = "vulkan-portable" if kind == "vulkan" else "cpu-portable"
         return [f"{prefix}-bin-windows-x64-{flavour}.zip"]
@@ -339,7 +352,7 @@ def install(cancelled=lambda: False) -> dict:
         if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
             raise ValueError("The audio.cpp release tag is invalid.")
         kind = build_kind(backend())
-        names = asset_names(tag, kind, nvidia_driver_major() if kind == "cuda" else None)
+        names = asset_names(tag, kind, cuda_build() or CUDA_BUILDS[0])
         assets = {asset["name"]: asset for asset in release.get("assets", [])}
         missing = [name for name in names if name not in assets]
         if missing:
