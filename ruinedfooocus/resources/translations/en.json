@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "Face to face",
   "poses.camera_view": "Camera view",
   "poses.search_poses": "Search poses...",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "A click writes the pose into the prompt, another click takes it out."
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "A click writes the pose into the prompt, another click takes it out.",
+  "poses.title": "Poses"
 }

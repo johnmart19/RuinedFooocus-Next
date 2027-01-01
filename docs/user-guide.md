@@ -207,7 +207,7 @@ Point at a control to read its hint.
   Styles come from `settings/styles.csv` and the bundled catalog.
   Category headings are never styles. Custom rows override bundled styles by name; loading styles
   does not rewrite your file, and empty templates keep your prompt intact.
-- **Pose**, below the prompt in **Images**, **Video** and **3D**, shows poses and camera views as pictures and writes the chosen ones into the prompt
+- **Poses**, below **Styles** in **Images** and in the settings of **Video** and **3D** models that read a prompt, shows poses and camera views as pictures and writes the chosen ones into the prompt
   ("standing with both hands on the hips, ..."). The words stay visible and can be changed; another pose replaces them,
   the same one takes them out. It needs no ControlNet and works with every model that reads a prompt. **Video** also has
   movements; small video models follow them only in part (Wan 2.2 5B waved, but did not turn around). Most 3D models start from a picture: make it in **Images** with the A-pose or T-pose, which a skeleton needs.

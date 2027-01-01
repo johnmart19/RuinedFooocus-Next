@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "面对面",
   "poses.camera_view": "镜头视角",
   "poses.search_poses": "搜索姿势...",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "点击将姿势写入提示词，再次点击则移除。"
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "点击将姿势写入提示词，再次点击则移除。",
+  "poses.title": "姿势"
 }

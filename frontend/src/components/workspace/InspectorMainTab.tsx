@@ -16,6 +16,7 @@ import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { ViewToggle } from "@/components/ui/ViewToggle";
+import { PoseSection } from "@/components/workspace/PoseSection";
 import { SmallerVersion } from "@/components/workspace/SmallerVersion";
 import { RouteStatus } from "@/components/workspace/RouteStatus";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
@@ -511,6 +512,15 @@ export function InspectorMainTab({
             ))}
           </div>
         </CollapsibleSection>
+
+        {/* One Button writes its own prompt for every image. */}
+        {caps.supportsPrompt && !draft.randomPrompt && (
+          <PoseSection
+            workspace="images"
+            prompt={draft.prompt}
+            onChange={(prompt) => onUpdateDraft({ prompt })}
+          />
+        )}
 
         <CollapsibleSection
           title={t("Upscale")}

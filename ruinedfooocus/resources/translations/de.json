@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "Von Angesicht zu Angesicht",
   "poses.camera_view": "Kamerablick",
   "poses.search_poses": "Posen suchen …",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Ein Klick schreibt die Pose in den Prompt, ein weiterer nimmt sie wieder heraus."
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Ein Klick schreibt die Pose in den Prompt, ein weiterer nimmt sie wieder heraus.",
+  "poses.title": "Posen"
 }

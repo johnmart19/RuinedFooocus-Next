@@ -9,6 +9,7 @@ import { TemplateOptionField } from "@/components/templates/TemplateOptionField"
 import { OptionList } from "@/components/templates/OptionList";
 import { splitExpert } from "@/components/workspace/expertOptions";
 import { MediaInputs } from "@/components/workspace/MediaInputs";
+import { PoseSection } from "@/components/workspace/PoseSection";
 import { RedrawModelOffer } from "@/components/workspace/RedrawModelOffer";
 import { RouteStatus } from "@/components/workspace/RouteStatus";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
@@ -370,6 +371,13 @@ export const MediaInspector = memo(function MediaInspector({
       )}
 
       <SettingsList>
+        {caps.workspace !== "audio" && caps.supportsPrompt && (
+          <PoseSection
+            workspace={caps.workspace}
+            prompt={draft.prompt}
+            onChange={(prompt) => onUpdateDraft({ prompt })}
+          />
+        )}
         {song && !bootstrap?.health?.guest && (
           <SongHelper
             checkpoint={draft.checkpoint}

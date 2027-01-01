@@ -92,19 +92,22 @@ export const ImageToPromptPanel: React.FC<{
     setBusy(true);
     try {
       const path = typeof picture === "string" ? picture : (await uploadMedia(picture)).path;
-      const res = await apiFetch<{ caption: string; stopped?: boolean }>("/api/v1/prompting/caption", {
-        method: "POST",
-        body: JSON.stringify({
-          image_path: path,
-          engine,
-          style,
-          vision_model: visionModel,
-          detail,
-          anime_tagger: names,
-          extra_instructions: extra,
-          target: target?.value ?? "",
-        }),
-      });
+      const res = await apiFetch<{ caption: string; stopped?: boolean }>(
+        "/api/v1/prompting/caption",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            image_path: path,
+            engine,
+            style,
+            vision_model: visionModel,
+            detail,
+            anime_tagger: names,
+            extra_instructions: extra,
+            target: target?.value ?? "",
+          }),
+        },
+      );
       if (!res.stopped) setResult(res.caption);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Caption failed"));

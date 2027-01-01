@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "向かい合う",
   "poses.camera_view": "カメラの向き",
   "poses.search_poses": "ポーズを検索...",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "クリックでポーズをプロンプトに書き込み、もう一度クリックで消します。"
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "クリックでポーズをプロンプトに書き込み、もう一度クリックで消します。",
+  "poses.title": "ポーズ"
 }

@@ -582,9 +582,6 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                   promptUndo.typed({ prompt });
                   updateDraft(workspace, { prompt });
                 }}
-                onPose={
-                  workspace === "audio" ? undefined : (prompt) => updateDraft(workspace, { prompt })
-                }
                 onNegativePromptChange={(negativePrompt) => {
                   promptUndo.typed({ negativePrompt });
                   updateDraft(workspace, { negativePrompt });

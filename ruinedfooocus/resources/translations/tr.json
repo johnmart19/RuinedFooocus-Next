@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "Yüz yüze",
   "poses.camera_view": "Kamera açısı",
   "poses.search_poses": "Poz ara...",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Bir tıklama pozu isteme yazar, bir tıklama daha kaldırır."
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Bir tıklama pozu isteme yazar, bir tıklama daha kaldırır.",
+  "poses.title": "Pozlar"
 }

@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "Лицом к лицу",
   "poses.camera_view": "Ракурс камеры",
   "poses.search_poses": "Поиск поз...",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Щелчок вписывает позу в промпт, повторный убирает её."
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Щелчок вписывает позу в промпт, повторный убирает её.",
+  "poses.title": "Позы"
 }

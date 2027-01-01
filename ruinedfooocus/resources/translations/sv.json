@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "Ansikte mot ansikte",
   "poses.camera_view": "Kameravinkel",
   "poses.search_poses": "Sök poser...",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Ett klick skriver in posen i prompten, ett till tar bort den."
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Ett klick skriver in posen i prompten, ett till tar bort den.",
+  "poses.title": "Poser"
 }

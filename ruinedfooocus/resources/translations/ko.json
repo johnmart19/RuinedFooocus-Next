@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "마주 보기",
   "poses.camera_view": "카메라 시점",
   "poses.search_poses": "포즈 검색...",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "클릭하면 포즈가 프롬프트에 들어가고, 다시 클릭하면 빠집니다."
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "클릭하면 포즈가 프롬프트에 들어가고, 다시 클릭하면 빠집니다.",
+  "poses.title": "포즈"
 }

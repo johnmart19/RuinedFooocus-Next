@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "Обличчям до обличчя",
   "poses.camera_view": "Ракурс камери",
   "poses.search_poses": "Пошук поз...",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Клацання вписує позу в промпт, повторне прибирає її."
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Клацання вписує позу в промпт, повторне прибирає її.",
+  "poses.title": "Пози"
 }

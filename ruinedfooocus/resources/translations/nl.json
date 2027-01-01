@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "Oog in oog",
   "poses.camera_view": "Camerastandpunt",
   "poses.search_poses": "Houdingen zoeken...",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Een klik zet de houding in de prompt, nog een klik haalt haar weg."
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Een klik zet de houding in de prompt, nog een klik haalt haar weg.",
+  "poses.title": "Houdingen"
 }

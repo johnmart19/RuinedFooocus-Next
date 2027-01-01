@@ -3750,5 +3750,6 @@
   "poses.face_to_face": "Cara a cara",
   "poses.camera_view": "Ângulo da câmera",
   "poses.search_poses": "Buscar poses...",
-  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Um clique escreve a pose no prompt; outro a remove."
+  "poses.a_click_writes_the_pose_into_the_prompt_another_": "Um clique escreve a pose no prompt; outro a remove.",
+  "poses.title": "Poses"
 }
