@@ -2,9 +2,12 @@
 
 comfy-kitchen imports it without using it, torchvision takes one check from it, and ComfyUI
 marks two functions with it. That took 1.2-1.9 s of every start; RF compiles no model there.
+PyTorch itself loads it at the first call of a custom kernel, such as comfy-kitchen's, only to
+keep the compiler out of it: 2-4 s and 75 MB in the middle of the first picture.
 """
 
 from contextlib import contextmanager
+import functools
 import importlib
 import sys
 from types import ModuleType
@@ -48,9 +51,39 @@ def _is_compile_supported(device_type):
     return _real(f"{NAME}.utils").is_compile_supported(device_type)
 
 
+def kernels_without_it():
+    """Custom kernels run as they are until something has loaded the compiler; from then on
+    PyTorch keeps it out of them as always. Call it after PyTorch's settings and before
+    comfy-kitchen registers its kernels."""
+    import torch
+
+    original = torch._disable_dynamo
+    if getattr(original, "_rf_later", False):
+        return
+
+    def disable(function=None, recursive=True):
+        if function is None:
+            return functools.partial(disable, recursive=recursive)
+        kept_out = original(function, recursive)
+
+        @functools.wraps(function)
+        def call(*args, **kwargs):
+            loaded = sys.modules.get(NAME)
+            if loaded is None or isinstance(loaded, _StandIn):
+                return function(*args, **kwargs)
+            return kept_out(*args, **kwargs)
+
+        return call
+
+    disable._rf_later = True
+    torch._disable_dynamo = disable
+
+
 @contextmanager
 def compiler_later():
     """While ComfyUI loads, answer the few uses of the compiler without loading it."""
+    # Never PyTorch itself here: what reads its settings once (AMD's matrix library, the
+    # allocator) would miss those that RF sets inside. Pictures changed with the same seed.
     if NAME in sys.modules:
         yield
         return

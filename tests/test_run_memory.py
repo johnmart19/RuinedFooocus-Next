@@ -243,6 +243,46 @@ class StepPaceTests(unittest.TestCase):
         self.assertIsNone(self.run_steps(4.8, 2.1, 2.1, 2.0))
         self.assertIsNone(self.run_steps(35.0, 3.6, 3.7, 3.6))
 
+    def test_a_pause_is_no_slow_step(self):
+        # A picture paused for longer than 8 seconds was drawn again from its first step.
+        now = [0.0]
+        pace = ct.StepPace(("anima", "t2i", (4, 4)), clock=lambda: now[0])
+        pace.begin(1)
+        for value in range(1, 8):
+            now[0] += 0.7
+            self.assertFalse(pace.step(value, 20), value)
+            now[0] += 600 if value == 4 else 0  # The worker waits while the job is paused.
+            pace.go_on()
+        now[0] += 20
+        self.assertTrue(pace.step(8, 20))
+
+    def test_a_paused_run_goes_on_where_it_was(self):
+        now, runs = [0.0], []
+
+        def run(_prompt, _outputs, progress, check_cancelled, stage, **_):
+            runs.append(1)
+            stage("Generating", 1, 1)
+            for value in range(1, 9):
+                now[0] += 0.7
+                progress(value, 8, None)
+                if check_cancelled():
+                    raise ct.workflow_runner.WorkflowError("execution_interrupted")
+            return []
+
+        def callback(step, *_):
+            now[0] += 60 if step == 5 else 0
+
+        callback.stage = lambda *_: None
+        made = ct.pipeline("image_test")
+        pace = ct.StepPace
+        with (
+            patch.object(ct.workflow_runner, "run", side_effect=run),
+            patch.object(ct, "StepPace", lambda key: pace(key, clock=lambda: now[0])),
+            patch.object(ct, "safe_template_kind", return_value="image"),
+        ):
+            made._run({"width": 1024, "height": 1024, "steps": 8}, callback, {}, [])
+        self.assertEqual(len(runs), 1)
+
     def test_steps_beside_a_game_are_neither_judged_nor_remembered(self):
         # RF took its own pauses for a full card and drew the picture again.
         now = [0.0]

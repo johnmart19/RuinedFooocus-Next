@@ -19,6 +19,19 @@ from ruinedfooocus.server.ws import MAX_PENDING, WebSocketManager
 
 
 class JobMemoryTests(unittest.TestCase):
+    def test_unload_all_also_drops_the_background_removal_model(self):
+        from ruinedfooocus.features.image_processing import native_background
+
+        # A picture's pipeline keeps one too, for a prompt with a transparent background.
+        for kinds in (["rembg"], ["sdxl", "comfy_template"]):
+            selected = SimpleNamespace(pipeline_type=kinds, _native_background=("file", object()))
+            with patch.object(native_background, "clear_model") as clear:
+                lifecycle._clear_utility_models(selected)
+            clear.assert_called_once_with(selected)
+        with patch.object(native_background, "clear_model") as clear:
+            lifecycle._clear_utility_models(SimpleNamespace(pipeline_type=["sdxl"]))
+        clear.assert_not_called()
+
     def test_sound_played_meanwhile_is_not_kept_with_the_job(self):
         registry = lifecycle.JobRegistry()
         item = registry.create(owner=("ui", "local", "a"))

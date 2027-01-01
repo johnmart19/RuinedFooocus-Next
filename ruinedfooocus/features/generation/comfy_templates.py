@@ -15,6 +15,7 @@ from functools import cache, lru_cache, wraps
 import copy
 import json
 import logging
+import math
 import time
 import re
 import sys
@@ -1330,6 +1331,12 @@ class StepPace:
 
     def begin(self, stage):
         self.stage, self.last, self.value = stage, self.clock(), 0
+
+    def go_on(self):
+        """The next step begins now: a paused job waits between two of them, and its pause
+        taken for a slow step started the picture again."""
+        if self.last is not None:
+            self.last = self.clock()
 
     def step(self, value, total, shared=False):
         """After step ``value`` of ``total``; True once the run has slipped. ``shared``: a
@@ -7920,6 +7927,29 @@ MAGIC_PROMPT_FAILED = "magic prompt returned no valid JSON"
 MAGIC_PROMPT_TRIES = 3
 
 
+def caption_by_shape(prompt):
+    """Ideogram's caption depends on the picture's shape alone, but a new size made ComfyUI
+    write it again: 26 s, and another picture than the small one just tried. Its node gets
+    the smallest size of the same shape; the picture keeps its own."""
+
+    def number(value):
+        if isinstance(value, list) and len(value) == 2:
+            node = prompt.get(str(value[0])) or {}
+            value = node.get("inputs", {}).get("value") if value[1] == 0 else None
+        return value if type(value) is int and value > 0 else None
+
+    for node in prompt.values():
+        if "MagicPrompt" not in str(node.get("class_type")):
+            continue
+        width, height = (number(node["inputs"].get(side)) for side in ("width", "height"))
+        if width and height:
+            # 16 is the node's smallest step.
+            unit = math.gcd(width, height)
+            smallest = {"width": width // unit * 16, "height": height // unit * 16}
+            if max(smallest.values()) <= 16384:
+                node["inputs"].update(smallest)
+
+
 def reseed_magic_prompt(prompt):
     """Give the workflow's magic prompt nodes another seed. False when it has none."""
     nodes = [n for n in prompt.values() if "MagicPrompt" in str(n.get("class_type"))]
@@ -8005,6 +8035,7 @@ class pipeline:
 
         layered_plan = gen_data.get(layered.KEY)
         prompt = _finished_pixels(prompt, outputs, gen_data)
+        caption_by_shape(prompt)
         steps = int(gen_data.get("steps") or 1)
         stopped = []
         size = tuple(int(gen_data.get(side) or 0) // 256 for side in ("width", "height"))
@@ -8014,10 +8045,10 @@ class pipeline:
         name_stage = getattr(callback, "stage", None)
 
         def stage(kind, number, count):
-            if number:
-                pace.begin(number)
             if name_stage is not None:
                 name_stage(kind, number, count)
+            if number:
+                pace.begin(number)
 
         status = getattr(callback, "status", None)
 
@@ -8032,12 +8063,12 @@ class pipeline:
                     if status is not None:
                         status(value)
                     return
+                if retries:
+                    pace.step(value, total or steps, shared=game_watch.running() is not None)
                 callback(value, 0, 0, total or steps, preview)
+                pace.go_on()
             except BaseException as error:
                 stopped.append(error)
-                return
-            if retries:
-                pace.step(value, total or steps, shared=game_watch.running() is not None)
 
         retries = 1  # A run that slipped into system RAM is started again once.
         attempt = 0

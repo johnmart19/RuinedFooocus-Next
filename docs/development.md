@@ -306,7 +306,9 @@ Areas to guard during startup work:
 - **PyTorch's compiler.** `backends/comfy/compiler_later.py` answers the few uses of
   `torch._dynamo` while ComfyUI loads. On a cold cache the server imports the native
   detector in that context before starting workers, since both torchvision and
-  SeedVR otherwise load the compiler. Warm starts skip this import.
+  SeedVR otherwise load the compiler. Warm starts skip this import. Custom kernels run without
+  it too (`kernels_without_it`), which saved 2-4 s of the first picture. PyTorch is never
+  imported before RF's AMD settings: it reads them once.
 - **Package checks.** `requirements_still_met` reads the package list again only when a
   requirements file or an installed package changed.
 

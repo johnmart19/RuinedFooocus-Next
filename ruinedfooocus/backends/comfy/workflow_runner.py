@@ -206,8 +206,9 @@ def ensure_builtin_nodes():
         result = nodes.init_builtin_extra_nodes()
         if inspect.isawaitable(result):
             asyncio.run(result)
-        from ruinedfooocus.backends.comfy import rf_nodes, schedules, uv_raster
+        from ruinedfooocus.backends.comfy import captions, rf_nodes, schedules, uv_raster
 
+        captions.install(nodes.NODE_CLASS_MAPPINGS)
         uv_raster.install()
         schedules.ksampler()
         rf_nodes.register(nodes)
@@ -405,7 +406,7 @@ def run(
     import comfy.utils
     import folder_paths
 
-    from ruinedfooocus.backends.comfy import stage_labels
+    from ruinedfooocus.backends.comfy import captions, stage_labels
     from ruinedfooocus.backends.comfy.model_paths import use_rf_folders
 
     ensure_builtin_nodes()
@@ -465,6 +466,7 @@ def run(
         # instead of the driver paging the overflow into shared system RAM.
         watch = vram_budget.Watch()
         executor = _get_executor()
+        captions.writer(prompt)
         previous = comfy.utils.PROGRESS_BAR_HOOK
         comfy.utils.set_progress_bar_global_hook(hook)
         previous_events = _server.events

@@ -581,6 +581,11 @@ def _clear_utility_models(selected):
         from ruinedfooocus.features.image_processing import still_image_utilities
 
         still_image_utilities.clear_model(selected)
+    if getattr(selected, "_native_background", None) is not None:
+        # Any pipeline keeps one: a prompt that asks for a transparent background needs it.
+        from ruinedfooocus.features.image_processing import native_background
+
+        native_background.clear_model(selected)
 
 
 def _release_image_models():

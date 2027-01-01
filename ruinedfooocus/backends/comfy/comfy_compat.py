@@ -1029,6 +1029,9 @@ def configure_torch_compatibility():
     import torch
     import typing
 
+    from ruinedfooocus.backends.comfy import compiler_later
+
+    compiler_later.kernels_without_it()
     configure_rocm_attention()
     configure_rocm_conv3d()
     configure_rocm_conv2d()

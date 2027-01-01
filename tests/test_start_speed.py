@@ -209,6 +209,28 @@ class CompilerLaterTests(unittest.TestCase):
             "assert torch._dynamo.disable.__module__.startswith('torch._dynamo')\n"
         )
 
+    def test_a_custom_kernel_runs_without_loading_the_compiler(self):
+        self.run_python(
+            "import sys\n"
+            "from ruinedfooocus.backends.comfy.compiler_later import compiler_later\n"
+            "with compiler_later():\n"
+            # AMD's settings are made inside; PyTorch reads them once, when it is loaded.
+            "    assert 'torch' not in sys.modules\n"
+            "    import torch\n"
+            "    from ruinedfooocus.backends.comfy.comfy_compat import "
+            "configure_torch_compatibility\n"
+            "    configure_torch_compatibility()\n"
+            "def twice(x: torch.Tensor) -> torch.Tensor:\n"
+            "    return x * 2\n"
+            "op = torch.library.custom_op('rf_test::twice', mutates_args=())(twice)\n"
+            "op.register_kernel('cpu')(lambda x: x * 2)\n"
+            "assert op(torch.ones(2)).tolist() == [2.0, 2.0]\n"
+            "assert 'torch._dynamo' not in sys.modules\n"
+            # Once something has loaded it, PyTorch keeps it out of the kernel as always.
+            "import torch._dynamo\n"
+            "assert op(torch.ones(2)).tolist() == [2.0, 2.0]\n"
+        )
+
     def test_whoever_needs_the_compiler_meanwhile_gets_it(self):
         self.run_python(
             "from ruinedfooocus.backends.comfy.compiler_later import compiler_later\n"

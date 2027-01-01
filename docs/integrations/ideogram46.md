@@ -43,7 +43,10 @@ LoRA (`qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors`, same gated
 repository) to the text encoder only; the template downloads it on first use. That
 LoRA is not listed in the LoRA browser or the API LoRA list and cannot be requested
 by name (`prompt_weights.FEATURE_LORAS`), because as an ordinary LoRA it would also
-patch the image model.
+patch the image model. Writing the caption takes 26-45 s on an RX 7900 XTX. It
+depends on the prompt and the picture's shape alone, so RF writes it once for every size of
+that shape (`caption_by_shape`) and keeps it while it runs, also after other models
+(`backends/comfy/captions.py`).
 
 **Editing.** The Editor's _Edit with a prompt_, Create's _Edit_ tool and the API
 (`controlnet: {"type": "edit"}`) run the edit template. Snapback restores pixels whose
