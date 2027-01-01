@@ -131,6 +131,15 @@ summaries are put together and shortened again only when they outgrow one summar
 `description`, `category`, `source`, `created`) and optional details, plus a
 `MEMORY.md` index rebuilt from them, so a hand-edited note is picked up.
 
+- Notes of other programs work as they are, by **Import files** or copied into the folder:
+  Claude Code's memory files (`metadata: type`, where `feedback` counts as `preference`), a
+  CLAUDE.md, any markdown or text. Any file name will do, lines RF does not know are kept, and
+  a page without a category is a `reference`. Their MEMORY.md is kept as `MEMORY-original.md`.
+- The passages that fit a message go with it (`memories.recall`, `pipeline._recall`), since
+  small models seldom look: with 24 notes, LFM3 1.7B answered 9 of 24 questions by its own tool
+  calls and 24 of 24 so. Words decide, rare ones more, and a message that fits none gets
+  nothing. A question in another language than English notes is translated for the lookup.
+  Messages with attached documents go without.
 - `user` and `preference` notes go into every turn (one line each); `project`
   and `reference` notes only as titles, read or searched when needed. The block
   is a sixteenth of the context at most (`memories.budget`).

@@ -350,12 +350,12 @@ class pipeline:
         request = self._user_message(gen_data)
         kind = (memories.change_request(request) or (None,))[0]
         shown, note = memories.apply(arguments, scope, context=context, request=request)
+        empty = kind == "remember" and not shown and note is None
         if (
-            kind == "forget"
-            and not any(word in shown for word in CHANGE_WORDS)
-            and not gen_data.get("_memory_changes")
-        ):
-            # The model's call named no note (LFM3, one time in three).
+            (kind == "forget" and not any(word in shown for word in CHANGE_WORDS)) or empty
+        ) and not gen_data.get("_memory_changes"):
+            # The model's call named no note (LFM3, one time in three), or nothing to save
+            # (Qwen3.5 4B, which then said that it had remembered it).
             shown = memories.change_from_request(request, scope) or shown
         steps = int(gen_data.get("_memory_steps", 0)) + 1
         system, parts = self._with_current_memories(gen_data, shown)
@@ -459,6 +459,53 @@ class pipeline:
         if old and old in system:
             return system.replace(old, new), parts
         return f"{system}\n\n{new}".strip(), parts
+
+    def _in_english(self, text):
+        """``text`` translated, to look it up in English notes; "" when that fails."""
+        try:
+            reply = self.llm.handle_chat_completions(
+                {
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": "Translate this question into English. Do not answer it, "
+                            f'write only the translation.\n\n"{text}"',
+                        }
+                    ],
+                    "max_tokens": 200,
+                    "temperature": 0,
+                    "chat_template_kwargs": least_thinking(
+                        getattr(self.llm, "reasoning_capability", None)
+                    ),
+                    "stream": False,
+                }
+            )
+            message = (reply.get("choices") or [{}])[0].get("message") or {}
+            return context_usage.strip_thinking(message.get("content"))
+        except RuntimeError as error:  # The reply matters more than the notes.
+            print(f"[Chat] Memory: no translation for the lookup ({error})")
+            return ""
+
+    def _recall(self, chat, request, scope):
+        """Put the passages of the notes that fit this message before it. Not into the system
+        prompt: a change there makes llama.cpp read the whole conversation again."""
+        if not chat or chat[-1].get("role") != "user":
+            return
+        context = context_usage.context_size(self.llm)
+        notes = memories.recall(request, scope, context)
+        if not notes and memories.needs_translation(request, scope):
+            notes = memories.recall(self._in_english(request), scope, context, translated=True)
+        if not notes:
+            return
+        before = (
+            "From your memory notes, perhaps of use for the message below (answer from them only "
+            f"what they say):\n{notes}\n\nThe message:\n"
+        )
+        content = chat[-1]["content"]
+        if isinstance(content, str):
+            chat[-1]["content"] = before + content
+        else:
+            chat[-1]["content"] = [{"type": "text", "text": before}, *content]
 
     def _small_model(self):
 
@@ -1480,6 +1527,27 @@ class pipeline:
         ):
             shown = memories.change_from_request(request, gen_data.get("memory_scope"))
             if shown:
+                if small:
+                    # LFM3 1.7B is trained to call its tool on such a message, and without one it
+                    # wrote the call into 9 of 10 replies. The app's line says what was done; the
+                    # model answers only what else the message says.
+                    other = memories.beyond_request(request)
+                    if not other:
+                        return shown.strip()
+                    system, parts = self._with_current_memories(gen_data, shown)
+                    answer = self.process(
+                        {
+                            **gen_data,
+                            "history": [*h[:-1], {**h[-1], "content": other}]
+                            if isinstance(h[-1].get("content"), str)
+                            else h,
+                            "context_parts": parts,
+                            "_memory_steps": MEMORY_STEPS,
+                            "_memory_tool_off": True,
+                            "system": system,
+                        }
+                    )
+                    return self._with_lines(answer, shown)
                 made = [line.strip().strip("*") for line in shown.strip().split("\n\n")]
                 system, parts = self._with_current_memories(gen_data, shown)
                 answer = self.process(
@@ -1587,6 +1655,8 @@ class pipeline:
             chat.append(c)
 
         chat = transient_vision_messages(chat)
+        if gen_data.get("memory_enabled") and memories.change_request(request) is None:
+            self._recall(chat, request, gen_data.get("memory_scope"))
 
         if reference is not None and vision_enabled and self.vision_projector:
             for picture in (reference, *more_pictures):

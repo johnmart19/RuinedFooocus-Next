@@ -45,6 +45,114 @@ class MemoryTests(unittest.TestCase):
         )
         self.assertEqual(memories.find("hand-note")["text"], "Works on RuinedFooocus")
 
+    CLAUDE_NOTE = (
+        '---\nname: release-steps\ndescription: "Public release: nine files"\n'
+        "metadata:\n  type: project\n  tags: [a, b]\n---\n\n"
+        "**Files:** a public release has to have 9 assets.\n\n- Card: RX 7900 XTX.\n"
+    )
+
+    def test_memory_files_of_another_program_work_as_they_are(self):
+        saved, refused = memories.import_files(
+            [
+                ("release-steps.md", self.CLAUDE_NOTE),
+                ("how to answer.md", "---\ndescription: Short answers\ntype: feedback\n---\nWhy."),
+                ("CLAUDE.md", "# Project rules\n\nRun the tests before a push.\n"),
+                ("Мои заметки.txt", "Кошку зовут Бисквит"),
+                ("MEMORY.md", "# Notes\n- [Release](release-steps.md)"),
+                ("empty.md", "  \n"),
+            ]
+        )
+        self.assertEqual(len(saved), 4)
+        self.assertEqual(refused, {"MEMORY.md": "index", "empty.md": "empty"})
+        rows = {row["text"]: row for row in memories.load()}
+        self.assertEqual(
+            {text: row["category"] for text, row in rows.items()},
+            {
+                "Public release: nine files": "project",
+                "Short answers": "preference",
+                "Project rules": "reference",  # A page to look up, not a fact about the user.
+                "Кошку зовут Бисквит": "user",
+            },
+        )
+        for row in rows.values():  # Whatever the file is called, its id finds it.
+            self.assertEqual(memories.find(row["id"])["path"], row["path"])
+        self.assertEqual(
+            memories.import_files([("release-steps.md", self.CLAUDE_NOTE)])[1],
+            {"release-steps.md": "same"},
+        )
+        self.assertEqual(
+            memories.import_files([("release-steps.md", "Another one")])[0], ["release-steps.md"]
+        )
+        self.assertEqual(memories.find("release-steps")["text"], "Public release: nine files")
+
+    def test_an_edited_foreign_note_keeps_its_file_and_its_other_lines(self):
+        memories.import_files([("My Notes.md", self.CLAUDE_NOTE)])
+        row = memories.load()[0]
+        self.assertTrue(memories.update(row["id"], "Public release: ten files"))
+        text = (self.root / "general" / "My Notes.md").read_text(encoding="utf-8")
+        for kept in ("name: release-steps", "  tags: [a, b]", "RX 7900 XTX", "ten files"):
+            self.assertIn(kept, text)
+        self.assertEqual(memories.load()[0]["category"], "project")
+        self.assertTrue(memories.delete(row["id"]))
+        self.assertEqual(memories.load(), [])
+
+    def test_the_index_of_another_program_is_not_overwritten(self):
+        base = self.root / "general"
+        base.mkdir(parents=True)
+        (base / "MEMORY.md").write_text("# My own list\n- a\n", encoding="utf-8")
+        memories.add("Name is Ivan")
+        memories.add("Likes foxes")
+        self.assertEqual(
+            (base / "MEMORY-original.md").read_text(encoding="utf-8"), "# My own list\n- a\n"
+        )
+        self.assertEqual(len(memories.load()), 2)
+
+    def test_passages_that_fit_the_message_are_found_and_no_others(self):
+        memories.import_files(
+            [
+                ("release-steps.md", self.CLAUDE_NOTE),
+                ("house.md", "# House rules\n\nBins go out on Thursday.\nNo shoes inside.\n"),
+                ("photos.md", "# Holiday\n\nThe photos are on the blue disk.\n"),
+            ]
+        )
+        for message, answer in (
+            ("How many assets does a public release have?", "9 assets"),
+            ("When do the bins go out?", "Thursday"),
+        ):
+            found = memories.recall(message)
+            self.assertIn(answer, found)
+            self.assertNotIn("blue disk", found)
+        for message in ("Explain how photosynthesis works", "What is 2+2?", "Hello!", ""):
+            self.assertEqual(memories.recall(message), "", message)
+        self.assertLess(len(memories.recall("bins Thursday shoes " * 20, context=4096)), 1200)
+        # English notes: a question in another language is translated for the lookup.
+        self.assertTrue(memories.needs_translation("Когда выносить мусор?"))
+        self.assertTrue(memories.needs_translation("Wann wird der Müll abgeholt und wohin?"))
+        self.assertFalse(memories.needs_translation("When is the trash collected?"))
+
+    def test_the_passages_go_with_the_message_not_into_the_system_prompt(self):
+        import ruinedfooocus.app.resource_lifecycle  # noqa: F401  The stand-ins sit beside it.
+        from tests.test_chat_turns import pipeline_module
+
+        memories.import_files([("house.md", "# House rules\n\nBins go out on Thursday.\nMore.")])
+        chat = pipeline_module().pipeline()
+        asked = []
+
+        def translate(request):
+            asked.append(request["messages"][0]["content"])
+            return {"choices": [{"message": {"content": "When do the bins go out?"}}]}
+
+        chat.llm = SimpleNamespace(
+            runtime_snapshot={"effective": {"context": 4096}}, handle_chat_completions=translate
+        )
+        for question, translations in (("When do the bins go out?", 0), ("Когда мусор?", 1)):
+            turn = [{"role": "system", "content": "S"}, {"role": "user", "content": question}]
+            chat._recall(turn, question, None)
+            self.assertEqual(turn[0]["content"], "S")
+            self.assertIn("Thursday", turn[1]["content"])
+            self.assertTrue(turn[1]["content"].endswith(question))
+            self.assertEqual(len(asked), translations)
+
     def test_arguments_that_are_no_object_change_nothing(self):
         self.assertEqual(memories.apply("[1]"), ("", None))
         self.assertEqual(memories.load(), [])
@@ -526,6 +634,38 @@ class LooseMemoryIdTests(unittest.TestCase):
         )
         self.assertIn("Forgot", line)
         self.assertEqual([row["text"] for row in memories.load()], ["Name: Ivan."])
+
+    def test_a_call_that_saves_nothing_is_made_good_by_the_app(self):
+        import ruinedfooocus.app.resource_lifecycle  # noqa: F401  The stand-ins sit beside it.
+        from tests.test_chat_turns import pipeline_module
+
+        chat = pipeline_module().pipeline()
+        chat.llm = SimpleNamespace(runtime_snapshot={"effective": {"context": 8192}})
+        told = []
+        turn = {
+            "history": [{"role": "user", "content": "Remember that my sister is called Vera."}],
+            "system": "",
+        }
+        with patch.object(chat, "process", side_effect=lambda data: told.append(data) or "Done."):
+            answer = chat._memory_step(turn, "{}")
+        self.assertIn("*Remembered: my sister is called Vera*", answer)
+        self.assertIn("Remembered", told[0]["system"])
+        self.assertIn("Vera", memories.load()[0]["text"])
+
+    def test_what_a_memory_request_says_besides(self):
+        for message, what, other in (
+            (
+                "Remember that I have two dogs, and what is 2+2?",
+                "that I have two dogs",
+                "what is 2+2?",
+            ),
+            ("Запомни, что я пью чай. Как сварить рис?", "что я пью чай.", "Как сварить рис?"),
+            ("Hi! Please remember that I live in Lviv.", "that I live in Lviv.", ""),
+            ("Forget that I like tea and coffee.", "that I like tea and coffee.", ""),
+        ):
+            self.assertEqual(memories.change_request(message)[1], what)
+            self.assertEqual(memories.beyond_request(message), other)
+        self.assertEqual(memories.beyond_request("What is 2+2?"), "")
 
     def test_the_app_changes_memory_for_a_model_without_the_tool(self):
         memories.change_from_request("Please remember: my name is Ivan and I like cozy anime art.")

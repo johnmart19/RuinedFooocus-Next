@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useState } from "react";
-import { ArrowLeft, Brain, Plus } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { ArrowLeft, Brain, FileUp, Plus } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { ChatDialog } from "@/components/chat/ChatDialog";
@@ -113,6 +113,30 @@ export function MemoryPanel({
       failed(error);
     }
   };
+  const picker = useRef<HTMLInputElement>(null);
+  const importFiles = async (files: File[]) => {
+    try {
+      const read = await Promise.all(
+        files.map(async (file) => ({ name: file.name, text: await file.text() })),
+      );
+      const res = await apiFetch<{ saved: string[]; refused: Record<string, string> }>(
+        "/api/v1/chat/memories/import",
+        { method: "POST", body: JSON.stringify({ files: read, assistant }) },
+      );
+      if (res.saved.length)
+        pushToast("info", t("Notes saved: {count}", { count: res.saved.length }));
+      // An index only lists the other files: nothing of it is missing.
+      const left = Object.keys(res.refused).filter((name) => res.refused[name] !== "index");
+      if (left.length)
+        pushToast(
+          "error",
+          t("Not saved (already there, empty or too large): {names}", { names: left.join(", ") }),
+        );
+      await load();
+    } catch (error) {
+      failed(error);
+    }
+  };
   const clearAll = async () => {
     const question = t("Delete all {count} memories?", { count: memories.length });
     if (!(await confirmAction(t("Delete all memories"), question, t("Delete")))) return;
@@ -180,7 +204,7 @@ export function MemoryPanel({
                 showingNote ? "hidden" : "flex"
               }`}
             >
-              <div className="p-3">
+              <div className="space-y-2 p-3">
                 <button
                   type="button"
                   onClick={() => {
@@ -193,6 +217,29 @@ export function MemoryPanel({
                   <Plus className="h-4 w-4" />
                   {t("New note")}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => picker.current?.click()}
+                  title={t(
+                    "Markdown or text files, such as another program's memory. The originals stay unchanged.",
+                  )}
+                  className={`rf-btn-secondary w-full justify-center ${button}`}
+                >
+                  <FileUp className="h-4 w-4" />
+                  {t("Import files")}
+                </button>
+                <input
+                  ref={picker}
+                  type="file"
+                  multiple
+                  hidden
+                  accept=".md,.markdown,.txt"
+                  onChange={(event) => {
+                    const files = [...(event.target.files ?? [])];
+                    event.target.value = "";
+                    if (files.length) void importFiles(files);
+                  }}
+                />
               </div>
               <div className="flex-1 space-y-4 overflow-y-auto px-3 pb-3">
                 {memories.length === 0 && (
@@ -289,7 +336,7 @@ export function MemoryPanel({
                       aria-label={t("Details (optional, read only when needed)")}
                       onChange={(event) => setDraft({ ...draft, details: event.target.value })}
                       className="rf-input min-h-40 w-full px-3 py-2 text-sm leading-relaxed"
-                      maxLength={4000}
+                      maxLength={100000}
                     />
                   </Field>
                   <div className="flex gap-2">

@@ -10,17 +10,23 @@ What a turn carries (local models have small contexts):
 - "user" and "preference" notes: their one-line text, every turn;
 - "project" and "reference" notes: only their titles while the budget allows, read
   or searched with the memory tool when the conversation turns to them;
-- details of any note: only when the model reads it.
+- the passages of any note that fit the message (``recall``), beside the message itself;
+- the rest of a note's details: only when the model reads it.
+
+Notes of other programs work as they are (Claude Code's memory files, a CLAUDE.md, any
+markdown): see ``_parse``.
 The budget follows the loaded context: a sixteenth of it (as Unsloth Studio's
 memory does), at most MAX_PROMPT_CHARS.
 """
 
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
 import re
 import shutil
 import threading
+from urllib.parse import quote
 import uuid
 
 from ruinedfooocus.core.config_io import save_bytes
@@ -34,11 +40,16 @@ MAX_DETAILS = 100_000
 # About 400 tokens: the most a turn spends on memory, on large contexts.
 MAX_PROMPT_CHARS = 1600
 INDEX = "MEMORY.md"
+# The first line of RF's own index. Another program's MEMORY.md is moved aside, not replaced.
+INDEX_HEAD = "# Memory"
+OTHER_INDEX = "MEMORY-original.md"
 # Loaded every turn: who the user is and how they want answers.
 ALWAYS = ("user", "preference")
 # Loaded when the conversation needs them: ongoing work and things to look up.
 ON_DEMAND = ("project", "reference")
 CATEGORIES = ALWAYS + ON_DEMAND
+# What other programs call them (Claude Code: "feedback" is how the user wants the work done).
+_OTHER_NAMES = {"feedback": "preference", "preferences": "preference", "projects": "project"}
 _LOCK = threading.RLock()
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,40}$")
 
@@ -61,6 +72,46 @@ def _category(value) -> str:
     return value if value in CATEGORIES else "user"
 
 
+_OWN_KEYS = ("name", "description", "category", "source", "created")
+
+
+def _unquoted(value) -> str:
+    value = value.strip()
+    if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
+        value = value[1:-1]
+    return value
+
+
+def _front_matter(text) -> tuple[dict, list[str], str]:
+    """(the values RF reads, the other lines as they stand, the body). Claude Code keeps the
+    kind of note in ``metadata:`` / ``type:``; a description may be quoted or folded."""
+    if not text.startswith("---\n"):
+        return {}, [], text
+    head, end, body = text[4:].partition("\n---")
+    if not end:
+        return {}, [], text
+    meta, other, parent = {}, [], ""
+    for line in head.splitlines():
+        key, sep, value = line.partition(":")
+        if line[:1] in (" ", "\t", "-", "#") or not sep:  # Belongs to the key above.
+            if parent == "metadata" and key.strip() in ("type", "category") and sep:
+                meta["type"] = _unquoted(value)
+            if parent in _OWN_KEYS:
+                meta[parent] = f"{meta[parent]} {line.strip()}".strip()
+            else:
+                other.append(line)
+            continue
+        parent = key.strip().lower()
+        value = _unquoted(value)
+        if parent in _OWN_KEYS:
+            meta[parent] = "" if value in (">", "|", ">-", "|-") else value
+        else:
+            if parent == "type":
+                meta["type"] = value
+            other.append(line)
+    return meta, other, body.partition("\n")[2].lstrip("\n")
+
+
 def _parse(path: Path) -> dict | None:
     try:
         text = path.read_text(encoding="utf-8-sig")  # Some editors put a mark in front.
@@ -68,15 +119,9 @@ def _parse(path: Path) -> dict | None:
         return None
     if "\0" in text:  # Zeros where a power cut lost the text.
         return None
-    meta, body = {}, text
-    if text.startswith("---"):
-        head, _, body = text[3:].partition("\n---")
-        for line in head.splitlines():
-            key, sep, value = line.partition(":")
-            if sep:
-                meta[key.strip()] = value.strip()
-        body = body.lstrip("\n")
-    first = body.strip().splitlines()[0] if body.strip() else ""
+    meta, other, body = _front_matter(text)
+    body = body.strip()
+    first = body.splitlines()[0].lstrip("# ") if body else ""
     description = _clean(meta.get("description") or first)
     if not description:
         return None
@@ -84,16 +129,35 @@ def _parse(path: Path) -> dict | None:
         modified = path.stat().st_mtime
     except OSError:
         modified = 0
+    kind = str(meta.get("category") or meta.get("type") or "").strip().lower()
+    kind = _OTHER_NAMES.get(kind, kind)
+    if kind not in CATEGORIES:
+        # A page of text that names no category is something to look up, not a fact about the
+        # user to carry in every turn.
+        kind = "reference" if len(body.splitlines()) > 1 or len(body) > MAX_TEXT else "user"
     return {
         "id": path.stem,
         "text": description,
-        "details": body.strip(),
-        "category": _category(meta.get("category")),
-        "source": meta.get("source", "user"),
+        "details": body,
+        "category": kind,
+        "source": meta.get("source") or "user",
         "created": meta.get("created", ""),
         "modified": modified,
         "path": str(path),
+        "name": meta.get("name", ""),
+        "other": other,
     }
+
+
+def _file_id(stem, taken) -> str:
+    """The id of a note whose file another program or a person named ("My Cat.md")."""
+    import hashlib
+
+    mark = hashlib.sha256(stem.encode("utf-8")).hexdigest()[:4]
+    name = re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-")[:36].strip("-")
+    if len(name) < 3:
+        name = f"note-{mark}"
+    return f"{name}-{mark}" if name in taken else name
 
 
 def load(scope=None) -> list[dict]:
@@ -101,46 +165,77 @@ def load(scope=None) -> list[dict]:
     base = folder(scope)
     if not base.is_dir():
         return []
-    rows = []
-    for path in base.glob("*.md"):
-        if path.name != INDEX and _ID.match(path.stem):
-            row = _parse(path)
-            if row:
-                rows.append(row)
-    return sorted(rows, key=lambda row: (row["created"], row["id"]))[-MAX_NOTES:]
+    files = [
+        path
+        for path in base.glob("*.md")
+        if path.name not in (INDEX, OTHER_INDEX) and not path.name.startswith(".")
+    ]
+    # Names that are ids already come first, so that no other file takes theirs.
+    files.sort(key=lambda path: (not _ID.match(path.stem), path.name))
+    rows = {}
+    for path in files:
+        row = _parse(path)
+        if row:
+            if not _ID.match(path.stem):
+                row["id"] = _file_id(path.stem, rows)
+            rows[row["id"]] = row
+
+    def age(row):
+        made = datetime.fromtimestamp(row["modified"], timezone.utc).isoformat(timespec="seconds")
+        return row["created"] or made, row["id"]
+
+    return sorted(rows.values(), key=age)[-MAX_NOTES:]
 
 
 def _write(base: Path, row: dict):
     base.mkdir(parents=True, exist_ok=True)
+    path = Path(row.get("path") or base / f"{row['id']}.md")
+    kept = "".join(f"{line}\n" for line in row.get("other") or ())
     text = (
         "---\n"
-        f"name: {row['id']}\n"
+        f"name: {row.get('name') or row['id']}\n"
         f"description: {row['text']}\n"
         f"category: {_category(row.get('category'))}\n"
         f"source: {row.get('source', 'user')}\n"
         f"created: {row.get('created', '')}\n"
-        "---\n" + (row.get("details") or "").strip() + "\n"
+        f"{kept}---\n" + (row.get("details") or "").strip() + "\n"
     )
-    save_bytes(base / f"{row['id']}.md", text.encode("utf-8"))
+    save_bytes(path, text.encode("utf-8"))
 
 
 def _index(scope):
     """MEMORY.md: the notes by category, one line each, for people reading the folder."""
     base = folder(scope)
     rows = load(scope)
-    lines = ["# Memory", ""]
+    lines = [INDEX_HEAD, ""]
     for category in CATEGORIES:
         chosen = [row for row in rows if row["category"] == category]
         if chosen:
             lines += [f"## {category.title()}", ""]
-            lines += [f"- [{row['id']}]({row['id']}.md) - {row['text']}" for row in chosen]
+            lines += [
+                f"- [{row['id']}]({quote(Path(row['path']).name)}) - {row['text']}"
+                for row in chosen
+            ]
             lines.append("")
     base.mkdir(parents=True, exist_ok=True)
+    known = {row["id"] for row in rows}
     for path in base.glob(".*.digest.md"):
         # A digest repeats what its note says: it goes when the note is forgotten.
-        if not (base / f"{path.name[1:].removesuffix('.digest.md')}.md").exists():
+        if path.name[1:].removesuffix(".digest.md") not in known:
             path.unlink(missing_ok=True)
+    _keep_other_index(base)
     save_bytes(base / INDEX, ("\n".join(lines) + "\n").encode("utf-8"))
+
+
+def _keep_other_index(base):
+    """A MEMORY.md that came with the notes of another program stays, under another name."""
+    index, kept = base / INDEX, base / OTHER_INDEX
+    try:
+        first = index.read_text(encoding="utf-8-sig", errors="replace").partition("\n")[0]
+    except OSError:
+        return
+    if first.strip() != INDEX_HEAD and not kept.exists():
+        index.rename(kept)
 
 
 def _clean(text) -> str:
@@ -184,6 +279,24 @@ _NOTHING = re.compile(r"\W*(?:(?:about )?(?:it|that))?\W*", re.I)
 
 def change_request(message) -> tuple[str, str] | None:
     """("remember" or "forget", what) when a message asks to change memory, else None."""
+    parts = _request_parts(message)
+    return parts and parts[:2]
+
+
+def beyond_request(message) -> str:
+    """What a message that asks to change memory says besides: "Remember that I have two
+    dogs, and what is 2+2?" leaves the question. "" for the request alone."""
+    parts = _request_parts(message)
+    rest = parts[2] if parts else ""
+    return rest if "?" in rest or len(re.findall(r"\w+", rest)) > 3 else ""  # Not "Hi, please".
+
+
+_AND_ASKS = re.compile(
+    r"(.+?)[,;]?\s+(?:and|but|und|y|et|e|i|en|och|ve|и|а|та|і)\s+([^,;]*\?)$", re.I | re.S
+)
+
+
+def _request_parts(message) -> tuple[str, str, str] | None:
     text = str(message or "").strip()
     for kind, pattern in _REQUESTS:
         found = pattern.search(text)
@@ -191,11 +304,15 @@ def change_request(message) -> tuple[str, str] | None:
             continue
         rest = found.group("rest")
         if rest is None:
-            return kind, text
+            return kind, text, ""
         if _NOTHING.fullmatch(rest):
             return None
-        rest = re.split(r"(?<=[.!?])\s+|\n", rest.strip(" :,-\t"), maxsplit=1)[0]
-        return kind, rest
+        rest, *after = re.split(r"(?<=[.!?])\s+|\n", rest.strip(" :,-\t"), maxsplit=1)
+        if asks := _AND_ASKS.fullmatch(rest):
+            rest = asks[1]
+            after.insert(0, asks[2])
+        before = text[: found.start()].strip()
+        return kind, rest, "\n".join(part.strip() for part in (before, *after) if part.strip())
     return None
 
 
@@ -300,7 +417,7 @@ def delete(memory_id, scope=None) -> bool:
         row = find(memory_id, scope)
         if row is None:
             return False
-        (folder(scope) / f"{row['id']}.md").unlink(missing_ok=True)
+        Path(row["path"]).unlink(missing_ok=True)
         _index(scope)
         return True
 
@@ -354,6 +471,162 @@ def search(query, scope=None, limit=5) -> list[dict]:
     return [row for _, _, row in scored[:limit]]
 
 
+MAX_IMPORT_BYTES = 512 * 1024
+
+
+def import_files(files, scope=None) -> tuple[list[str], dict[str, str]]:
+    """Save ``files`` ((name, text) pairs) as notes, each word for word: (the names saved,
+    {name: why not}). A file whose name is taken gets a number, so nothing is replaced."""
+    saved, refused = [], {}
+    base = folder(scope)
+    with _LOCK:
+        room = MAX_NOTES - len(load(scope))
+        for name, text in files:
+            stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "-", Path(str(name)).stem).strip(" .")[:80]
+            text = str(text or "").lstrip("\ufeff")
+            data = text.encode("utf-8", "replace")
+            if f"{stem}.md" == INDEX and len(files) > 1:
+                refused[name] = "index"  # It only lists the other files.
+                continue
+            if stem.lower() == "memory":
+                stem = "memory-index"
+            if not text.strip() or "\0" in text:
+                refused[name] = "empty"
+            elif len(data) > MAX_IMPORT_BYTES:
+                refused[name] = "large"
+            elif room <= 0:
+                refused[name] = "full"
+            else:
+                base.mkdir(parents=True, exist_ok=True)
+                path, number = base / f"{stem or 'note'}.md", 2
+                while path.exists() and path.read_bytes() != data:
+                    path = base / f"{stem or 'note'}-{number}.md"
+                    number += 1
+                if path.exists():
+                    refused[name] = "same"
+                    continue
+                save_bytes(path, data)
+                if _parse(path) is None:
+                    path.unlink(missing_ok=True)
+                    refused[name] = "empty"
+                    continue
+                saved.append(name)
+                room -= 1
+        if saved:
+            _index(scope)
+    return saved, refused
+
+
+def _stems(text) -> set[str]:
+    """The words of a text by their beginnings: "recognises" finds "recognition". Of two
+    letters only names count (RF, 3D)."""
+    return {
+        word.lower()[: 6 if len(word) < 12 else 8]
+        for word in re.findall(r"[^\W_]+", str(text or ""))
+        if (len(word) > 2 or (len(word) == 2 and word.isupper() and not word.isdigit()))
+        and word.lower() not in _QUESTION_WORDS
+    }
+
+
+_QUESTION_WORDS = set(
+    "the and for with from that this what which who whom whose when where why how does did has "
+    "have had was were are can could should would will shall must may might not you your yours "
+    "our out its his her hers him they them their there here about into onto than then some any "
+    "all make made makes work works want need help use used using write create thing things like "
+    "first next last second three four five six seven eight nine ten year years time times "
+    "call called new good one two tell know please explain give show get got let say said und der die das "
+    "den dem ein eine "
+    "ist sind war wie was wer wann welche welcher welches auf mit für von что как кто где когда "
+    "это мне мой моя какая какой какие почему для що як хто де коли це мені який яка".split()
+)
+
+
+def _passages(text, size=420) -> list[str]:
+    """A note in short pieces, whole lines where possible: a list keeps its items."""
+    pieces = []
+    for line in str(text or "").splitlines():
+        line = line.strip()
+        while len(line) > size:
+            cut = max(line.rfind(mark, size // 2, size) for mark in (". ", "; ", ": ", ", ", " "))
+            cut = cut + 1 if cut > 0 else size
+            pieces.append(line[:cut].strip())
+            line = line[cut:].strip()
+        if line:
+            pieces.append(line)
+    return pieces
+
+
+def recall(message, scope=None, context=None, translated=False) -> str:
+    """The passages of the notes that fit ``message``, or "". Handed over with it, since small
+    models seldom look: of 24 answers that stood in the notes, LFM3 1.7B gave 9."""
+    asked = _stems(message)
+    if not asked or len(str(message)) > 4000:
+        return ""
+    found, spread = [], {}
+    for row in load(scope):
+        about = _stems(f"{row['text']} {row['id']}")
+        for order, piece in enumerate(_passages(row["details"]) or [""]):
+            words = _stems(piece)
+            found.append((row, order, piece, words, about))
+            for word in asked & (words | about):
+                spread[word] = spread.get(word, 0) + 1
+    if not spread:
+        return ""
+    # A rare word says more than one that half the notes have; one that no note has counts
+    # against them all.
+    worth = {word: math.log(1 + len(found) / spread.get(word, 0.5)) for word in asked}
+    total = sum(worth.values())
+
+    def score(item):
+        _, _, _, words, about = item
+        return sum(
+            value if word in words else value * 0.6 if word in about else 0
+            for word, value in worth.items()
+        )
+
+    ranked = sorted(((score(item), -item[1], item) for item in found), key=lambda x: -x[0])
+    best = ranked[0][0]
+    # Measured with 23 notes: questions they answer got 0.49 to 1, others mostly below 0.4.
+    # A translated question seldom has the words of the note.
+    if best < total * (0.35 if translated else 0.45):
+        return ""
+    room = max(600, min(MAX_PROMPT_CHARS, int(context or 8192) * 7 // 32))
+    chosen = {}
+    for value, _, (row, order, piece, _, _) in ranked:
+        if value < best * 0.6 or room <= 0:
+            break
+        if not piece and row["category"] in ALWAYS:
+            continue  # Its one line is in every turn anyway.
+        cost = len(piece) + (0 if row["id"] in chosen else len(row["text"]) + 12)
+        if cost > room:
+            continue
+        room -= cost
+        chosen.setdefault(row["id"], (row, []))[1].append((order, piece))
+    if not chosen:
+        return ""
+    print(f"[Chat] Memory: passages of {len(chosen)} notes fit the message")
+    return "\n".join(
+        f"- {row['text']}:\n" + "\n".join(f"  {piece}" for _, piece in sorted(pieces) if piece)
+        for row, pieces in chosen.values()
+    )
+
+
+def needs_translation(message, scope=None) -> bool:
+    """Whether a message that fits no note may only be in another language than they are:
+    English notes, and a question in Russian or German."""
+    from ruinedfooocus.features.chat.voice import _latin_language
+
+    message = str(message or "").strip()
+    words = re.findall(r"[^\W\d_]+", message)
+    if (len(words) < 2 and message.isascii()) or not 4 < len(message) <= 600:
+        return False
+    notes = "".join(row["details"][:2000] for row in load(scope))
+    if not notes or sum(letter > "\x7f" for letter in notes) > len(notes) * 0.1:
+        return False
+    foreign = sum(letter > "\u024f" for letter in message) > len(message) * 0.3
+    return foreign or _latin_language(words, "en") != "en"
+
+
 def _matches(query, scope=None) -> list[dict]:
     """The notes that hold most of the words, best first and only the best: several
     when they match equally well."""
@@ -372,7 +645,9 @@ def _forget(found, scope=None) -> str:
         names = "; ".join(row["text"] for row in found[:5])
         return f"\n\n*Several notes match, none forgotten: {names}. Say which one.*"
     gone = [row for row in found if delete(row["id"], scope)]
-    return "".join(f"\n\n*Forgot: {row['text']}*" for row in gone)
+    # As when it was remembered: the person reads their own words.
+    said = re.compile(r'The user said: "(.*)"', re.S)
+    return "".join("\n\n*Forgot: " + said.sub(r"\1", row["text"]) + "*" for row in gone)
 
 
 def change_from_request(request, scope=None) -> str:

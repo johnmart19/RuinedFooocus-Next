@@ -717,7 +717,9 @@ def _with_memory_and_summary(messages, payload):
             if message.get("role") == "assistant" and isinstance(message.get("content"), str):
                 # The app's memory lines are for the user: a model that read them
                 # copied them into its next reply, over and over.
-                message["content"] = _APP_MEMORY_LINES.sub("", message["content"]).rstrip()
+                # A reply of such lines only still takes its turn.
+                said = _APP_MEMORY_LINES.sub("", message["content"]).rstrip()
+                message["content"] = said or ("OK." if message["content"].strip() else "")
             kept.append(message)
     base = next((m.get("content", "") for m in kept if m.get("role") == "system"), "")
     # Always-loaded notes and titles of the rest, within a share of the loaded
@@ -1014,6 +1016,27 @@ def add_memory(payload: dict = Body(...)):
     if row is None:
         raise HTTPException(400, "Write a memory that is not saved yet.")
     return row
+
+
+class MemoryFile(BaseModel):
+    name: str = Field(max_length=300)
+    text: str
+
+
+class MemoryImportRequest(BaseModel):
+    files: list[MemoryFile] = Field(min_length=1, max_length=300)
+    assistant: str | None = None
+
+
+@router.post("/memories/import", dependencies=[Depends(require_owner_mode)])
+def import_memories(payload: MemoryImportRequest):
+    """Keep markdown or text files as notes: the memory files of another program, a CLAUDE.md."""
+    from ruinedfooocus.features.chat import memories
+
+    saved, refused = memories.import_files(
+        [(file.name, file.text) for file in payload.files], payload.assistant
+    )
+    return {"saved": saved, "refused": refused}
 
 
 @router.put("/memories/{memory_id}", dependencies=[Depends(require_owner_mode)])
