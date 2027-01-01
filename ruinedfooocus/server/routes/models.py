@@ -128,6 +128,7 @@ def start_tracked_installer(label, install, status):
 def managed_job_download(label, cancelled, *, byte_progress=False):
     """Create the Downloads entry when job preparation first reports a transfer."""
     track = None
+    first = threading.Lock()
 
     def stop():
         cancelled.set()
@@ -135,8 +136,9 @@ def managed_job_download(label, cancelled, *, byte_progress=False):
 
     def report(status):
         nonlocal track
-        if track is None:
-            _, track = begin_managed_download(label, stop, byte_progress=byte_progress)
+        with first:  # Files of one job come from several threads: one entry for them all.
+            if track is None:
+                _, track = begin_managed_download(label, stop, byte_progress=byte_progress)
         track(status)
 
     try:

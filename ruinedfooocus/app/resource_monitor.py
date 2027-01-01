@@ -266,13 +266,19 @@ def _busy() -> bool:
         return any(not item.finished for item in registry.jobs.values())
 
 
+def _computing() -> bool:
+    lifecycle = sys.modules.get("ruinedfooocus.app.resource_lifecycle")
+    registry = getattr(lifecycle, "registry", None)
+    return registry is not None and registry.computing()
+
+
 def sample(roles=None) -> dict:
     roles = _rf_processes() if roles is None else roles
     return {
         "time": time.time(),
         "ram": _ram(roles),
         "vram": _vram(roles),
-        "busy": _busy(),
+        "busy": _computing(),
         "game": game_watch.running(),
     }
 

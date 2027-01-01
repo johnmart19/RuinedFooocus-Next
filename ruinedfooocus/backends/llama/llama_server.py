@@ -214,6 +214,7 @@ def live_logs():
 
 def prune_server_logs(current, now=None):
     """Each load picks a new port, so its log gets a new name. Keep a week of them."""
+    live_logs()  # Lets go of the servers that ended, each with a handle of its own.
     expired = (time.time() if now is None else now) - LOG_RETENTION_SECONDS
     for old in Path(current).parent.glob("server-*.log"):
         try:

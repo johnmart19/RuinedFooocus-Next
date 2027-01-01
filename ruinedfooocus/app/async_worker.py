@@ -38,6 +38,7 @@ from ruinedfooocus.app.resource_lifecycle import (
     job_scope,
     service_scope,
     cleanup_interrupt,
+    worker_memory,
 )
 
 
@@ -276,20 +277,7 @@ def stage_editor_result(data, result):
                     f"native adjustment output export: {ticket.source.frame.dtype} to {frame.dtype}"
                 )
         if ticket.source.frame.alpha != "none" and frame.alpha == "none":
-            if (
-                ticket.operation == "image-mask"
-                and execution.get("image_utility_source", {}).get("mask_role")
-                == "inpaint-selection"
-            ):
-                execution["alpha_policy"] = "explicit grayscale selection mask extraction"
-            elif data.get("comfy_workflow"):
-                # A ComfyUI workflow decides its output (a depth map has no alpha).
-                execution["alpha_policy"] = "ComfyUI workflow output"
-            elif not _source_has_opaque_alpha(ticket.source):
-                raise ValueError("This image operation did not preserve its source alpha.")
-            else:
-                validate_editor_data(data)
-                execution["alpha_policy"] = "discard redundant fully opaque source alpha"
+            execution["alpha_policy"] = _dropped_alpha(ticket, data, execution)
     source_conversion = data.get("image_source", {}).get("conversion")
     if source_conversion and source_conversion != "none":
         execution["precision_conversion"] = source_conversion
@@ -297,6 +285,26 @@ def stage_editor_result(data, result):
     if item.state.get("_editor_publication") is not None:
         raise ValueError("Only one editor mutation is allowed per worker job.")
     item.state["_editor_publication"] = (str(original), execution)
+
+
+def _dropped_alpha(ticket, data, execution):
+    """Why the result of an editor tool may lack the transparency its source has."""
+    from ruinedfooocus.features.image_processing.native_image_outputs import output_role
+
+    if (
+        ticket.operation == "image-mask"
+        and execution.get("image_utility_source", {}).get("mask_role") == "inpaint-selection"
+    ):
+        return "explicit grayscale selection mask extraction"
+    if data.get("comfy_workflow"):
+        # A ComfyUI workflow decides its output (a depth map has no alpha).
+        return "ComfyUI workflow output"
+    if output_role(data) in ("mask", "guide"):
+        return "a mask or guide, not the picture itself"
+    if not _source_has_opaque_alpha(ticket.source):
+        raise ValueError("This image operation did not preserve its source alpha.")
+    validate_editor_data(data)
+    return "discard redundant fully opaque source alpha"
 
 
 def publish_editor_result(item):
@@ -1725,7 +1733,9 @@ def worker():
 
     while True:
         selected = registry.take()
-        if selected is not None:
+        if selected is None:
+            worker_memory.hand_back()
+        else:
             item, task = selected
             _active_job = item
             scope = job_scope(item)

@@ -3,6 +3,7 @@
 import copy
 import queue
 import threading
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -13,7 +14,7 @@ slots = threading.BoundedSemaphore(8)
 class CancellationSignal(threading.Event):
     def __init__(self, callback):
         super().__init__()
-        self.callback = callback
+        self.callback: Callable[[], None] | None = callback
         self.notify_lock = threading.Lock()
         self.notified = False
 
@@ -27,7 +28,9 @@ class CancellationSignal(threading.Event):
                 if self.notified:
                     return
                 self.notified = True
-            self.callback()
+                callback = self.callback
+            if callback is not None:
+                callback()
 
 
 class Job:
@@ -63,6 +66,9 @@ class Job:
                 if discard is not None:
                     discard()
                 self.released = True
+                # The registry remembers the last jobs through their stop signal. Without
+                # this each would keep its whole request there, attached pictures included.
+                self.operation = self.cancelled.callback = None
                 slots.release()
 
     def _cancel(self):

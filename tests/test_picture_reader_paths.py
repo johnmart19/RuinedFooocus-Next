@@ -140,6 +140,18 @@ class NoSilentDownloadTests(PathCase):
             self.queued[-1]["_chat_preparation"].projector, self.root / "mmproj-eyes.gguf"
         )
 
+    def test_a_load_reads_the_picture_reader_chosen_with_it(self):
+        defaults = shared.settings.default_settings
+        with patch.dict(defaults, {"llama_mmproj": "older.gguf", "llama_localfile": "older"}):
+            self.load(self.eyes)
+            self.assertEqual(self.queued[-1]["_chat_preparation"].settings["llama_mmproj"], "Auto")
+            # A model that cannot be queued does not become the chosen one.
+            defaults["llama_localfile"] = "older"
+            with patch.object(chat, "_add_chat_task", side_effect=ValueError("No such model")):
+                with self.assertRaises(chat.HTTPException):
+                    self.load("missing.gguf")
+            self.assertEqual(defaults["llama_localfile"], "older")
+
     def ask(self, **options):
         """A message with a picture, on the way that also offers tools."""
         chat._start_chat(

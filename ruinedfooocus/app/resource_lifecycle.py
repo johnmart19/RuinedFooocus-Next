@@ -138,6 +138,22 @@ class JobRegistry:
                 break
             self.jobs.pop(key)
 
+    def computing(self):
+        """Whether a job runs or is about to. One that still downloads its files, for hours
+        perhaps, needs no model in VRAM yet."""
+        with self.condition:
+            waiting = {id(item) for item, _ in self.ready}
+            return any(
+                not item.finished
+                and (
+                    item.started
+                    or item.preparation is None
+                    or item.preparation.done()
+                    or id(item) in waiting
+                )
+                for item in self.jobs.values()
+            )
+
     def get(self, task_id, *, owner=None, trusted=False):
         with self.condition:
             item = self.jobs.get(task_id)
@@ -273,6 +289,7 @@ class JobRegistry:
             item.state.pop("preview_grid", None)
             if item.on_finish is not None:
                 item.on_finish()
+                item.on_finish = None
             item.preparation = None
             item.external = None
             self.condition.notify_all()
@@ -635,6 +652,11 @@ def release_all() -> list[str]:
             raise ComputeBusy(str(error)) from error
         _RESIDENT = None
         gc.collect()
+        native = sys.modules.get("comfy.model_management")
+        if native is not None:
+            # What only the collector let go (3.2 GB after a 3D model) is still PyTorch's.
+            native.soft_empty_cache()
+            worker_memory.freed.set()
     return released
 
 
@@ -647,6 +669,29 @@ def cleanup_interrupt(item):
             module = sys.modules.get("comfy.model_management")
             if module is not None:
                 module.interrupt_current_processing(False)
+
+
+class WorkerMemory:
+    """RAM that the worker's jobs used and another thread freed. PyTorch's allocator
+    (mimalloc) keeps such blocks for the thread that took them, until that one has allocated
+    often enough: 5.5 GB after a 3D model, held until the next job."""
+
+    # Blocks of each size, in numbers: one large block freed nothing.
+    SIZES = (1, 8, 64, 500, 3000, 20000, 90000)
+
+    def __init__(self):
+        self.freed = threading.Event()
+
+    def hand_back(self):
+        """On the worker's thread, between jobs."""
+        torch = sys.modules.get("torch")
+        if self.freed.is_set() and torch is not None:
+            self.freed.clear()
+            blocks = [torch.empty(size) for size in self.SIZES for _ in range(300)]
+            del blocks
+
+
+worker_memory = WorkerMemory()
 
 
 class RuntimeState(MutableMapping):

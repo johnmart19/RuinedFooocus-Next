@@ -6,6 +6,7 @@ import threading
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+import weakref
 
 from ruinedfooocus.app import resource_lifecycle as lifecycle
 from ruinedfooocus.features.generation import pipelines
@@ -127,6 +128,37 @@ class RuntimeReleaseTests(unittest.TestCase):
         self.assertEqual(lifecycle.release_all(), ["chat", "audio.cpp", "comfy"])
         self.assertEqual((self.chat.unloads, self.audio.stopped), (1, 1))
         self.assertIsNone(lifecycle._RESIDENT)
+
+    def test_what_the_collector_frees_goes_back_to_the_card(self):
+        class Tensor:
+            def __init__(self):
+                self.itself = self  # As in a node's output: only the collector frees it.
+
+        tensor = Tensor()
+        alive, seen = weakref.ref(tensor), []
+        del tensor
+        native = SimpleNamespace(soft_empty_cache=lambda: seen.append(alive()))
+        with patch.dict(sys.modules, {"comfy.model_management": native}):
+            lifecycle.release_all()
+        self.assertEqual(seen, [None])
+
+    def test_the_worker_hands_back_its_ram_once_after_a_release(self):
+        asked = []
+        torch = SimpleNamespace(empty=asked.append)
+        native = SimpleNamespace(soft_empty_cache=lambda: None)
+        memory = lifecycle.WorkerMemory()
+        with (
+            patch.object(lifecycle, "worker_memory", memory),
+            patch.dict(sys.modules, {"comfy.model_management": native, "torch": torch}),
+        ):
+            memory.hand_back()  # Nothing was released yet.
+            self.assertEqual(asked, [])
+            lifecycle.release_all()
+            memory.hand_back()
+            once = len(asked)
+            memory.hand_back()
+        self.assertGreater(once, 1000)
+        self.assertEqual(len(asked), once)
 
     def test_free_gpu_memory_waits_for_the_running_job(self):
         with lifecycle.admission.lease(_item()):

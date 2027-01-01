@@ -445,6 +445,12 @@ def load_chat_model(payload: ChatLoadRequest, request: Request):
 
         settings = {**shared.settings.default_settings, "llama_mmproj": payload.projector}
         vision_enabled = reader_file(shared.path_manager, settings, payload.model) is not None
+    # Before the task, which reads them: with the previous picture reader the first message
+    # loaded the model a second time.
+    defaults = shared.settings.default_settings
+    chosen = {"llama_localfile": payload.model, "llama_mmproj": payload.projector or "Auto"}
+    before = {key: defaults.get(key) for key in chosen}
+    defaults.update(chosen)
     try:
         task_id = _add_chat_task(
             worker,
@@ -457,11 +463,12 @@ def load_chat_model(payload: ChatLoadRequest, request: Request):
             "load",
             owner,
         )
-    except (ValueError, RuntimeError) as error:
-        raise HTTPException(400, str(error)) from error
-    # Only a model that is there becomes the one Chat starts with.
-    shared.settings.default_settings["llama_localfile"] = payload.model
-    shared.settings.default_settings["llama_mmproj"] = payload.projector or "Auto"
+    except Exception as error:
+        # Only a model that is there becomes the one Chat starts with.
+        defaults.update(before)
+        if isinstance(error, (ValueError, RuntimeError)):
+            raise HTTPException(400, str(error)) from error
+        raise
     shared.settings.save_settings()
     return {"task_id": task_id, "model": payload.model, "status": "loading"}
 

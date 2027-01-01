@@ -1,6 +1,8 @@
 """Memory, connections and child programs that must not stay behind."""
 
 import asyncio
+from concurrent.futures import Future
+import gc
 import os
 from pathlib import Path
 import sys
@@ -9,6 +11,7 @@ import threading
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+import weakref
 
 from ruinedfooocus.app import resource_lifecycle as lifecycle
 from ruinedfooocus.server import security_policy
@@ -23,6 +26,32 @@ class JobMemoryTests(unittest.TestCase):
             self.assertTrue(registry.publish(item.task_id, "audio_chunk", {"index": index}))
         registry.publish(item.task_id, "results", ["song.wav"])
         self.assertEqual([flag for flag, _ in item.events], ["results"])
+
+    def test_a_finished_request_is_let_go_at_once(self):
+        from ruinedfooocus.app.api_runtime import Job
+
+        class Request:  # Holds the messages and their pictures in the real thing.
+            def __call__(self, job, task_id):
+                return {"ok": True}
+
+        registry = lifecycle.JobRegistry()
+        for end in (lambda job: job.run(1), lambda job: job.cancelled.set()):
+            request = Request()
+            job = Job(request)
+            item = registry.create(owner=job.owner, cancelled=job.cancelled)
+            item.external = job
+            kept, whole = weakref.ref(request), weakref.ref(job)
+            del request
+            gc.disable()  # The last jobs stay listed, and the collector comes rarely.
+            try:
+                end(job)
+                registry.finish(item)
+                del job
+                self.assertIsNone(kept())
+                self.assertIsNone(whole())
+            finally:
+                gc.enable()
+            item.cancelled.set()  # A late Stop has nothing left to call.
 
     def test_unload_all_also_reaches_the_pipelines_of_other_services(self):
         chat = SimpleNamespace(pipeline_type=["llama"])
@@ -109,6 +138,50 @@ class SignInMemoryTests(unittest.TestCase):
         self.assertEqual(key, security_policy._name_key("10.0.0.1", " " + "a" * 100_000))
 
 
+class IdleReleaseTests(unittest.TestCase):
+    def test_a_job_that_still_downloads_does_not_keep_the_models_in_vram(self):
+        registry = lifecycle.JobRegistry()
+        self.assertFalse(registry.computing())
+        item = registry.create(owner=("ui", "local", "a"))
+        self.assertTrue(registry.computing())  # Not known yet what it needs.
+        item.preparation = Future()
+        self.assertFalse(registry.computing())
+        registry.enqueue(item, {})  # Its files are here.
+        self.assertTrue(registry.computing())
+        registry.take()
+        self.assertTrue(registry.computing())
+        registry.finish(item)
+        self.assertFalse(registry.computing())
+
+
+class DownloadEntryTests(unittest.TestCase):
+    def test_files_that_start_together_share_one_entry_and_it_ends(self):
+        from ruinedfooocus.server.routes import models
+
+        begin, entries = models.begin_managed_download, []
+        together = threading.Barrier(4)
+
+        def slow(*args, **kwargs):
+            entries.append(begin(*args, **kwargs))
+            threading.Event().wait(0.05)
+            return entries[-1]
+
+        def file(report):
+            together.wait(5)
+            report({"done": 1, "total": 2})
+
+        with patch.object(models, "begin_managed_download", side_effect=slow):
+            with models.managed_job_download("Files", threading.Event()) as report:
+                files = [threading.Thread(target=file, args=(report,)) for _ in range(4)]
+                for thread in files:
+                    thread.start()
+                for thread in files:
+                    thread.join()
+        self.assertEqual(len(entries), 1)
+        with models._DOWNLOADS_LOCK:
+            self.assertEqual(models._DOWNLOADS.pop(entries[0][0])["status"], "completed")
+
+
 class DisplayCopyTests(unittest.TestCase):
     def test_only_old_display_copies_above_the_limit_go(self):
         from ruinedfooocus.features.image_processing import native_image_formats as formats
@@ -129,6 +202,17 @@ class DisplayCopyTests(unittest.TestCase):
 
 
 class ChildProgramTests(unittest.TestCase):
+    def test_the_next_chat_load_forgets_the_servers_that_ended(self):
+        from ruinedfooocus.backends.llama import llama_server
+
+        ended = SimpleNamespace(poll=lambda: 0)
+        running = SimpleNamespace(poll=lambda: None)
+        with tempfile.TemporaryDirectory() as name:
+            logs = {Path(name) / "a.log": ended, Path(name) / "b.log": running}
+            with patch.dict(llama_server.LIVE_LOGS, logs, clear=True):
+                llama_server.prune_server_logs(Path(name) / "server-1.log")
+                self.assertEqual(list(llama_server.LIVE_LOGS.values()), [running])
+
     def test_sculta_is_tied_to_rf_and_leaves_no_thread(self):
         from ruinedfooocus.backends.sculta import runner
 
