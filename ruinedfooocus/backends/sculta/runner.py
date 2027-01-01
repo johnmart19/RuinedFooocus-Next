@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ruinedfooocus.backends.sculta import runtime
+from ruinedfooocus.core.child_process import start_process
 from ruinedfooocus.core.translation_manager import localize
 
 # Sculta's import budgets (crates/sculta-core/src/import.rs): larger files are refused.
@@ -186,7 +187,8 @@ def cancel(run_id) -> bool:
 
 def _execute(args, workdir, run_id, timeout, cancelled, locale) -> tuple[int, str]:
     flags = subprocess.CREATE_NO_WINDOW if platform.system() == "Windows" else 0
-    process = subprocess.Popen(
+    # Tied to RF: when RF is killed, Sculta ends too instead of working on for nobody.
+    process, job = start_process(
         args,
         cwd=workdir,
         stdout=subprocess.PIPE,
@@ -221,7 +223,10 @@ def _execute(args, workdir, run_id, timeout, cancelled, locale) -> tuple[int, st
         with _RUNS_LOCK:
             _RUNS.pop(run_id, None)
         process.wait()
+        if job is not None:
+            job.close()  # Also ends what Sculta started, which would hold the pipe open.
         reader.join(5)
+        process.stdout.close()
     output = b"".join(chunks).decode("utf-8", errors="replace")
     return process.returncode, output
 

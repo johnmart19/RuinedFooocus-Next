@@ -13,6 +13,7 @@ the tool server and MCP:
 from __future__ import annotations
 
 import contextvars
+import hashlib
 import ipaddress
 import threading
 import time
@@ -48,7 +49,6 @@ def is_local_client(request) -> bool:
 def api_key_ok(request, given: str, launch_key: str | None, *, count: bool = True) -> bool:
     """The API's rule, for /v1, /tools and /mcp alike."""
     from ruinedfooocus.core import access_store
-
     from ruinedfooocus.integrations.web_access import same_text
 
     if launch_key and given and same_text(given, launch_key):
@@ -81,9 +81,7 @@ class LoginThrottle:
         self._lock = threading.Lock()
 
     def _recent(self, key: str, now: float) -> list[float]:
-        stamps = [t for t in self._failures.get(key, []) if now - t < self.WINDOW]
-        self._failures[key] = stamps
-        return stamps
+        return [t for t in self._failures.get(key, ()) if now - t < self.WINDOW]
 
     def wait_seconds(self, key: str) -> int:
         """Seconds until this address may try again; 0 when it may now."""
@@ -96,7 +94,12 @@ class LoginThrottle:
 
     def failed(self, key: str) -> None:
         with self._lock:
-            self._recent(key, time.monotonic()).append(time.monotonic())
+            now = time.monotonic()
+            stamps = [*self._recent(key, now), now]
+            # Only failures of the last minutes stay, so trying many names fills no memory.
+            for old in [k for k in self._failures if not self._recent(k, now)]:
+                del self._failures[old]
+            self._failures[key] = stamps
 
     def succeeded(self, key: str) -> None:
         with self._lock:
@@ -109,18 +112,24 @@ LOGIN_THROTTLE = LoginThrottle()
 ADDRESS_THROTTLE = LoginThrottle(limit=20)
 
 
+def _name_key(ip: str | None, username: str | None) -> str:
+    """One name at one address; a name of any length takes the same room."""
+    name = (username or "").strip().lower()
+    return f"{ip or ''}|{hashlib.sha256(name.encode('utf-8', 'replace')).hexdigest()}"
+
+
 def sign_in_wait(ip: str | None, username: str | None) -> int:
-    key = f"{ip or ''}|{(username or '').strip().lower()}"
+    key = _name_key(ip, username)
     return max(LOGIN_THROTTLE.wait_seconds(key), ADDRESS_THROTTLE.wait_seconds(ip or ""))
 
 
 def sign_in_failed(ip: str | None, username: str | None) -> None:
-    LOGIN_THROTTLE.failed(f"{ip or ''}|{(username or '').strip().lower()}")
+    LOGIN_THROTTLE.failed(_name_key(ip, username))
     ADDRESS_THROTTLE.failed(ip or "")
 
 
 def sign_in_succeeded(ip: str | None, username: str | None) -> None:
-    LOGIN_THROTTLE.succeeded(f"{ip or ''}|{(username or '').strip().lower()}")
+    LOGIN_THROTTLE.succeeded(_name_key(ip, username))
 
 
 # --- Guests' files -------------------------------------------------------------------

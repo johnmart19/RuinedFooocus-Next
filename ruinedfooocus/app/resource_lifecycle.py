@@ -1,5 +1,8 @@
 """Job-local channels and conservative ownership for actual worker callers."""
 
+import sys
+import threading
+import uuid
 from collections import OrderedDict, deque
 from collections.abc import MutableMapping
 from concurrent.futures import CancelledError
@@ -7,9 +10,6 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import wraps
-import sys
-import threading
-import uuid
 
 _CURRENT = ContextVar("rf_current_job", default=None)
 _REQUEST_OWNER = ContextVar("rf_request_owner", default=None)
@@ -181,6 +181,10 @@ class JobRegistry:
             item = self.jobs.get(task_id)
             if item is None or item.terminal:
                 return False
+            if flag == "audio_chunk":
+                # Sound goes to the page through the listeners. Nobody reads it here, and the
+                # last jobs are kept: their WAVs would stay in RAM.
+                return True
             if flag in ("preview", "download", "reasoning"):
                 item.events = deque(event for event in item.events if event[0] != flag)
             while len(item.events) >= self.channel_capacity:
@@ -543,12 +547,11 @@ class ComputeBusy(RuntimeError):
     """A job is running, paused or waiting: its models stay loaded."""
 
 
-def _release_image_models():
-    """ComfyUI's models and cached node outputs, and utility models kept on the
-    current pipeline. True when ComfyUI was loaded."""
-    state = getattr(sys.modules.get("ruinedfooocus.app.state"), "state", None)
-    selected = state.get("pipeline") if state is not None else None
+def _clear_utility_models(selected):
+    """Drop the models a utility pipeline keeps for its next job."""
     kinds = getattr(selected, "pipeline_type", ())
+    if "upscale" in kinds:
+        selected.upscaler_model = selected.upscaler_file_signature = None
     if "native_vision" in kinds:
         from ruinedfooocus.features.image_processing.native_seedvr2 import (
             clear_model as clear_seedvr2,
@@ -561,6 +564,16 @@ def _release_image_models():
         from ruinedfooocus.features.image_processing import still_image_utilities
 
         still_image_utilities.clear_model(selected)
+
+
+def _release_image_models():
+    """ComfyUI's models and cached node outputs, and the utility models that the current
+    and each remembered pipeline keep: after a chat turn the current one is Chat's. True
+    when ComfyUI was loaded."""
+    state = getattr(sys.modules.get("ruinedfooocus.app.state"), "state", None)
+    kept = [*_PIPELINES.values(), state.get("pipeline") if state is not None else None]
+    for selected in {id(one): one for one in kept if one is not None}.values():
+        _clear_utility_models(selected)
     if sys.modules.get("comfy.model_management") is None:
         return False
     _release_native()

@@ -225,6 +225,8 @@ Hugging Face's download logs in `downloads/hf-xet/logs`. A log still being writt
 is kept. The Maintenance page reads the sizes when you open it.
 Step previews and batch preview grids are written to `cache/native-image-previews`,
 not to outputs.
+RF keeps up to 2 GB of full-size display copies of EXR and HDR pictures there; above that, those not looked
+at for longest go, never one used in the last day.
 
 Active or queued entries are skipped. Legacy hash records, artwork, uploaded
 inputs, Chat sources, resumable downloads, Inbox state, installed runtimes,

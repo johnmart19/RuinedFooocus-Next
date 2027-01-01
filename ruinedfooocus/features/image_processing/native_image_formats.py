@@ -1,12 +1,13 @@
 """Bounded still-image transport around the pinned native PyAV image codecs."""
 
-from dataclasses import dataclass
 import hashlib
-from io import BytesIO
 import os
-from pathlib import Path
 import struct
 import tempfile
+import time
+from dataclasses import dataclass
+from io import BytesIO
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -436,6 +437,32 @@ def needs_preview(path):
     return False
 
 
+# Display copies are full size, 10-30 MB each at 4K, and made again when they are needed.
+PREVIEWS_MAX_BYTES = 2 * 1024**3
+PREVIEWS_KEPT_SECONDS = 86400
+
+
+def _prune_previews(folder):
+    """Delete the display copies not looked at for longest, above PREVIEWS_MAX_BYTES. Those of
+    the last day stay: the Editor or a waiting job may be working on one."""
+    entries = []
+    for file in folder.glob("*.png"):
+        try:
+            status = file.stat()
+        except OSError:  # Deleted meanwhile.
+            continue
+        entries.append((status.st_mtime, status.st_size, file))
+    total, now = sum(size for _, size, _ in entries), time.time()
+    for used, size, file in sorted(entries):
+        if total <= PREVIEWS_MAX_BYTES or now - used < PREVIEWS_KEPT_SECONDS:
+            return
+        try:
+            file.unlink()
+        except OSError:  # Open right now.
+            continue
+        total -= size
+
+
 def display_image(path, cache):
     """A derived 8-bit sRGB browser copy; actions continue to use the original path."""
     path = Path(path)
@@ -449,6 +476,7 @@ def display_image(path, cache):
         / f"{hashlib.sha256(identity.encode()).hexdigest()}.png"
     )
     if target.is_file():
+        os.utime(target)  # Used again: see _prune_previews.
         return target
     imported = read_image(path)
     pixels = _pixels(imported.pixels)
@@ -475,6 +503,7 @@ def display_image(path, cache):
         os.replace(temporary, target)
     finally:
         Path(temporary).unlink(missing_ok=True)
+    _prune_previews(target.parent)
     return target
 
 

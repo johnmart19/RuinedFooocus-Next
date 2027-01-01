@@ -1,13 +1,13 @@
 """Thread-safe WebSocket event hub bridging worker/download threads to connected clients."""
 
 import asyncio
+import logging
+import time
 from collections import deque
 from dataclasses import dataclass, field
-import time
 from typing import Any
 
 from fastapi import WebSocket
-
 
 MAX_PENDING = 256
 
@@ -18,6 +18,12 @@ def _progress_key(message):
         return None
     payload = message["payload"] if isinstance(message["payload"], dict) else {}
     return message["type"], payload.get("job_id", payload.get("download_id", payload.get("id")))
+
+
+def _droppable(message):
+    """What a page that fell far behind can miss: progress, and sound played meanwhile (about
+    100 KB a piece), since the finished file has all of it."""
+    return message["type"] == "job.audio" or _progress_key(message) is not None
 
 
 @dataclass
@@ -32,7 +38,8 @@ class _Client:
 
     def push(self, message):
         """Queue a message. Progress replaces the same job's older progress; when the
-        queue is full, the oldest progress goes first and other events are never dropped."""
+        queue is full, the oldest progress or piece of sound goes first and other events are
+        never dropped."""
         key = _progress_key(message)
         if key is not None:
             for index, queued in enumerate(self.pending):
@@ -41,13 +48,11 @@ class _Client:
                     self.ready.set()
                     return
         if len(self.pending) >= MAX_PENDING:
-            oldest = next(
-                (i for i, queued in enumerate(self.pending) if _progress_key(queued)), None
-            )
+            oldest = next((i for i, queued in enumerate(self.pending) if _droppable(queued)), None)
             if oldest is not None:
                 del self.pending[oldest]
-            elif key is not None:
-                return  # Full of events that must arrive; this progress can wait.
+            elif _droppable(message):
+                return  # Full of events that must arrive; this one can be missed.
         self.pending.append(message)
         self.ready.set()
 
@@ -58,9 +63,9 @@ class _Client:
         return self.pending.popleft()
 
 
-async def _close(websocket: WebSocket):
+async def _close(websocket: WebSocket, code=4401):
     try:
-        await websocket.close(code=4401)
+        await websocket.close(code=code)
     except Exception:  # already gone
         pass
 
@@ -123,8 +128,12 @@ class WebSocketManager:
             while True:
                 event = await client.pop()
                 await client.websocket.send_json(event)
-        except Exception:
-            pass
+        except Exception as error:
+            # Nobody sends to this page any more: without this its messages would pile up.
+            # It connects again by itself and asks for what it missed.
+            logging.debug("A page's connection ended: %s", error)
+            self.disconnect(client)
+            await _close(client.websocket, 1011)
 
     async def broadcast(self, event_type: str, payload: Any, *, owner: tuple | None = None):
         message = {
