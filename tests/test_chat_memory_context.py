@@ -1,6 +1,7 @@
 """Chat memories (read, add, update, delete; on compaction too) and the context meter."""
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -93,6 +94,14 @@ class MemoryTests(unittest.TestCase):
             sorted(row["text"] for row in memories.load()), ["Lives in Kyiv", "Uses Anima now"]
         )
 
+    def test_a_listed_note_repeated_by_the_model_is_not_saved_again(self):
+        note = memories.add("Works as a maritime analyst")
+        for _ in range(3):
+            memories.apply_compaction([f"[{note['id']}]: Works as a maritime analyst"])
+        self.assertEqual([row["text"] for row in memories.load()], ["Works as a maritime analyst"])
+        memories.apply_compaction([f"[{note['id']}]: Works as a nurse in Lviv"])
+        self.assertEqual([row["text"] for row in memories.load()], ["Works as a nurse in Lviv"])
+
     def test_reworded_duplicates_are_not_saved_and_forget_needs_no_id(self):
         memories.add("Name: Ivan.")
         self.assertIsNone(memories.add("name: ivan"))
@@ -180,7 +189,7 @@ class MemoryTests(unittest.TestCase):
         for index in range(40):
             memories.add(f"user fact {index} " + "z" * 60)
         self.assertTrue(memories.over_budget(context=4096))
-        request = context_usage.compaction_request([], "", 4096, True, "", consolidate=True)
+        request = context_usage.memory_request("", 4096, consolidate=True)
         self.assertIn("merge related", request["messages"][1]["content"])
 
     def test_a_small_context_gets_a_smaller_memory_budget(self):
@@ -243,6 +252,33 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(summary, "They talked about foxes.")
         self.assertEqual(found, ["Likes foxes", "UPDATE ab12cd: Lives in Lviv", "DELETE ef34gh"])
 
+    def test_a_chat_longer_than_the_context_is_summarized_in_parts(self):
+        import ruinedfooocus.app.resource_lifecycle  # noqa: F401  The stand-ins sit beside it.
+        from tests.test_chat_turns import pipeline_module
+
+        asked = []
+
+        def answer(request):
+            content = request["messages"][1]["content"]
+            asked.append(len(content))
+            facts = sorted(set(re.findall(r"fact\d+", content)))
+            return {"choices": [{"message": {"content": " ".join(facts) + " MEMO" * 20}}]}
+
+        module = pipeline_module()
+        chat = module.pipeline()
+        chat.llm = SimpleNamespace(
+            count_tokens=len,  # A character is a token, as in Chinese.
+            runtime_snapshot={"effective": {"context": 4096}},
+            handle_chat_completions=answer,
+        )
+        history = [{"role": "user", "content": f"fact{index} " + "字" * 900} for index in range(12)]
+        with patch.object(module.worker, "check_interrupt", create=True):
+            summary = chat._compact({}, history)
+        self.assertGreater(len(asked), 3)
+        self.assertLess(max(asked), 4096)
+        self.assertEqual(set(re.findall(r"fact\d+", summary)), {f"fact{i}" for i in range(12)})
+        self.assertLessEqual(len(summary), 4096 // 6)
+
     def test_a_lone_closing_think_tag_is_dropped(self):
         summary, _ = context_usage.parse_compaction("reasoning here</think>The summary.")
         self.assertEqual(summary, "The summary.")
@@ -252,11 +288,19 @@ class ContextTests(unittest.TestCase):
             {"role": "user", "content": "word " * 4000},
             {"role": "assistant", "content": "ok"},
         ]
-        request = context_usage.compaction_request(
-            history, "", 4096, True, "- [ab12cd] Likes foxes"
-        )
+        text = context_usage.transcript(history)
+        for per_token in (4, 1):  # English, Chinese
+            count = lambda text, per_token=per_token: len(text) // per_token
+            notes = "- [ab12cd] Likes foxes"
+            frame = context_usage.memory_request("", 4096, notes)
+            room = context_usage.compaction_room(frame, 4096, count)
+            parts = context_usage.compaction_parts(text, room, count)
+            self.assertEqual("".join(parts), text)
+            for part in parts:
+                request = context_usage.memory_request(part, 4096, notes)
+                used = sum(count(message["content"]) for message in request["messages"])
+                self.assertLess(used + request["max_tokens"], 4096)
         text = request["messages"][1]["content"]
-        self.assertLess(len(text) / context_usage.CHARS_PER_TOKEN + request["max_tokens"], 4096)
         self.assertIn("[ab12cd]", text)
         self.assertIn("MEMORY UPDATE", text)
 

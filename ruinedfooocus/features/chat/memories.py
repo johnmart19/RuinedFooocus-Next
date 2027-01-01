@@ -788,6 +788,15 @@ def apply_compaction(lines, scope=None) -> int:
     changed = 0
     for line in lines:
         category = "user"
+        # "[its-id]: text": a listed note once more, as small models write it. Kept as a new
+        # fact, every compaction added the same notes again.
+        listed = re.match(r"^\[([\w-]+)\]\s*:?\s*(.*)$", line)
+        if listed and listed.group(1).lower() not in CATEGORIES:
+            row, line = find(listed.group(1), scope), listed.group(2)
+            if row is not None:
+                if line and not _same_fact(row["text"], line):
+                    changed += update(row["id"], line, scope)
+                continue
         # "[project]: text", "[project] text" or "project: text" (as models write it).
         tagged = re.match(r"^\[(\w+)\]\s*:?\s*(.*)$", line) or re.match(
             rf"^({'|'.join(CATEGORIES)})\s*[:\-]\s*(.*)$", line, re.I

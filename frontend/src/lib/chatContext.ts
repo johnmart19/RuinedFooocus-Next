@@ -12,11 +12,23 @@ export interface ContextUsage {
   parts: Partial<Record<"system" | "memories" | "summary" | "tools" | "messages", number>>;
 }
 
-/** Characters per token, for text not counted yet (the message being sent). */
-const CHARS_PER_TOKEN = 3.5;
+/** Tokens per character, for text not counted yet (the message being sent): English words,
+ * those of other alphabets, digits and signs (code, tables), and scripts where a character is about a token
+ * (Chinese, Japanese, Korean, Thai). Measured with LFM3. */
+const WORD = 1 / 3.5;
+const OTHER_WORD = 0.37;
+const SIGN = 0.65;
+const DENSE = 0.9;
+const SIGNS = /[\d!-/:-@[-`{-~]/g;
+const DENSE_SCRIPTS =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]/gu;
 
 export function estimateTokens(text: string): number {
-  return Math.ceil(text.length / CHARS_PER_TOKEN);
+  const signs = text.match(SIGNS)?.length ?? 0;
+  const dense = text.match(DENSE_SCRIPTS)?.length ?? 0;
+  const other = (text.match(/[^\0-\x7f]/g)?.length ?? 0) - dense;
+  const words = text.length - signs - dense - other;
+  return Math.ceil(words * WORD + other * OTHER_WORD + signs * SIGN + dense * DENSE);
 }
 
 /** Room a reply needs: the Max tokens asked for, within a quarter of the context. */

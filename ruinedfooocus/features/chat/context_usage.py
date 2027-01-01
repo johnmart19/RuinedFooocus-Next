@@ -92,9 +92,8 @@ def usage(llm, total, cached=0, parts=None, reply=0) -> dict:
     return result
 
 
-def transcript(history, limit_chars) -> str:
-    """The conversation as text for the summary; the newest part when it is longer
-    than the model can read at once."""
+def transcript(history) -> str:
+    """The conversation as text for the summary."""
     lines = []
     for message in history:
         content = message.get("content")
@@ -105,59 +104,100 @@ def transcript(history, limit_chars) -> str:
         content = re.sub(r"\[\[rf-job:-?\d+\]\]", "[media job]", content).strip()
         if content:
             lines.append(f"{message.get('role', 'user').upper()}: {content}")
-    text = "\n\n".join(lines)
-    return text if len(text) <= limit_chars else "...\n" + text[-limit_chars:]
+    return "\n\n".join(lines)
 
 
-def compaction_request(
-    history, previous_summary, context, memory_on, memories="", consolidate=False
-) -> dict:
-    """The request that summarizes a conversation within the loaded context."""
-    context = context or 8192
-    reply = max(256, min(1200, context // 6))
-    budget = int((context - reply - 400) * CHARS_PER_TOKEN * 0.85)
-    asked = (
-        "Summarize the conversation above so it can continue without it. Keep the "
-        "user's goals and requests, decisions, facts, names, numbers, preferences, "
-        "what was made (images, files) and its prompts, and anything still open. Plain "
-        f"text, at most {reply * 3 // 5} words, no preamble."
-    )
-    if memory_on:
-        asked += (
-            " Then keep memory current, one line each, only for lasting facts the user "
-            "stated about themselves or their work (never your answers, and never what "
-            "they asked for in this chat, such as a story or a picture); write no MEMORY "
-            "line when there is none: 'MEMORY [category]: <new fact>' with "
-            "category user (who they are), preference (how they want answers), project "
-            "(ongoing work) or reference (things to look up); 'MEMORY UPDATE <id>: "
-            "<corrected text>' for a listed one that changed; 'MEMORY DELETE <id>' for "
-            "one the user asked to forget. No line for what is listed and still true."
-        )
-        if consolidate:
-            # The notes loaded every turn no longer fit their share of the context.
-            asked += (
-                " Memory is over its budget: also merge related user and preference "
-                "notes into fewer, shorter ones (MEMORY UPDATE one, MEMORY DELETE the "
-                "rest) without losing a fact."
-            )
-        if memories:
-            asked += "\n\n" + memories
-    earlier = (
-        f"Summary of the conversation before this part:\n{previous_summary}\n\n"
-        if previous_summary
-        else ""
-    )
+# A chat far longer than the context is read in this many parts at most, the newest ones.
+MAX_COMPACTION_PARTS = 16
+# What a chat template puts around two messages.
+_TEMPLATE_TOKENS = 96
+
+
+def _leading_part(text, room, count) -> str:
+    """The longest beginning of ``text`` within ``room`` tokens, cut between messages, else
+    between words. Counted, not guessed: a Chinese character is about one token, an English
+    one a quarter of it."""
+    total = count(text)
+    if total <= room:
+        return text
+    size = max(1, int(len(text) * room / total))
+    while size > 1 and count(text[:size]) > room:
+        size = int(size * 0.85)
+    for mark in ("\n\n", "\n", " "):
+        cut = text.rfind(mark, size // 2, size)
+        if cut > 0:
+            return text[: cut + len(mark)]
+    return text[:size]
+
+
+def compaction_parts(text, room, count) -> list[str]:
+    """``text`` in parts of ``room`` tokens at most."""
+    parts = []
+    while text:
+        part = _leading_part(text, room, count)
+        parts.append(part)
+        text = text[len(part) :]
+    return parts[-MAX_COMPACTION_PARTS:]
+
+
+def compaction_room(request, context, count) -> int:
+    """Tokens the conversation may take in ``request``, one made without any."""
+    used = sum(count(message["content"]) for message in request["messages"])
+    return max(256, (context or 8192) - request["max_tokens"] - used - _TEMPLATE_TOKENS)
+
+
+def _reply_room(context) -> int:
+    return max(256, min(1200, (context or 8192) // 6))
+
+
+def _asked_below(text, asked, context) -> dict:
+    """``text`` first and the same in each request about it: llama.cpp reads it once."""
     return {
         "messages": [
             {"role": "system", "content": "You write concise, faithful conversation summaries."},
-            {
-                "role": "user",
-                "content": earlier + transcript(history, budget) + "\n\n---\n" + asked,
-            },
+            {"role": "user", "content": text + "\n\n---\n" + asked},
         ],
-        "max_tokens": reply,
+        "max_tokens": _reply_room(context),
         "temperature": 0.3,
     }
+
+
+def compaction_request(text, context) -> dict:
+    """The request that summarizes ``text``, a conversation or a part of it."""
+    # With the list of facts first, LFM3 1.7B kept 70 of 72 facts from twelve chats full of
+    # other talk; asked for a summary that keeps names, numbers and decisions, 31.
+    return _asked_below(
+        text,
+        "Summarize the conversation above so it can continue without it. First a list headed "
+        "'Facts:', one short line for every name, number, date, place, preference, decision and "
+        "thing that the user stated, even if said only once. Then, in a few sentences, what was "
+        "asked and made (images, files, their prompts) and what is still open. Plain text, at "
+        f"most {_reply_room(context) * 3 // 5} words, no preamble.",
+        context,
+    )
+
+
+def memory_request(text, context, notes="", consolidate=False) -> dict:
+    """The request that keeps the user's notes current from ``text``. Asked for together with
+    the summary, a small model wrote the saved notes into the summary."""
+    asked = (
+        "Keep memory current from the conversation above, one line each, only for lasting facts "
+        "the user stated about themselves or their work (never your answers, and never what "
+        "they asked for in this chat, such as a story or a picture); write no MEMORY "
+        "line when there is none: 'MEMORY [category]: <new fact>' with "
+        "category user (who they are), preference (how they want answers), project "
+        "(ongoing work) or reference (things to look up); 'MEMORY UPDATE <id>: "
+        "<corrected text>' for a listed one that changed; 'MEMORY DELETE <id>' for "
+        "one the user asked to forget. No line for what is listed and still true."
+    )
+    if consolidate:
+        # The notes loaded every turn no longer fit their share of the context.
+        asked += (
+            " Memory is over its budget: also merge related user and preference "
+            "notes into fewer, shorter ones (MEMORY UPDATE one, MEMORY DELETE the "
+            "rest) without losing a fact."
+        )
+    return _asked_below(text, asked + ("\n\n" + notes if notes else ""), context)
 
 
 def parse_compaction(text) -> tuple[str, list[str]]:

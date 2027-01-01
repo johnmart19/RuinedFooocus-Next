@@ -120,7 +120,11 @@ exchange (`compact: true` runs on the Chat worker). The summary replaces them as
 one `summary` message and goes into the system prompt, since several templates
 refuse system messages mid-chat. It runs after a reply that crossed the point, or
 before a long message would; **Compact now** runs it by hand, and
-**Compact automatically at** sets the point. The request is sized to the context (works from 4K: transcript cut to fit, reply a sixth of it).
+**Compact automatically at** sets the point. The request is
+sized to the context with the model's own tokenizer, since a Chinese character takes about a
+token and an English one a quarter (works from 4K; the reply gets a sixth). A conversation
+longer than that, such as after a change to a smaller model, is read in up to 16 parts whose
+summaries are put together and shortened again only when they outgrow one summary.
 
 **Memory** (**Chat settings → Memory**, **Open notes**; per assistant; per settings profile under
 `chat-memory/<assistant>/`). Notes are markdown files with front matter (`name`,
