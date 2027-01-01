@@ -1,10 +1,7 @@
 """Image-only preparation shared by the inpaint editor and pipeline."""
 
-from PIL import Image, ImageOps
-
-# numpy is imported where pixels are handled: saved settings are validated through
-# `outpaint_margins` during startup, before the installer may replace numpy.
-
+# Pillow and numpy are imported where pixels are handled: saved settings are validated through
+# `outpaint_margins` during startup, before the installer has put these packages there.
 
 OUTPAINT_MARGINS = ("outpaint_left", "outpaint_top", "outpaint_right", "outpaint_bottom")
 OUTPAINT_MAX_MARGIN = 1024
@@ -67,6 +64,8 @@ def outpaint_size(source_size, margins):
 
 
 def load_source(value, *, preserve_alpha=False):
+    from PIL import Image, ImageOps
+
     if value is None:
         raise ValueError("Select a source image before enabling inpainting.")
     try:
@@ -80,6 +79,7 @@ def load_source(value, *, preserve_alpha=False):
 
 def source_and_mask(value, editor, *, preserve_alpha=False):
     import numpy as np
+    from PIL import Image
 
     source = load_source(value, preserve_alpha=preserve_alpha)
     layers = editor.get("layers") if isinstance(editor, dict) else None
