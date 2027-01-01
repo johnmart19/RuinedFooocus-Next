@@ -1,3 +1,41 @@
+### 01.01.2027
+
+**New: Poses**
+
+- **Poses**, below **Styles** in Images, Video and 3D: pick a pose and a camera view from pictures. RF writes it into the prompt as plain words, so it needs no ControlNet and no extra model. Video has movements, 3D the T-pose and A-pose.
+
+**Chat memory**
+
+- **Import files** (**Chat settings → Memory → Open notes**) takes the notes of other programs as they are: Claude Code's memory files, a CLAUDE.md, any markdown or text file.
+- Chat now uses its notes much better. RF adds the passages that fit your message, so small models no longer have to look for them: of 24 test questions the default model answered 24 from the notes, up from 9. Messages with attached documents go without.
+- "Remember..." and "Forget..." with the default model showed raw code in the reply. RF now says itself what it saved or forgot.
+
+**Long chats**
+
+- Shortening a long chat works in Chinese, Japanese and other languages, in code and in tables. With a small context it failed there.
+- It keeps far more of what you said: 70 of 72 facts in a test with the default model, up from 31.
+
+**Images**
+
+- A picture that you pause for more than 8 seconds goes on where it was. It started again from the first step.
+- The first picture after a start comes sooner: 11 instead of 21 seconds in a test with Anima. Pictures with the same seed stay the same.
+- Ideogram 4.6 writes its image description once for a prompt and a shape, not again for another size or after another model. That saves 26 to 45 seconds each time.
+- A depth map or a mask can be made of a picture whose background was removed.
+
+**Memory**
+
+- **Unload all models** frees everything the first time. After a 3D model 2.3 GB of graphics memory and 5.5 GB of RAM stayed in use.
+- Finished chats and jobs no longer stay in RAM with their pictures.
+- A long download no longer keeps idle models on the graphics card.
+
+**Other fixes**
+
+- RF starts again after its `venv` folder was deleted, and installs what is missing.
+- The first chat message after **Load** could load the model a second time.
+- A finished download could show as still running.
+
+The times were measured on a Radeon RX 7900 XTX; other cards differ.
+
 ### 31.12.2026
 
 **NVIDIA cards**

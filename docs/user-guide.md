@@ -40,7 +40,10 @@ data folder:
 
 The last 30 Chat conversations are kept in the browser (or the desktop app's window)
 and open again from **Recent chats**; **Memory** notes are files in the settings
-profile. **Save current defaults** saves the model, sampling preset, size (your own; with
+profile, and **Import files**
+(**Chat settings → Memory → Open notes**) also takes another program's memory files or any
+markdown or text file; what fits a message goes to the model with it.
+**Save current defaults** saves the model, sampling preset, size (your own; with
 **Use model recommended size** on, each model keeps its size), number of images, seed, styles, all LoRAs and their places, Hires Fix, automatic negative prompt and output format, not the prompt or
 negative prompt. The
 browser keeps the interface language, text size, theme and the page you were
